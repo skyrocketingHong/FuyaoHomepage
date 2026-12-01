@@ -1,7 +1,7 @@
 {
 	"name": "fuyao-homepage",
 	"private": true,
-	"version": "27.2.2",
+	"version": "27.2.3",
 	"type": "module",
 	"scripts": {
 		"dev": "node --experimental-strip-types scripts/prepare-build-inputs.ts --mode=development && vite dev --mode dev",

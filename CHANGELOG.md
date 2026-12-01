@@ -37,6 +37,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Fixed direct album URLs being treated as physical directories instead of SPA routes; fallback pages now hydrate the real `GlobalLoader` before route resolution, preserving its Crossfade lifecycle and true viewport-centered text.
 
+## 27.2.3 (2026-12-01)
+
+### Fixed
+
+- Deployment health checks, album indexing and theme input validation now retain the underlying error. Failure reports for malformed album metadata and private snapshot JSON identify the affected file without echoing its contents.
+
 ## 27.2.2 (2026-12-01)
 
 ### Changed
