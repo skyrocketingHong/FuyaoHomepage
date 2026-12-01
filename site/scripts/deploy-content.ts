@@ -355,7 +355,8 @@ export function deployContent() {
 		} catch (error) {
 			atomicSwitch(currentLink, baseRelease);
 			throw new Error(
-				`内容健康检查失败，current 已回滚：${error instanceof Error ? error.message : String(error)}`
+				`内容健康检查失败，current 已回滚：${error instanceof Error ? error.message : String(error)}`,
+				{ cause: error }
 			);
 		}
 

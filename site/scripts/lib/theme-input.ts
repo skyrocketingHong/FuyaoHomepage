@@ -126,7 +126,7 @@ export function compileThemeConfigSchema(schemaDoc: unknown) {
 	try {
 		validator = ajv.compile(schemaDoc);
 	} catch (error) {
-		throw new Error(`theme config schema 无法编译：${String(error)}`);
+		throw new Error(`theme config schema 无法编译：${String(error)}`, { cause: error });
 	}
 	return (config: unknown) => {
 		if (!validator(config)) {
@@ -390,7 +390,7 @@ export function verifyFrozenSnapshot(
 		try {
 			return JSON.parse(fs.readFileSync(file, 'utf8'));
 		} catch (error) {
-			throw new Error(`冻结快照 ${label} 不是合法 JSON：${String(error)}`);
+			throw new Error(`冻结快照 ${label} 不是合法 JSON`, { cause: error });
 		}
 	};
 	const siteConfig = parsePrivateJson(siteConfigFile, 'site-config.json');

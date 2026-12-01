@@ -505,9 +505,7 @@ async function main() {
 				const doc = JSON.parse(fs.readFileSync(path.join(ALBUMS_DIR, file), 'utf-8'));
 				if (doc && Array.isArray(doc.photos)) docs.set(file, doc);
 			} catch (error) {
-				throw new Error(
-					`无法读取现有相册元数据 ${file}：${error instanceof Error ? error.message : String(error)}`
-				);
+				throw new Error(`无法读取现有相册元数据 ${file}`, { cause: error });
 			}
 		}
 		return docs;
@@ -711,6 +709,6 @@ async function main() {
 }
 
 main().catch((err) => {
-	console.error('\n生成索引时出错:', err);
+	console.error('\n生成索引时出错:', err instanceof Error ? err.message : String(err));
 	process.exit(1);
 });

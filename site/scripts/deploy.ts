@@ -227,7 +227,8 @@ try {
 	} catch (error) {
 		if (oldTarget) atomicSwitch(currentLink, oldTarget);
 		throw new Error(
-			`健康检查失败，current 已回滚：${error instanceof Error ? error.message : String(error)}`
+			`健康检查失败，current 已回滚：${error instanceof Error ? error.message : String(error)}`,
+			{ cause: error }
 		);
 	}
 
@@ -249,6 +250,9 @@ try {
 		removeCount--;
 	}
 	console.log(`部署成功：${releaseId}`);
+} catch (error) {
+	console.error(error instanceof Error ? error.message : String(error));
+	process.exitCode = 1;
 } finally {
 	if (lockFd !== undefined) fs.closeSync(lockFd);
 	if (lockFd !== undefined && fs.existsSync(lockPath)) fs.unlinkSync(lockPath);

@@ -7,6 +7,7 @@ import test from 'node:test';
 import { siteRoot, readSiteFile } from '#test-fixtures/site';
 import {
 	BUILD_INPUT_CONTRACT,
+	CONFIG_SCHEMA_DIALECT,
 	assertDisjointPaths,
 	assertThemeConfigAllowed,
 	computeContentDigest,
@@ -133,6 +134,19 @@ test('冻结校验拒绝结构缺失、身份冲突与摘要不一致的快照',
 	// 1. 缺少 private/site-config.json。
 	fs.rmSync(path.join(root, 'private', 'site-config.json'));
 	assert.throws(() => verifyFrozenSnapshot(root, manifest), /site-config\.json/);
+	// 摘要与畸形配置的实际字节一致，失败原因仍应指向 JSON 语法。
+	writePrivateFile(root, 'site-config.json', 'private-test-value');
+	const malformed = structuredClone(reference);
+	malformed.inputs.siteConfigDigest = fileDigest(path.join(root, 'private', 'site-config.json'));
+	writePrivateFile(root, 'input.json', JSON.stringify(malformed));
+	assert.throws(
+		() => verifyFrozenSnapshot(root, manifest),
+		(error: unknown) =>
+			error instanceof Error &&
+			error.message === '冻结快照 site-config.json 不是合法 JSON' &&
+			error.cause instanceof SyntaxError
+	);
+
 	writePrivateFile(
 		root,
 		'site-config.json',
@@ -252,6 +266,15 @@ test('权威契约 schema 与主题配置约束真实生效', () => {
 	assert.throws(
 		() => compileThemeConfigSchema({ $schema: 'http://json-schema.org/draft-07/schema#' }),
 		/2020-12/
+	);
+	assert.throws(
+		() => compileThemeConfigSchema({ $schema: CONFIG_SCHEMA_DIALECT, $ref: '#/$defs/missing' }),
+		(error: unknown) =>
+			error instanceof Error &&
+			/theme config schema 无法编译/.test(error.message) &&
+			error.cause instanceof Error &&
+			'missingRef' in error.cause &&
+			error.cause.missingRef === '#/$defs/missing'
 	);
 });
 

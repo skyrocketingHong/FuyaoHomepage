@@ -201,6 +201,9 @@ try {
 	} else {
 		prepareFreshSnapshot(manifest, contract, loadPlatformOverrides());
 	}
+} catch (error) {
+	console.error(error instanceof Error ? error.message : String(error));
+	process.exitCode = 1;
 } finally {
 	if (lockFd !== undefined) fs.closeSync(lockFd);
 	if (lockFd !== undefined && fs.existsSync(lockPath)) fs.unlinkSync(lockPath);
