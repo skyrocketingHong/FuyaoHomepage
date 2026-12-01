@@ -12,7 +12,7 @@
 
 ### 新增
 
-- 新增 `contracts/theme` 下受版本控制的主题契约生成式副本（含 `PROVENANCE.json` 摘要清单），由 `site/scripts/sync-theme-contracts.js` 维护，`npm run contracts:check` 在 CI 中校验漂移。
+- 新增 `contracts/theme` 下受版本控制的主题契约生成式副本（含 `PROVENANCE.json` 摘要清单），由 `site/scripts/sync-theme-contracts.ts` 维护，`npm run contracts:check` 在 CI 中校验漂移。
 - 增加不运行 Vite 的低内存 content-only release，覆盖文章、附件、数据 YAML、相册索引、favicon、RSS 和 Sitemap。
 - 增加全内容递归监听、待发布状态恢复、相册导入与缩略图生成、原子切换、健康检查及 release 变化后的页面自动刷新。
 
@@ -35,6 +35,12 @@
 - 修复高德代理路由并补充域名白名单配置说明；SDK 加载增加并发去重、超时恢复和可见失败状态。
 
 - 修复相册直达 URL 被误判为物理目录而未进入 SPA 回退的问题；fallback 页面在路由解析前直接水合真实 `GlobalLoader`，保留其 Crossfade 生命周期，并使加载文本相对整个视口居中。
+
+## 27.2.2 (2026-12-01)
+
+### 变更
+
+- 主题构建和部署脚本、SvelteKit 与 ESLint 配置及测试已迁至 TypeScript。npm 命令名保持不变。直接调用脚本的程序须改用 `.ts` 路径，包括 FuyaoManager 的主题构建器和相册索引任务。
 
 ## 27.2.1 (2026-11-21)
 

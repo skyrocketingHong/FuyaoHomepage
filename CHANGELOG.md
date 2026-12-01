@@ -12,7 +12,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Added a version-controlled generated copy of the theme contracts under `contracts/theme` with a `PROVENANCE.json` digest manifest, maintained by `site/scripts/sync-theme-contracts.js` (`npm run contracts:check` verifies drift in CI).
+- Added a version-controlled generated copy of the theme contracts under `contracts/theme` with a `PROVENANCE.json` digest manifest, maintained by `site/scripts/sync-theme-contracts.ts` (`npm run contracts:check` verifies drift in CI).
 - Added low-memory content-only releases for articles, attachments, data YAML, album indexes, favicons, RSS, and Sitemap without running Vite.
 - Added recursive content watching with durable pending-state recovery, album import and thumbnail generation, atomic switching, health checks, and automatic page reload after a release change.
 
@@ -35,6 +35,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Fixed AMap proxy routing and documented domain allowlists; deduplicated SDK loading with timeout recovery and visible load failures.
 
 - Fixed direct album URLs being treated as physical directories instead of SPA routes; fallback pages now hydrate the real `GlobalLoader` before route resolution, preserving its Crossfade lifecycle and true viewport-centered text.
+
+## 27.2.2 (2026-12-01)
+
+### Changed
+
+- Migrated the theme build and deployment scripts, SvelteKit and ESLint configuration, and tests to TypeScript. npm command names are unchanged. Direct script callers must use the new `.ts` paths, including the FuyaoManager build runner and album indexer.
 
 ## 27.2.1 (2026-11-21)
 
