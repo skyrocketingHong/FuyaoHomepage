@@ -4,40 +4,11 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## Unreleased
+## 27.2.3 (2026-12-01)
 
 ### Changed
 
 - Moved automated tests to `tests/site/`, arranged by source directory. The README now covers repository layout, and the configuration guide covers importing legacy content.
-- Project split: the management platform (backend, console, management OpenAPI contract, platform deployment templates) moved to the standalone FuyaoManager repository; this repository remains the standalone public-site project and the first theme (`fuyao-homepage`), building and testing without any platform, database, or management API present.
-
-### Added
-
-- Added a version-controlled generated copy of the theme contracts under `contracts/theme` with a `PROVENANCE.json` digest manifest, maintained by `scripts/sync-theme-contracts.ts` (`npm run contracts:check` verifies drift in CI).
-- Added low-memory content-only releases for articles, attachments, data YAML, album indexes, favicons, RSS, and Sitemap without running Vite.
-- Added recursive content watching with durable pending-state recovery, album import and thumbnail generation, atomic switching, health checks, and automatic page reload after a release change.
-
-### Changed
-
-- Reuse same-size glass textures, clip rendering to visible regions, and skip redraws when scrolling leaves glass geometry unchanged.
-
-- Serve GitHub projects and analytics through same-origin cached endpoints, with bounded client requests and validated recent-success fallbacks.
-
-- Adopted AMap native markers, cluster styling, information-window chrome, and zoom controls; retained extracted attribution in the site layout.
-- Used interruptible SDK camera easing with reduced-motion support and retained selection of overlapping places.
-
-- Added Caddy SPA fallback for blog pages missing prerendered HTML, browser/CDN `no-store` headers, and Service Worker cache bypass for mutable persistent media.
-
-### Fixed
-
-- Removed the defunct pinned-repository endpoint and fabricated fallback counts; fixed duplicate date/language keys and made activity independent of optional language summaries.
-- Fixed Web Manifest routing and MIME type, stopped Cloudflare beacon auto-injection with `no-transform`, and removed synthetic offline HTTP 408 responses from the Service Worker.
-
-- Fixed AMap proxy routing and documented domain allowlists; deduplicated SDK loading with timeout recovery and visible load failures.
-
-- Fixed direct album URLs being treated as physical directories instead of SPA routes; fallback pages now hydrate the real `GlobalLoader` before route resolution, preserving its Crossfade lifecycle and true viewport-centered text.
-
-## 27.2.3 (2026-12-01)
 
 ### Fixed
 
@@ -51,13 +22,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## 27.2.1 (2026-11-21)
 
-### Fixed
+### Added
 
-- Apply the saved or system color scheme before first paint, synchronize native controls and browser chrome, and reflect theme changes across tabs.
+- Added a generated copy of the FuyaoManager theme contracts and a `PROVENANCE.json` digest manifest under `contracts/theme/`. CI checks the copy for drift with `npm run contracts:check`.
 
 ### Changed
 
 - Share the blog and footprint year grouping logic and prefer non-mutating array methods with compatibility fallbacks.
+- Project split: the management platform (backend, console, management OpenAPI contract, platform deployment templates) moved to the standalone FuyaoManager repository; this repository remains the standalone public-site project and the first theme (`fuyao-homepage`), building and testing without any platform, database, or management API present.
+
+### Fixed
+
+- Apply the saved or system color scheme before first paint, synchronize native controls and browser chrome, and reflect theme changes across tabs.
 
 ## 27.2 (2026-11-11)
 
@@ -67,11 +43,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Single content authority: markdown posts, friends, social links, visual site configuration (write-only AMap security code), albums with async EXIF/thumbnail processing, and footprint points all live under the platform and feed the frozen-snapshot builds; drafts never reach public output.
 - Managed published-site edge: per-site IP:port entries on the private network address, Caddy snippet management with validate-then-reload, per-site `current` pointers, public/private visibility that actually re-binds entries, and private build previews with an explicit close that revokes tokens and releases ports.
 - Publish and rollback with release records, retry after failure, and reference-checked photo deletion.
+- Added low-memory content-only releases for articles, attachments, data YAML, album indexes, favicons, RSS, and Sitemap without running Vite.
+- Added recursive content watching with durable pending-state recovery, album import and thumbnail generation, atomic switching, health checks, and automatic page reload after a release change.
 
 ### Changed
 
 - Passkey endpoints remain as localhost/domain compatibility; console login uses one-time codes exclusively.
 - Site cookies are only marked `Secure` for https origins.
+- Reuse same-size glass textures, clip rendering to visible regions, and skip redraws when scrolling leaves glass geometry unchanged.
+- Serve GitHub projects and analytics through same-origin cached endpoints, with bounded client requests and validated recent-success fallbacks.
+- Adopted AMap native markers, cluster styling, information-window chrome, and zoom controls; retained extracted attribution in the site layout.
+- Used interruptible SDK camera easing with reduced-motion support and retained selection of overlapping places.
+- Added Caddy SPA fallback for blog pages missing prerendered HTML, browser/CDN `no-store` headers, and Service Worker cache bypass for mutable persistent media.
+
+### Fixed
+
+- Removed the defunct pinned-repository endpoint and fabricated fallback counts; fixed duplicate date/language keys and made activity independent of optional language summaries.
+- Fixed Web Manifest routing and MIME type, added `no-transform` to the Caddy template to prevent Cloudflare beacon injection, and removed synthetic offline HTTP 408 responses from the Service Worker.
+- Fixed AMap proxy routing and documented domain allowlists; deduplicated SDK loading with timeout recovery and visible load failures.
+- Fixed direct album URLs being treated as physical directories instead of SPA routes; fallback pages now hydrate the real `GlobalLoader` before route resolution, preserving its Crossfade lifecycle and true viewport-centered text.
 
 ## 27.1.1 (2026-07-29)
 
