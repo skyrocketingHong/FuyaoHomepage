@@ -53,7 +53,13 @@ const config: Config = {
 	kit: {
 		typescript: {
 			config(config) {
-				config.include.push('../scripts/**/*.ts', '../svelte.config.ts', '../eslint.config.ts');
+				config.include.push(
+					'../scripts/**/*.ts',
+					'../svelte.config.ts',
+					'../eslint.config.ts',
+					'../../scripts/**/*.ts',
+					'../../tests/**/*.ts'
+				);
 			}
 		},
 		files: {

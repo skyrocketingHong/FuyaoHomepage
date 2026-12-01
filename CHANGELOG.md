@@ -8,11 +8,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- Moved automated tests to `tests/site/`, arranged by source directory. The README now covers repository layout, and the configuration guide covers importing legacy content.
 - Project split: the management platform (backend, console, management OpenAPI contract, platform deployment templates) moved to the standalone FuyaoManager repository; this repository remains the standalone public-site project and the first theme (`fuyao-homepage`), building and testing without any platform, database, or management API present.
 
 ### Added
 
-- Added a version-controlled generated copy of the theme contracts under `contracts/theme` with a `PROVENANCE.json` digest manifest, maintained by `site/scripts/sync-theme-contracts.ts` (`npm run contracts:check` verifies drift in CI).
+- Added a version-controlled generated copy of the theme contracts under `contracts/theme` with a `PROVENANCE.json` digest manifest, maintained by `scripts/sync-theme-contracts.ts` (`npm run contracts:check` verifies drift in CI).
 - Added low-memory content-only releases for articles, attachments, data YAML, album indexes, favicons, RSS, and Sitemap without running Vite.
 - Added recursive content watching with durable pending-state recovery, album import and thumbnail generation, atomic switching, health checks, and automatic page reload after a release change.
 

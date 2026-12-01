@@ -8,11 +8,12 @@
 
 ### 变更
 
+- 自动化测试集中至 `tests/site/`，按被测源码目录组织。项目结构并入 README，旧内容导入操作归入配置文档。
 - 项目拆分：管理平台（后端、管理台、管理 OpenAPI 契约、平台部署模板）迁入独立的 FuyaoManager 仓库；本仓库保持独立公开站点项目与第一个主题（`fuyao-homepage`）定位，构建与测试不依赖任何平台、数据库或管理 API。
 
 ### 新增
 
-- 新增 `contracts/theme` 下受版本控制的主题契约生成式副本（含 `PROVENANCE.json` 摘要清单），由 `site/scripts/sync-theme-contracts.ts` 维护，`npm run contracts:check` 在 CI 中校验漂移。
+- 新增 `contracts/theme` 下受版本控制的主题契约生成式副本（含 `PROVENANCE.json` 摘要清单），由 `scripts/sync-theme-contracts.ts` 维护，`npm run contracts:check` 在 CI 中校验漂移。
 - 增加不运行 Vite 的低内存 content-only release，覆盖文章、附件、数据 YAML、相册索引、favicon、RSS 和 Sitemap。
 - 增加全内容递归监听、待发布状态恢复、相册导入与缩略图生成、原子切换、健康检查及 release 变化后的页面自动刷新。
 

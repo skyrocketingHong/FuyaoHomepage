@@ -113,7 +113,7 @@ site/fixtures/content/
 
 所有 `VITE_*` 值都会进入浏览器产物。本项目不使用 `VITE_*` 保存密钥，Cloudflare、WakaTime 等服务的 Token 应保存在独立代理服务或 Secret 管理平台中，`site.yaml` 只填写不含秘密的公开代理 URL。
 
-完整字段、目录、密钥边界和生产构建说明见 [CONFIGURATION_ZH.md](./CONFIGURATION_ZH.md)。从 3.0.0 升级时先阅读 [MIGRATION_3_TO_27_ZH.md](./MIGRATION_3_TO_27_ZH.md)。
+完整字段、目录、密钥边界和生产构建说明见 [CONFIGURATION_ZH.md](./CONFIGURATION_ZH.md)。
 
 ## 常用命令
 
@@ -141,6 +141,7 @@ site/fixtures/content/
 
 ```bash
 npm run audit:privacy
+npm run contracts:check
 npm run check
 npm run lint
 npm test
@@ -211,23 +212,21 @@ npm run build:production
 ## 项目结构
 
 ```text
-package.json                 根 npm 工作区与兼容命令入口
-package-lock.json            唯一的 npm 依赖锁文件
-contracts/theme/             主题契约生成式副本（见 PROVENANCE.json）
-deploy/                      systemd 与 Caddy 生产模板
-site/config/                 公开 YAML 配置样例
-site/fixtures/content/       开发和 CI 使用的公开演示内容
-site/scripts/                内容生成、迁移、审计、版本、部署及契约同步脚本
-site/src/lib/components/     页面组件和通用 UI 组件
-site/src/lib/config/         配置 Schema、服务端加载及浏览器公开入口
-site/src/lib/i18n/           中文和英文语言资源
-site/src/lib/styles/         全局样式、主题和阅读器样式
-site/src/routes/             SvelteKit 页面与路由
-site/static/                 公开字体、favicon 和基础静态文件
-site/tests/                  自动化测试和构建验收
+├── contracts/theme/        # 来自 FuyaoManager 的主题契约副本
+├── deploy/                 # systemd 和 Caddy 部署模板
+├── scripts/                # 仓库维护工具，负责同步和校验主题契约
+├── site/                   # 独立站点的 npm 工作区，也是平台登记的主题根目录
+│   ├── config/             # 公开 YAML 配置样例
+│   ├── fixtures/content/   # 开发和 CI 使用的演示文章、站点数据和相册
+│   ├── scripts/            # 站点构建、内容处理与部署脚本
+│   │   └── verify-build.ts # 静态构建产物检查
+│   ├── src/lib/            # 组件、配置加载、样式和国际化资源
+│   ├── src/routes/         # SvelteKit 页面与路由
+│   └── static/             # 字体、favicon 和基础静态资源
+└── tests/
+    ├── fixtures/           # 测试共用的辅助函数和素材
+    └── site/               # 按被测站点目录组织的自动化测试
 ```
-
-完整目录树与模块职责见 [PROJECT_STRUCTURE_ZH.md](./PROJECT_STRUCTURE_ZH.md)。
 
 ## 主题定位与管理平台
 
@@ -242,7 +241,7 @@ site/tests/                  自动化测试和构建验收
 `contracts/theme/PROVENANCE.json`）。刷新方式：
 
 ```bash
-node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # CI 使用的漂移检查
 ```
 
@@ -259,13 +258,11 @@ npm run contracts:check   # CI 使用的漂移检查
 
 ## 版本与文档
 
-`site/version.json` 是公开站点版本、Build Train 和构建序号的唯一人工维护入口；显式版本命令同步 `site/package.json` 和根 `package-lock.json` 的 `packages['site']` 条目。根工作区编排包不单独维护版本。发布版本差异记录在 [CHANGELOG_ZH.md](./CHANGELOG_ZH.md)。
+`site/version.json` 是公开站点版本、Build Train 和构建序号的唯一人工维护入口；显式版本命令同步 `site/package.json`、`site/theme.json` 和根 `package-lock.json` 的 `packages['site']` 条目。根工作区编排包不单独维护版本。发布版本差异记录在 [CHANGELOG_ZH.md](./CHANGELOG_ZH.md)。
 
 | 文档                                                           | 内容                                              |
 | :------------------------------------------------------------- | :------------------------------------------------ |
 | [CONFIGURATION_ZH.md](./CONFIGURATION_ZH.md)                   | 配置 Schema、环境变量、内容目录、构建和部署       |
-| [MIGRATION_3_TO_27_ZH.md](./MIGRATION_3_TO_27_ZH.md)           | 从 3.0.0 迁移配置和内容到 27.0                    |
-| [PROJECT_STRUCTURE_ZH.md](./PROJECT_STRUCTURE_ZH.md)           | 完整项目目录和核心模块职责                        |
 | [CHANGELOG_ZH.md](./CHANGELOG_ZH.md)                           | 版本变更记录                                      |
 | [contracts/theme/README_ZH.md](./contracts/theme/README_ZH.md) | 主题契约规格（生成式副本；权威源在 FuyaoManager） |
 

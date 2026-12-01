@@ -14,7 +14,7 @@ English | [简体中文](./CONFIGURATION_ZH.md)
 
 Treat every `VITE_*` value as browser-visible. Fuyao Homepage no longer uses `VITE_*` for site configuration, content paths, or secrets.
 
-Public fields from the former `.env` now live in `site/config/site.example.yaml`. Demonstration files from the former `static/data` and `static/posts` directories now live in `site/fixtures/content/`. Development and CI use these migrated public samples; production builds read only external YAML and content directories.
+Development and CI use `site/config/*.example.yaml` and the public demo content in `site/fixtures/content/`. Production builds read configuration, content, and favicons from external directories.
 
 ## 2. Server Layout
 
@@ -166,16 +166,25 @@ Album media uses `external` mode. Metadata enters the build snapshot, while orig
 | `FUYAO_WATCH_DEBOUNCE_MS`     | Optional                                         | File-event debounce in milliseconds; default `5000`                          |
 | `FUYAO_WATCH_RETRY_MS`        | Optional                                         | Initial retry delay after a failed publication; default `30000` milliseconds |
 | `FUYAO_CONTENT_DEPLOY_SCRIPT` | Optional                                         | Preparation or deployment script invoked by the watcher                      |
-| `FUYAO_LEGACY_ROOT`           | 3.0.0 migration                                  | Independent copy of the 3.0.0 source tree                                    |
+| `FUYAO_LEGACY_ROOT`           | Content import                                   | Separate source tree containing the old `static/` directory                  |
 | `FUYAO_MIGRATION_TYPES`       | Optional                                         | Comma-separated content types to migrate                                     |
 | `FUYAO_MIGRATION_MANIFEST`    | Migration apply                                  | SHA-256 migration-manifest output path                                       |
 | `FUYAO_PRIVACY_TERMS_FILE`    | Optional                                         | External privacy-term file, one term per line                                |
 
 `FUYAO_SKIP_LOCK`, `FUYAO_SKIP_INSTALL`, `FUYAO_FAST_DEPLOY`, `FUYAO_DEPLOY_REASON`, and snapshot-related variables are passed internally by deployment and content scripts. They are not routine operator configuration.
 
-The former `.env` configuration has been migrated and is no longer tracked. The project does not use `.env.build`, `.env.dev`, or `.env.local`. Git continues to ignore every environment file except `.env.example`; do not stage them for release. Previously reviewed high-entropy demonstration values are suppressed only by SHA-256 fingerprints. Any new high-entropy value still fails the audit.
+The project does not use `.env.build`, `.env.dev`, or `.env.local`. Git continues to ignore every environment file except `.env.example`; do not stage them for release. Previously reviewed high-entropy demonstration values are suppressed only by SHA-256 fingerprints. Any new high-entropy value still fails the audit.
 
 GitHub tokens, deployment tokens, private keys, passwords, and webhook secrets belong only in server-side secret management. Cloudflare API tokens and Zone IDs remain in a separate proxy service; this repository does not maintain Worker deployment configuration. WakaTime or analytics URLs containing non-public credentials must be placed behind a server-side proxy.
+
+If a secret ever entered Git history, rotate or revoke it at the provider before using a dedicated history-rewriting tool to remove every reference. Deleting only the latest copy is insufficient. Run the audits again after rewriting:
+
+```bash
+npm run audit:privacy
+npm run audit:history
+```
+
+List personal names, domains, email addresses, usernames, and coordinates in an external `FUYAO_PRIVACY_TERMS_FILE`, one term per line. The scanner reports matching file paths without printing the sensitive terms.
 
 ## 6. Build Modes
 
@@ -265,38 +274,25 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now fuyao-content-watcher.service
 ```
 
-The former `/root/blog-tools/scripts/watch-posts.js` watched only `/home/caddy/www/index/posts`. Disable `blog-watcher.service` after migration. You may retain the old tooling and unit backup for rollback, but never run both watchers at the same time.
+## 9. Import Existing Content
 
-## 9. Migrating 3.0.0 Content
-
-See [Migrating from 3.0.0 to 27.0](./MIGRATION_3_TO_27.md) for the full field mapping, exclusions, validation, secret boundaries, and rollback procedure. The migration script reads an independent 3.0.0 tree through `FUYAO_LEGACY_ROOT`; it does not rely on `static/posts` or `static/data`, which no longer exist in the 27.0 repository.
-
-Create a read-only migration plan first:
+Point `FUYAO_LEGACY_ROOT` at a separate source directory containing the old `static/posts/`, `static/data/`, or `static/albums/` layout. Back up the destination content directory before importing. The following example previews posts and footprints. Omitting `FUYAO_MIGRATION_TYPES` selects all six types: `posts`, `footprints`, `friends`, `payments`, `social-links`, and `albums`.
 
 ```bash
-export FUYAO_LEGACY_ROOT=/srv/fuyao/migration-source/3.0.0
+export FUYAO_LEGACY_ROOT=/srv/fuyao/migration-source
+export FUYAO_CONTENT_ROOT=/srv/fuyao/shared/content
 export FUYAO_MIGRATION_TYPES=posts,footprints
 npm run content:migrate:plan
 ```
 
-After confirming the external content root and manifest location, apply the migration:
+The preview reports the file count and total bytes without copying files. After checking those totals, set a new manifest path in the same shell and run the import:
 
 ```bash
-export FUYAO_CONTENT_ROOT=/srv/fuyao/shared/content
-export FUYAO_MIGRATION_MANIFEST=/srv/fuyao/shared/backups/migration-<date>.json
+export FUYAO_MIGRATION_MANIFEST="/srv/fuyao/shared/backups/content-$(date +%Y%m%d-%H%M%S).json"
 npm run content:migrate:apply
 ```
 
-The script does not overwrite a target file with different content or delete a source file. It records file count, total bytes, and SHA-256 for every file. Repository samples already live under `site/config/` and `site/fixtures/content/`. Before removing any future real YAML, article, media, or generated index from Git, create an external backup and verify a sample restoration.
-
-If a secret ever entered Git history, rotate or revoke it at the provider before using a dedicated history-rewriting tool to remove every reference. Deleting only the latest copy is insufficient. Run the audits again after rewriting:
-
-```bash
-npm run audit:privacy
-npm run audit:history
-```
-
-List personal names, domains, email addresses, usernames, and coordinates in an external `FUYAO_PRIVACY_TERMS_FILE`, one term per line. The scanner reports matching file paths without printing the sensitive terms.
+The importer preserves the source files, verifies each copy with SHA-256, and stops if a destination file has different content. On success, the JSON manifest records the source and destination paths, file count, total bytes, and per-file digests. Run the production build in section 6 to verify the imported content.
 
 ## 10. Version and Build Train
 
@@ -310,7 +306,7 @@ npm run build:bump
 npm run train:set -- 4C
 ```
 
-Development, checks, tests, and builds never change the version automatically. Only explicit version commands synchronize `site/version.json`, `site/package.json`, and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version.
+Development, checks, tests, and builds never change the version automatically. Only explicit version commands synchronize `site/version.json`, `site/package.json`, `site/theme.json`, and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version.
 
 ## 11. Theme Contracts and the Management Platform
 
@@ -318,12 +314,12 @@ The management platform (FuyaoManager) lives in its own repository and
 registers this project's `site/` as an external theme; its environment
 variables (`FUYAO_ADMIN_*`) are documented there. This repository consumes
 the theme contracts through the generated copy under `contracts/theme`
-(maintained by `site/scripts/sync-theme-contracts.ts`, recorded in
+(maintained by `scripts/sync-theme-contracts.ts`, recorded in
 `contracts/theme/PROVENANCE.json`). Theme builds resolve the contracts from
 `FUYAO_THEME_CONTRACTS` when the platform sets it, otherwise from the
 repository copy; a missing or broken contract directory fails the build.
 
 ```bash
-node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # verify the copy against PROVENANCE digests (CI)
 ```

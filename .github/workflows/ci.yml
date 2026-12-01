@@ -23,7 +23,7 @@ jobs:
       - run: npm run audit:privacy
       - name: theme-contract copy drift check
         run: npm run contracts:check
-      - run: npm run check --workspace site
+      - run: npm run check
       - run: npm run lint
-      - run: npm test --workspace site
-      - run: npm run build --workspace site
+      - run: npm test
+      - run: npm run build

@@ -113,7 +113,7 @@ The deployment templates use `/srv/fuyao` as an example root, including `/srv/fu
 
 Every `VITE_*` value is browser-visible. Fuyao Homepage does not store secrets in `VITE_*` variables. Tokens for services such as Cloudflare and WakaTime belong in a separate proxy or secret-management system; `site.yaml` contains only public proxy URLs with no embedded credentials.
 
-See [CONFIGURATION.md](./CONFIGURATION.md) for the complete schema, paths, secret boundaries, and production-build workflow. Upgrades from 3.0.0 should begin with [MIGRATION_3_TO_27.md](./MIGRATION_3_TO_27.md).
+See [CONFIGURATION.md](./CONFIGURATION.md) for the complete schema, paths, secret boundaries, and production-build workflow.
 
 ## Commands
 
@@ -141,6 +141,7 @@ Run the following checks before submitting changes:
 
 ```bash
 npm run audit:privacy
+npm run contracts:check
 npm run check
 npm run lint
 npm test
@@ -211,23 +212,21 @@ Adapt the templates to the actual server paths, service accounts, domain, and se
 ## Project Layout
 
 ```text
-package.json                 Root npm workspace and compatible command entry points
-package-lock.json            Single npm dependency lockfile
-contracts/theme/             Generated copy of the theme contracts (see PROVENANCE.json)
-deploy/                      systemd and Caddy production templates
-site/config/                 Public YAML configuration samples
-site/fixtures/content/       Public demonstration content for development and CI
-site/scripts/                Content, migration, audit, version, deployment, and contract-sync tools
-site/src/lib/components/     Page components and shared UI components
-site/src/lib/config/         Schemas, server loaders, and the browser-safe public interface
-site/src/lib/i18n/           English and Simplified Chinese locale resources
-site/src/lib/styles/         Global, theme, and reader styles
-site/src/routes/             SvelteKit pages and routes
-site/static/                 Public fonts, favicons, and baseline static files
-site/tests/                  Automated tests and build acceptance checks
+├── contracts/theme/        # Theme contracts copied from FuyaoManager
+├── deploy/                 # systemd and Caddy deployment templates
+├── scripts/                # Repository tools for syncing and checking theme contracts
+├── site/                   # Site npm workspace and registered theme root
+│   ├── config/             # Public YAML configuration samples
+│   ├── fixtures/content/   # Demo posts, site data, and albums for development and CI
+│   ├── scripts/            # Site build, content processing, and deployment scripts
+│   │   └── verify-build.ts # Static build output checks
+│   ├── src/lib/            # Components, configuration loaders, styles, and translations
+│   ├── src/routes/         # SvelteKit pages and routes
+│   └── static/             # Fonts, favicons, and other static assets
+└── tests/
+    ├── fixtures/           # Shared test helpers and fixtures
+    └── site/               # Mirrors the site directories under test
 ```
-
-See [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) for the complete tree and module responsibilities.
 
 ## Theme Role and Management Platform
 
@@ -245,7 +244,7 @@ under `contracts/theme` (recorded in `contracts/theme/PROVENANCE.json`).
 Refresh it with:
 
 ```bash
-node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # drift check used by CI
 ```
 
@@ -263,13 +262,11 @@ the build instead of falling back.
 
 ## Versions and Documentation
 
-`site/version.json` is the only manually maintained source for the public site version, Build Train, and build sequence. Explicit version commands synchronize `site/package.json` and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version. Release changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
+`site/version.json` is the only manually maintained source for the public site version, Build Train, and build sequence. Explicit version commands synchronize `site/package.json`, `site/theme.json`, and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version. Release changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
 
 | Document                                                 | Contents                                                                           |
 | :------------------------------------------------------- | :--------------------------------------------------------------------------------- |
 | [CONFIGURATION.md](./CONFIGURATION.md)                   | Configuration schema, environment variables, content paths, builds, and deployment |
-| [MIGRATION_3_TO_27.md](./MIGRATION_3_TO_27.md)           | Migrating configuration and content from 3.0.0 to 27.0                             |
-| [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md)           | Complete project tree and module responsibilities                                  |
 | [CHANGELOG.md](./CHANGELOG.md)                           | Release history                                                                    |
 | [contracts/theme/README.md](./contracts/theme/README.md) | Theme-contract specification (generated copy; authority in FuyaoManager)           |
 

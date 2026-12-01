@@ -14,7 +14,7 @@
 
 所有 `VITE_*` 均视为浏览器可见。本项目不再使用 `VITE_*` 保存站点配置、内容路径或密钥。
 
-原有 `.env` 公开字段已迁入 `site/config/site.example.yaml`，原有 `static/data` 与 `static/posts` 示例已迁入 `site/fixtures/content/`。开发与 CI 直接使用迁移后的公开演示数据；生产构建只读取外部 YAML 与内容目录。
+开发和 CI 使用 `site/config/*.example.yaml` 与 `site/fixtures/content/` 中的公开演示数据。生产构建从外部目录读取配置、内容和 favicon。
 
 ## 2. 服务器目录
 
@@ -166,16 +166,25 @@ Caddy 将 `.webmanifest` 作为 `application/manifest+json` 返回，避免回�
 | `FUYAO_WATCH_DEBOUNCE_MS`     | 可选                     | 连续文件事件合并时间，默认 `5000` 毫秒              |
 | `FUYAO_WATCH_RETRY_MS`        | 可选                     | 发布失败后的首次重试延迟，默认 `30000` 毫秒         |
 | `FUYAO_CONTENT_DEPLOY_SCRIPT` | 可选                     | 内容监听器调用的准备或部署脚本路径                  |
-| `FUYAO_LEGACY_ROOT`           | 3.0.0 内容迁移           | 独立保存的 3.0.0 源文件树                           |
+| `FUYAO_LEGACY_ROOT`           | 内容导入                 | 包含旧版 `static/` 目录的独立源文件树               |
 | `FUYAO_MIGRATION_TYPES`       | 可选                     | 逗号分隔的迁移内容类型                              |
 | `FUYAO_MIGRATION_MANIFEST`    | 执行迁移                 | SHA-256 迁移清单输出路径                            |
 | `FUYAO_PRIVACY_TERMS_FILE`    | 可选                     | 隐私扫描的外部敏感词文件，每行一项                  |
 
 `FUYAO_SKIP_LOCK`、`FUYAO_SKIP_INSTALL`、`FUYAO_FAST_DEPLOY`、`FUYAO_DEPLOY_REASON` 以及构建快照相关变量由部署和内容脚本内部传递，不作为常规人工配置入口。
 
-旧 `.env` 已完成字段迁移并退出当前跟踪范围。项目不再使用 `.env.build`、`.env.dev` 或 `.env.local`；所有非 `.env.example` 文件继续由 Git 忽略，不得作为待发布文件提交。历史中已确认的高熵演示值仅通过 SHA-256 指纹消除误报；任何新增高熵值仍会阻止审计。
+项目不使用 `.env.build`、`.env.dev` 或 `.env.local`；所有非 `.env.example` 文件继续由 Git 忽略，不得作为待发布文件提交。历史中已确认的高熵演示值仅通过 SHA-256 指纹消除误报；任何新增高熵值仍会阻止审计。
 
 GitHub Token、部署令牌、私钥、密码和 Webhook Secret 只能进入服务端 Secret 管理。Cloudflare API Token 与 Zone ID 继续使用独立代理服务的 Secret，不在本仓库维护 Worker 部署配置。含不可公开令牌的 WakaTime 或统计 URL 必须放在服务器代理之后。
+
+如果秘密曾进入 Git 历史，必须先在对应平台轮换或撤销，再使用专用历史重写工具清理所有引用；仅删除最新提交不构成清理完成。重写后重新运行：
+
+```bash
+npm run audit:privacy
+npm run audit:history
+```
+
+个人姓名、域名、邮箱、用户名和坐标使用外部 `FUYAO_PRIVACY_TERMS_FILE` 逐行列出，扫描时只报告命中文件，不输出词值。
 
 ## 6. 构建模式
 
@@ -190,7 +199,7 @@ npm test
 npm run build
 ```
 
-命令自动使用迁移后的 `site/config/*.example.yaml` 与 `site/fixtures/content/`，将输入复制到 `site/.fuyao/build-inputs/current/`，生成索引后冻结为只读快照。生成物不回写 `site/static`。
+命令使用 `site/config/*.example.yaml` 与 `site/fixtures/content/`，将输入复制到 `site/.fuyao/build-inputs/current/`，生成索引后冻结为只读快照。生成物不回写 `site/static`。
 
 ### 6.2 生产
 
@@ -265,42 +274,29 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now fuyao-content-watcher.service
 ```
 
-旧 `/root/blog-tools/scripts/watch-posts.js` 仅监控 `/home/caddy/www/index/posts`，迁移后必须停用 `blog-watcher.service`。为便于回滚，可保留旧工具目录和 unit 备份，但不得同时启用两个监听服务。
+## 9. 导入已有内容
 
-## 9. 3.0.0 内容迁移
-
-旧 `.env` 配置、部署变量、密钥边界、博客与足迹从 3.0.0 迁移到 27.0 的完整字段映射、排除项、校验和回滚要求见 [3.0.0 至 27.0 配置与内容迁移](./MIGRATION_3_TO_27_ZH.md)。迁移脚本必须通过 `FUYAO_LEGACY_ROOT` 读取独立的 3.0.0 文件树，不依赖 27.0 仓库中已经删除的 `static/posts` 与 `static/data`。
-
-先生成不写入文件的迁移清单：
+`FUYAO_LEGACY_ROOT` 指向包含旧版 `static/posts/`、`static/data/` 或 `static/albums/` 的独立源目录。导入前备份目标内容目录。以下示例预检文章和足迹。省略 `FUYAO_MIGRATION_TYPES` 时，工具会选择全部六类内容，即 `posts`、`footprints`、`friends`、`payments`、`social-links` 和 `albums`。
 
 ```bash
-export FUYAO_LEGACY_ROOT=/srv/fuyao/migration-source/3.0.0
+export FUYAO_LEGACY_ROOT=/srv/fuyao/migration-source
+export FUYAO_CONTENT_ROOT=/srv/fuyao/shared/content
 export FUYAO_MIGRATION_TYPES=posts,footprints
 npm run content:migrate:plan
 ```
 
-确认外部目录和清单保存位置后再复制：
+预检只统计待复制文件及字节数。核对结果后，在同一终端指定新的清单文件并执行复制：
 
 ```bash
-export FUYAO_CONTENT_ROOT=/srv/fuyao/shared/content
-export FUYAO_MIGRATION_MANIFEST=/srv/fuyao/shared/backups/migration-<date>.json
+export FUYAO_MIGRATION_MANIFEST="/srv/fuyao/shared/backups/content-$(date +%Y%m%d-%H%M%S).json"
 npm run content:migrate:apply
 ```
 
-迁移脚本不覆盖内容不同的目标文件，不删除源文件，并记录文件数、总大小和每个文件的 SHA-256。仓库演示配置与内容已经迁入 `site/config/` 和 `site/fixtures/content/`；未来加入的真实 YAML、文章、媒体和生成索引必须先完成外部备份与抽样恢复，再从 Git 跟踪范围移除。
-
-如果秘密曾进入 Git 历史，必须先在对应平台轮换或撤销，再使用专用历史重写工具清理所有引用；仅删除最新提交不构成清理完成。重写后重新运行：
-
-```bash
-npm run audit:privacy
-npm run audit:history
-```
-
-个人姓名、域名、邮箱、用户名和坐标使用外部 `FUYAO_PRIVACY_TERMS_FILE` 逐行列出，扫描时只报告命中文件，不输出词值。
+工具保留源文件，复制后逐文件校验 SHA-256，遇到同名但内容不同的目标文件会停止。成功后，JSON 清单包含源路径、目标路径、文件数、总字节数及各文件摘要。按第 6 节运行生产构建，核对导入后的内容。
 
 ## 10. 版本与 Build Train
 
-`site/version.json` 是唯一人工维护入口。版本使用合法 SemVer；补丁号为 `0` 时页面省略补丁号，否则显示完整版本。当前版本 `27.1.1`、Build Train `4B` 和构建序号 `116` 的页面显示为 `27.1.1 (4B116)`。构建标识直接拼接 Build Train 与构建序号，不补前导零。
+`site/version.json` 是唯一人工维护入口。版本使用合法 SemVer；补丁号为 `0` 时页面省略补丁号，否则显示完整版本。例如，版本 `27.1.1`、Build Train `4B` 和构建序号 `116` 的页面显示为 `27.1.1 (4B116)`。构建标识直接拼接 Build Train 与构建序号，不补前导零。
 
 ```bash
 npm run version:show
@@ -310,17 +306,17 @@ npm run build:bump
 npm run train:set -- 4C
 ```
 
-开发、检查、测试和构建不会自动修改版本。只有显式版本命令会同步 `site/version.json`、`site/package.json` 和根 `package-lock.json` 的 `packages['site']` 条目；根工作区编排包不单独维护版本。
+开发、检查、测试和构建不会自动修改版本。只有显式版本命令会同步 `site/version.json`、`site/package.json`、`site/theme.json` 和根 `package-lock.json` 的 `packages['site']` 条目；根工作区编排包不单独维护版本。
 
 ## 11. 主题契约与管理平台
 
 管理平台（FuyaoManager）位于独立仓库，将本项目的 `site/` 作为外部主题登记；其
 环境变量（`FUYAO_ADMIN_*`）在彼处文档维护。本仓库经 `contracts/theme` 下的
-生成式副本消费主题契约（由 `site/scripts/sync-theme-contracts.ts` 维护，来源与
+生成式副本消费主题契约（由 `scripts/sync-theme-contracts.ts` 维护，来源与
 摘要记录于 `contracts/theme/PROVENANCE.json`）。主题构建优先使用平台注入的
 `FUYAO_THEME_CONTRACTS`，否则使用仓库副本；契约缺失或损坏时构建直接失败。
 
 ```bash
-node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # 依 PROVENANCE 摘要校验副本（CI 使用）
 ```

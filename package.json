@@ -2,6 +2,10 @@
 	"name": "fuyao-homepage-workspace",
 	"private": true,
 	"type": "module",
+	"imports": {
+		"#site/*": "./site/*.ts",
+		"#test-fixtures/*": "./tests/fixtures/*.ts"
+	},
 	"workspaces": [
 		"site"
 	],
@@ -25,7 +29,7 @@
 		"check": "npm run check --workspace site --",
 		"check:watch": "npm run check:watch --workspace site --",
 		"test": "npm run test --workspace site --",
-		"lint": "prettier --check . && npm run lint:eslint --workspace site",
+		"lint": "prettier --check . && eslint --config site/eslint.config.ts site scripts tests",
 		"format": "prettier --write .",
 		"gen-blog": "npm run gen-blog --workspace site --",
 		"gen-album": "npm run gen-album --workspace site --",
@@ -41,6 +45,6 @@
 		"deploy": "npm run deploy --workspace site --",
 		"deploy:content": "npm run deploy:content --workspace site --",
 		"release": "npm run release --workspace site --",
-		"contracts:check": "node --experimental-strip-types site/scripts/sync-theme-contracts.ts --check"
+		"contracts:check": "node --experimental-strip-types scripts/sync-theme-contracts.ts --check"
 	}
 }
