@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const SCRIPT_PATH = join(__dirname, '../../../scripts/prepare-build-inputs.js');
+const SCRIPT_PATH = join(__dirname, '../../../scripts/prepare-build-inputs.ts');
 
 /**
  * 博客文件监听插件
@@ -24,15 +24,19 @@ export default function blogWatcher(): Plugin {
 }
 
 function runGeneration() {
-	execFile(process.execPath, [SCRIPT_PATH, '--mode=development'], (error, _stdout, stderr) => {
-		if (error) {
-			console.error(`[BlogWatcher] 错误: ${error.message}`);
-			return;
+	execFile(
+		process.execPath,
+		['--experimental-strip-types', SCRIPT_PATH, '--mode=development'],
+		(error, _stdout, stderr) => {
+			if (error) {
+				console.error(`[BlogWatcher] 错误: ${error.message}`);
+				return;
+			}
+			if (stderr) {
+				console.error(`[BlogWatcher] 标准错误输出: ${stderr}`);
+				return;
+			}
+			console.log(`[BlogWatcher] 索引已重新生成。`);
 		}
-		if (stderr) {
-			console.error(`[BlogWatcher] 标准错误输出: ${stderr}`);
-			return;
-		}
-		console.log(`[BlogWatcher] 索引已重新生成。`);
-	});
+	);
 }

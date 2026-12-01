@@ -33,7 +33,7 @@ Environment=FUYAO_FAVICON_WATCH_DIR=/srv/fuyao/shared/legacy/root-assets/favicon
 Environment=FUYAO_STATIC_WATCH_DIRS=/srv/fuyao/shared/content/images:/srv/fuyao/shared/content/wp-content
 Environment=FUYAO_CONTENT_PENDING_FILE=/srv/fuyao/shared/content/state/pending-deploy.json
 Environment=FUYAO_WATCH_DEBOUNCE_MS=5000
-ExecStart=/opt/fuyao/node/bin/node scripts/watch-content.js
+ExecStart=/opt/fuyao/node/bin/node --experimental-strip-types scripts/watch-content.ts
 ExecReload=/bin/kill -USR1 $MAINPID
 Restart=on-failure
 RestartSec=5

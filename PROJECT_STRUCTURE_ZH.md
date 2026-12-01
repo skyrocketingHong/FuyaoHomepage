@@ -32,7 +32,7 @@
 ├── CONFIGURATION.md      # 英文配置与部署文档
 ├── CONFIGURATION_ZH.md   # 简体中文配置与部署文档
 ├── contracts/
-│   └── theme/              # FuyaoManager 主题契约的生成式副本（由 site/scripts/sync-theme-contracts.js 维护）
+│   └── theme/              # FuyaoManager 主题契约的生成式副本（由 site/scripts/sync-theme-contracts.ts 维护）
 │       ├── manifest.schema.json     # theme.json：id、适配器、输入协议、能力、配置 schema、输出
 │       ├── build-input.schema.json  # 冻结构建输入快照元数据（private/input.json）
 │       ├── release.schema.json      # 发布元数据（release.json），兼容既有健康检查字段
@@ -59,33 +59,33 @@
     │   ├── posts/            # 从旧 static 迁移的 Markdown 演示文章
     │   ├── data/             # 从旧 static 迁移的足迹、友链、付款及社交示例
     │   └── albums/           # 空媒体目录和版本化元数据
-    ├── eslint.config.js      # ESLint 配置文件
+    ├── eslint.config.ts      # ESLint 配置文件
     ├── package.json          # 项目依赖配置
     ├── theme.config.schema.json # 首主题配置 schema（draft 2020-12）
     ├── theme.json            # fuyao-homepage 主题清单（contracts/theme）
-    ├── svelte.config.js      # SvelteKit 配置文件
+    ├── svelte.config.ts      # SvelteKit 配置文件
     ├── tsconfig.json         # TypeScript 配置文件
     ├── version.json          # 营销版本、Build Train 与构建序号的唯一人工维护入口
     ├── vite.config.ts        # Vite 构建配置
     ├── scripts/              # 工具脚本及版本管理
     │   ├── lib/
-    │   │   ├── public-permissions.js # 公开构建及 release 权限归一化与校验
-    │   │   └── theme-input.js    # 主题清单校验、快照摘要与冻结快照消费校验
+    │   │   ├── public-permissions.ts # 公开构建及 release 权限归一化与校验
+    │   │   └── theme-input.ts    # 主题清单校验、快照摘要与冻结快照消费校验
     │   ├── serve-public-data.py # 固定公开 JSON 端点与持久化成功响应缓存
-    │   ├── generate-blog-index.js # 博客索引生成脚本 (支持 RSS/Sitemap)
-    │   ├── generate-album-index.js# 相册 EXIF 索引及响应式缩略图生成脚本
-    │   ├── prepare-build-inputs.js # 校验、复制外部 favicon/内容并冻结构建输入快照
-    │   ├── prepare-content-update.js # 低内存相册整理与待发布状态写入
-    │   ├── prepare-content-release.js # 不运行 Vite 的可变公开内容组装与校验
-    │   ├── prepare-spa-fallback.js # 在 SPA fallback 中复用预渲染 GlobalLoader 标记
-    │   ├── validate-deployment.js  # 构建输入与最终产物泄漏、公开读取权限检查
-    │   ├── audit-repository.js     # 当前文件和完整 Git 历史隐私扫描
-    │   ├── migrate-content.js      # 外部持久化内容复制与 SHA-256 清单
-    │   ├── deploy.js               # 独立 release、原子切换与回滚
-    │   ├── deploy-content.js       # 硬链接复用的低内存内容 release 与原子切换
-    │   ├── watch-content.js       # 全内容递归监听、持久化事件合并及自动发布
-    │   ├── sync-theme-contracts.js # 重建并校验 contracts/theme 副本（PROVENANCE 摘要）
-    │   └── update-version.js      # 版本校验、更新、同步及 Build Train 格式化入口
+    │   ├── generate-blog-index.ts # 博客索引生成脚本 (支持 RSS/Sitemap)
+    │   ├── generate-album-index.ts# 相册 EXIF 索引及响应式缩略图生成脚本
+    │   ├── prepare-build-inputs.ts # 校验、复制外部 favicon/内容并冻结构建输入快照
+    │   ├── prepare-content-update.ts # 低内存相册整理与待发布状态写入
+    │   ├── prepare-content-release.ts # 不运行 Vite 的可变公开内容组装与校验
+    │   ├── prepare-spa-fallback.ts # 在 SPA fallback 中复用预渲染 GlobalLoader 标记
+    │   ├── validate-deployment.ts  # 构建输入与最终产物泄漏、公开读取权限检查
+    │   ├── audit-repository.ts     # 当前文件和完整 Git 历史隐私扫描
+    │   ├── migrate-content.ts      # 外部持久化内容复制与 SHA-256 清单
+    │   ├── deploy.ts               # 独立 release、原子切换与回滚
+    │   ├── deploy-content.ts       # 硬链接复用的低内存内容 release 与原子切换
+    │   ├── watch-content.ts       # 全内容递归监听、持久化事件合并及自动发布
+    │   ├── sync-theme-contracts.ts # 重建并校验 contracts/theme 副本（PROVENANCE 摘要）
+    │   └── update-version.ts      # 版本校验、更新、同步及 Build Train 格式化入口
     ├── src/
     │   ├── app.d.ts          # TypeScript 类型定义
     │   ├── app.html          # HTML 模板及首屏配色
@@ -332,29 +332,29 @@
     │   ├── fonts/                # 可公开分发的字体
     │   └── robots.txt            # 搜索引擎协议
     └── tests/                    # Node.js 项目完整性测试
-        ├── amap-loader.test.js # SDK 加载去重、失败恢复及代理配置
-        ├── background-info.test.js # 港铁拓扑、车站切换、顺序全屏过渡与 Bing 元数据测试
-        ├── background-loading.test.js # 底部信息对齐、背景加载事务与尺寸重建回归测试
-        ├── blog-newsroom.test.js # Newsroom 栅格、平面卡片、阅读排版与背景回归测试
-        ├── config-boundary.test.js # 配置、占位值、重复字段与 realpath 越界测试
-        ├── content-deploy.test.js # 内容 release 替换、硬链接复用与原子切换测试
-        ├── content-watcher.test.js # 内容监听、GPS 保留与部署约束回归测试
-        ├── footprint-map.test.js # 原生相机、动画中断及重合地点
-        ├── github-repositories.test.js # 仓库数据、链接与重复标识校验
-        ├── json-resource.test.js # 超时、取消、重试及有效缓存回退
-        ├── spa-fallback.test.js # SPA 回退加载器标记与安全外壳生成
-        ├── statistics.test.js # 重复记录、Other 分组及有效汇总
-        ├── theme-input.test.js # 主题身份绑定、快照摘要与冻结快照拒绝
-        ├── version-sync.test.js    # package.json、theme.json 与锁文件的派生版本同步
-        ├── public-data-cache.test.js # 标准库缓存行为测试的 Node 入口
+        ├── amap-loader.test.ts # SDK 加载去重、失败恢复及代理配置
+        ├── background-info.test.ts # 港铁拓扑、车站切换、顺序全屏过渡与 Bing 元数据测试
+        ├── background-loading.test.ts # 底部信息对齐、背景加载事务与尺寸重建回归测试
+        ├── blog-newsroom.test.ts # Newsroom 栅格、平面卡片、阅读排版与背景回归测试
+        ├── config-boundary.test.ts # 配置、占位值、重复字段与 realpath 越界测试
+        ├── content-deploy.test.ts # 内容 release 替换、硬链接复用与原子切换测试
+        ├── content-watcher.test.ts # 内容监听、GPS 保留与部署约束回归测试
+        ├── footprint-map.test.ts # 原生相机、动画中断及重合地点
+        ├── github-repositories.test.ts # 仓库数据、链接与重复标识校验
+        ├── json-resource.test.ts # 超时、取消、重试及有效缓存回退
+        ├── spa-fallback.test.ts # SPA 回退加载器标记与安全外壳生成
+        ├── statistics.test.ts # 重复记录、Other 分组及有效汇总
+        ├── theme-input.test.ts # 主题身份绑定、快照摘要与冻结快照拒绝
+        ├── version-sync.test.ts    # package.json、theme.json 与锁文件的派生版本同步
+        ├── public-data-cache.test.ts # 标准库缓存行为测试的 Node 入口
         ├── public_data_cache_test.py # 刷新合并、持久化、过期恢复及固定路由
-        ├── home-components.test.js # 首页组件布局回归测试
-        ├── markdown-rendering.test.js # Markdown HTML、链接、公式与表格回归测试
-        ├── mobile-experience.test.js # Header、底部 Dock、Wallet 与编程统计回归测试
-        ├── navigation-state.test.js # Header 插槽所有权及博客路由、背景策略回归测试
-        ├── public-permissions.test.js # 私有源权限与公开产物读取权限回归测试
-        ├── project-integrity.test.js
-        └── verify-build.js       # 生产构建正文、Newsroom/阅读背景及 Header 背景切换器验证
+        ├── home-components.test.ts # 首页组件布局回归测试
+        ├── markdown-rendering.test.ts # Markdown HTML、链接、公式与表格回归测试
+        ├── mobile-experience.test.ts # Header、底部 Dock、Wallet 与编程统计回归测试
+        ├── navigation-state.test.ts # Header 插槽所有权及博客路由、背景策略回归测试
+        ├── public-permissions.test.ts # 私有源权限与公开产物读取权限回归测试
+        ├── project-integrity.test.ts
+        └── verify-build.ts       # 生产构建正文、Newsroom/阅读背景及 Header 背景切换器验证
 ```
 
 ## 组件调用与规范

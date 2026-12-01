@@ -195,10 +195,10 @@ npm run build:production
 
 仓库提供以下生产模板和脚本：
 
-- `site/scripts/deploy.js`：获取部署锁、读取或克隆源码、检查生产输入、构建独立 release、切换 `current` 并执行可选健康检查。
-- `site/scripts/deploy-content.js`：基于当前应用 release 创建低内存内容 release，替换可变公开内容、执行健康检查并原子切换 `current`，不运行 Vite。
-- `site/scripts/prepare-content-release.js`：校验并组装文章、附件、数据 YAML、相册元数据、favicon、RSS 和 Sitemap；相册事件会先导入照片并重新生成缩略图及 EXIF 索引。
-- `site/scripts/watch-content.js`：递归监听文章及附件、持久化 `images/` 与 `wp-content/`、相册原图、数据 YAML 和 favicon，合并短时间内的连续文件事件。
+- `site/scripts/deploy.ts`：获取部署锁、读取或克隆源码、检查生产输入、构建独立 release、切换 `current` 并执行可选健康检查。
+- `site/scripts/deploy-content.ts`：基于当前应用 release 创建低内存内容 release，替换可变公开内容、执行健康检查并原子切换 `current`，不运行 Vite。
+- `site/scripts/prepare-content-release.ts`：校验并组装文章、附件、数据 YAML、相册元数据、favicon、RSS 和 Sitemap；相册事件会先导入照片并重新生成缩略图及 EXIF 索引。
+- `site/scripts/watch-content.ts`：递归监听文章及附件、持久化 `images/` 与 `wp-content/`、相册原图、数据 YAML 和 favicon，合并短时间内的连续文件事件。
 - `deploy/systemd/`：部署任务和内容监听服务模板。
 - `deploy/caddy/`：静态 release 与外部相册媒体路由模板。
 
@@ -242,7 +242,7 @@ site/tests/                  自动化测试和构建验收
 `contracts/theme/PROVENANCE.json`）。刷新方式：
 
 ```bash
-node site/scripts/sync-theme-contracts.js --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # CI 使用的漂移检查
 ```
 

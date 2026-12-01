@@ -1,5 +1,5 @@
 /** 通过高德原生相机过渡更新视图，保留 SDK 的缓动与手势中断行为。 */
-import { getOffsetCenter } from './view';
+import { getOffsetCenter } from './view.ts';
 import type { AMapInstance } from '../types';
 
 export class MapViewController {

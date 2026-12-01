@@ -33,7 +33,7 @@ The repository root owns npm workspace orchestration, the shared dependency lock
 ├── CONFIGURATION.md      # English configuration and deployment guide
 ├── CONFIGURATION_ZH.md   # Simplified Chinese configuration and deployment guide
 ├── contracts/
-│   └── theme/              # Generated copy of the FuyaoManager theme contracts (site/scripts/sync-theme-contracts.js maintains it)
+│   └── theme/              # Generated copy of the FuyaoManager theme contracts (site/scripts/sync-theme-contracts.ts maintains it)
 │       ├── manifest.schema.json     # theme.json: id, adapter, input protocol, capabilities, config schema, outputs
 │       ├── build-input.schema.json  # Frozen build-input snapshot metadata (private/input.json)
 │       ├── release.schema.json      # Release metadata (release.json) with legacy-compatible fields
@@ -60,33 +60,33 @@ The repository root owns npm workspace orchestration, the shared dependency lock
     │   ├── posts/            # Markdown demonstration articles migrated from static
     │   ├── data/             # Footprint, friend, payment, and social samples
     │   └── albums/           # Empty media directories and versioned metadata
-    ├── eslint.config.js      # ESLint configuration
+    ├── eslint.config.ts      # ESLint configuration
     ├── package.json          # npm package configuration
     ├── theme.config.schema.json # First-theme configuration schema (draft 2020-12)
     ├── theme.json            # fuyao-homepage theme manifest (contracts/theme)
-    ├── svelte.config.js      # SvelteKit configuration
+    ├── svelte.config.ts      # SvelteKit configuration
     ├── tsconfig.json         # TypeScript configuration
     ├── version.json          # Single source for marketing version, Build Train, and build sequence
     ├── vite.config.ts        # Vite configuration
     ├── scripts/              # Tooling and version management
     │   ├── lib/
-    │   │   ├── public-permissions.js # Normalize and verify public build and release permissions
-    │   │   └── theme-input.js    # Theme manifest checks, snapshot digests, and frozen-snapshot verification
+    │   │   ├── public-permissions.ts # Normalize and verify public build and release permissions
+    │   │   └── theme-input.ts    # Theme manifest checks, snapshot digests, and frozen-snapshot verification
     │   ├── serve-public-data.py # Fixed public JSON endpoints and persistent successful-response caching
-    │   ├── generate-blog-index.js # Generate blog indexes, RSS, and Sitemap
-    │   ├── generate-album-index.js# Generate EXIF indexes and responsive thumbnails
-    │   ├── prepare-build-inputs.js # Validate, copy, and freeze external favicon/content inputs
-    │   ├── prepare-content-update.js # Low-memory album preparation and pending state
-    │   ├── prepare-content-release.js # Assemble and validate mutable public content without Vite
-    │   ├── prepare-spa-fallback.js # Reuse prerendered GlobalLoader markup in the SPA fallback
-    │   ├── validate-deployment.js  # Input, artifact exposure, and public-read checks
-    │   ├── audit-repository.js     # Privacy scan for current files and complete Git history
-    │   ├── migrate-content.js      # External persistent-content copy with SHA-256 manifest
-    │   ├── deploy.js               # Independent releases, atomic switching, and rollback
-    │   ├── deploy-content.js       # Hard-linked low-memory content releases and atomic switching
-    │   ├── watch-content.js       # Recursive content watcher with durable event coalescing
-    │   ├── sync-theme-contracts.js # Regenerate and verify the contracts/theme copy (PROVENANCE digests)
-    │   └── update-version.js      # Version validation, synchronization, and Build Train formatting
+    │   ├── generate-blog-index.ts # Generate blog indexes, RSS, and Sitemap
+    │   ├── generate-album-index.ts# Generate EXIF indexes and responsive thumbnails
+    │   ├── prepare-build-inputs.ts # Validate, copy, and freeze external favicon/content inputs
+    │   ├── prepare-content-update.ts # Low-memory album preparation and pending state
+    │   ├── prepare-content-release.ts # Assemble and validate mutable public content without Vite
+    │   ├── prepare-spa-fallback.ts # Reuse prerendered GlobalLoader markup in the SPA fallback
+    │   ├── validate-deployment.ts  # Input, artifact exposure, and public-read checks
+    │   ├── audit-repository.ts     # Privacy scan for current files and complete Git history
+    │   ├── migrate-content.ts      # External persistent-content copy with SHA-256 manifest
+    │   ├── deploy.ts               # Independent releases, atomic switching, and rollback
+    │   ├── deploy-content.ts       # Hard-linked low-memory content releases and atomic switching
+    │   ├── watch-content.ts       # Recursive content watcher with durable event coalescing
+    │   ├── sync-theme-contracts.ts # Regenerate and verify the contracts/theme copy (PROVENANCE digests)
+    │   └── update-version.ts      # Version validation, synchronization, and Build Train formatting
     ├── src/
     │   ├── app.d.ts          # TypeScript declarations
     │   ├── app.html          # HTML template and first-paint color scheme
@@ -333,29 +333,29 @@ The repository root owns npm workspace orchestration, the shared dependency lock
     │   ├── fonts/                # Publicly distributable fonts
     │   └── robots.txt            # Search-engine directives
     └── tests/                    # Node.js project-integrity tests
-        ├── amap-loader.test.js # SDK loading, deduplication, failure recovery, and proxy configuration
-        ├── background-info.test.js # MTR topology, station selection, sequenced overlay, and Bing metadata
-        ├── background-loading.test.js # Footer alignment, background transactions, and rebuilds
-        ├── blog-newsroom.test.js # Newsroom grid, flat cards, reader typography, and background regressions
-        ├── config-boundary.test.js # Configuration, placeholders, duplicates, and path escapes
-        ├── content-deploy.test.js # Content release replacement, hard-link reuse, and atomic switching
-        ├── content-watcher.test.js # Content watching, GPS retention, and deployment constraints
-        ├── footprint-map.test.js # Native camera motion, interruption, and overlapping places
-        ├── github-repositories.test.js # Repository validation, safe links, and duplicate identities
-        ├── json-resource.test.js # Timeouts, cancellation, retries, and validated cached fallbacks
-        ├── spa-fallback.test.js # SPA fallback loader markup and safe shell generation
-        ├── statistics.test.js # Duplicate records, Other grouping, and valid totals
-        ├── theme-input.test.js # Theme identity binding, snapshot digests, and frozen-snapshot rejection
-        ├── version-sync.test.js    # Derived version sync across package.json, theme.json, lockfile
-        ├── public-data-cache.test.js # Node entry for the stdlib cache behavior suite
+        ├── amap-loader.test.ts # SDK loading, deduplication, failure recovery, and proxy configuration
+        ├── background-info.test.ts # MTR topology, station selection, sequenced overlay, and Bing metadata
+        ├── background-loading.test.ts # Footer alignment, background transactions, and rebuilds
+        ├── blog-newsroom.test.ts # Newsroom grid, flat cards, reader typography, and background regressions
+        ├── config-boundary.test.ts # Configuration, placeholders, duplicates, and path escapes
+        ├── content-deploy.test.ts # Content release replacement, hard-link reuse, and atomic switching
+        ├── content-watcher.test.ts # Content watching, GPS retention, and deployment constraints
+        ├── footprint-map.test.ts # Native camera motion, interruption, and overlapping places
+        ├── github-repositories.test.ts # Repository validation, safe links, and duplicate identities
+        ├── json-resource.test.ts # Timeouts, cancellation, retries, and validated cached fallbacks
+        ├── spa-fallback.test.ts # SPA fallback loader markup and safe shell generation
+        ├── statistics.test.ts # Duplicate records, Other grouping, and valid totals
+        ├── theme-input.test.ts # Theme identity binding, snapshot digests, and frozen-snapshot rejection
+        ├── version-sync.test.ts    # Derived version sync across package.json, theme.json, lockfile
+        ├── public-data-cache.test.ts # Node entry for the stdlib cache behavior suite
         ├── public_data_cache_test.py # Refresh coalescing, persistence, stale recovery, and fixed routes
-        ├── home-components.test.js # Homepage component layout regressions
-        ├── markdown-rendering.test.js # Markdown HTML, links, math, and tables
-        ├── mobile-experience.test.js # Header, bottom dock, Wallet, and coding activity
-        ├── navigation-state.test.js # Header ownership, blog routes, and background policy
-        ├── public-permissions.test.js # Private-source and public-output permissions
-        ├── project-integrity.test.js
-        └── verify-build.js       # Production content, Newsroom/reader backgrounds, and Header checks
+        ├── home-components.test.ts # Homepage component layout regressions
+        ├── markdown-rendering.test.ts # Markdown HTML, links, math, and tables
+        ├── mobile-experience.test.ts # Header, bottom dock, Wallet, and coding activity
+        ├── navigation-state.test.ts # Header ownership, blog routes, and background policy
+        ├── public-permissions.test.ts # Private-source and public-output permissions
+        ├── project-integrity.test.ts
+        └── verify-build.ts       # Production content, Newsroom/reader backgrounds, and Header checks
 ```
 
 ## Component Usage and Conventions

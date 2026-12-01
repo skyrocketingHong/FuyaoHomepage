@@ -372,7 +372,7 @@ npm test
 如果已经切换到 27.0，并且旧版本本身已保存在实际的 `FUYAO_RELEASE_ROOT` 下，可在生产部署变量齐全时执行：
 
 ```bash
-node site/scripts/deploy.js --rollback=<release-id>
+node --experimental-strip-types site/scripts/deploy.ts --rollback=<release-id>
 ```
 
 该命令只切换 `current` 指向的代码 release，不会恢复 `shared/` 中的配置和内容。如果 3.0.0 没有按 27.0 的 release 结构保存，就不能使用此命令回滚到 3.0.0，应恢复迁移前的 Web 服务配置和旧站目录。

@@ -41,6 +41,6 @@
 		"deploy": "npm run deploy --workspace site --",
 		"deploy:content": "npm run deploy:content --workspace site --",
 		"release": "npm run release --workspace site --",
-		"contracts:check": "node site/scripts/sync-theme-contracts.js --check"
+		"contracts:check": "node --experimental-strip-types site/scripts/sync-theme-contracts.ts --check"
 	}
 }

@@ -4,7 +4,7 @@ English | [简体中文](./README_ZH.md)
 
 Authoritative, machine-checkable contracts that decouple the public site from the content platform. A theme declares what it consumes and produces; the platform decides whether a site's needs are covered before any build, preview, or publication runs. The contracts are JSON Schema (draft 2020-12) documents validated by the Go package `backend/internal/themecontract`.
 
-Scope boundary: `contracts/openapi/management.yaml` governs the management HTTP API (transport, auth, errors). This directory governs the build-time theme contract (identity, inputs, outputs). HTTP surface changes land in the OpenAPI file as the backend phases implement them; the theme contract never describes HTTP endpoints.
+Scope boundary: `contracts/openapi/openapi.yaml` governs the management HTTP API (transport, auth, errors). This directory governs the build-time theme contract (identity, inputs, outputs). HTTP surface changes land in the OpenAPI file as the backend phases implement them; the theme contract never describes HTTP endpoints.
 
 ## Documents
 
@@ -64,7 +64,7 @@ Compatibility rule: when a site requires a capability or URL convention the them
 
 The platform freezes a read-only snapshot before any theme build; adapters must not write into it and builds run without management keys or database connections.
 
-Frozen consumption (`prepare-build-inputs.js --frozen=<snapshot>` / `FUYAO_FROZEN_INPUT`) verifies the snapshot read-only and must be given an independent directory: a frozen root that intersects any rebuildable work directory (`site/.fuyao/`, `site/build/`) is rejected before any cleanup, since later work-dir deletion would destroy the input.
+Frozen consumption (`node --experimental-strip-types scripts/prepare-build-inputs.ts --frozen=<snapshot>` / `FUYAO_FROZEN_INPUT`) verifies the snapshot read-only and must be given an independent directory: a frozen root that intersects any rebuildable work directory (`site/.fuyao/`, `site/build/`) is rejected before any cleanup, since later work-dir deletion would destroy the input.
 
 ```text
 <snapshot-root>
@@ -83,7 +83,7 @@ Frozen consumption (`prepare-build-inputs.js --frozen=<snapshot>` / `FUYAO_FROZE
 
 `input.json` records `preparedAt`, `mode` (`ci`, `development`, `preview`, `production`), the `theme` (`id`, `version`) the snapshot is prepared for, the optional `themeConfig` values, and `inputs` digests. The three digests (`contentDigest`, `siteConfigDigest`, `themeConfigDigest`) version the three independently managed inputs: platform content, site configuration, and theme configuration.
 
-Digest algorithm (normative; the reference implementation is `computeContentDigest` in `site/scripts/lib/theme-input.js`): each entry feeds SHA-256 as `u8(domain) + u32be(labelUtf8Length) + label + u64be(contentLength) + content`. Domain 1 covers regular files under `public/` with their snapshot-relative paths; domain 2 covers private files that version the content mapping (currently `content-config.json`) with labels `private/<basename>`. Entries are sorted by label in UTF-8 byte order within each domain, public entries first. The length prefixes make file boundaries unforgeivable. `siteConfigDigest` is the SHA-256 of the `private/site-config.json` file bytes; `themeConfigDigest` is the SHA-256 of the `themeConfig` object serialized with recursively sorted keys (an absent config equals the empty object).
+Digest algorithm (normative; the reference implementation is `computeContentDigest` in `site/scripts/lib/theme-input.ts`): each entry feeds SHA-256 as `u8(domain) + u32be(labelUtf8Length) + label + u64be(contentLength) + content`. Domain 1 covers regular files under `public/` with their snapshot-relative paths; domain 2 covers private files that version the content mapping (currently `content-config.json`) with labels `private/<basename>`. Entries are sorted by label in UTF-8 byte order within each domain, public entries first. The length prefixes make file boundaries unforgeivable. `siteConfigDigest` is the SHA-256 of the `private/site-config.json` file bytes; `themeConfigDigest` is the SHA-256 of the `themeConfig` object serialized with recursively sorted keys (an absent config equals the empty object).
 
 ## Release metadata
 

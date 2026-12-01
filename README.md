@@ -195,10 +195,10 @@ Configuration, content, and secrets remain in persistent storage such as `shared
 
 The repository includes the following production scripts and templates:
 
-- `site/scripts/deploy.js` acquires the deployment lock, reads or clones source, validates production inputs, builds an independent release, switches `current`, and performs an optional health check.
-- `site/scripts/deploy-content.js` creates a low-memory content release from the active application release, replaces mutable public content, performs health checks, and atomically switches `current` without running Vite.
-- `site/scripts/prepare-content-release.js` validates and assembles articles, attachments, data YAML, album metadata, favicons, RSS, and Sitemap; album events first import photos and regenerate thumbnails and EXIF indexes.
-- `site/scripts/watch-content.js` recursively watches articles and attachments, persistent `images/` and `wp-content/`, album originals, data YAML, and favicons, then coalesces rapid file events.
+- `site/scripts/deploy.ts` acquires the deployment lock, reads or clones source, validates production inputs, builds an independent release, switches `current`, and performs an optional health check.
+- `site/scripts/deploy-content.ts` creates a low-memory content release from the active application release, replaces mutable public content, performs health checks, and atomically switches `current` without running Vite.
+- `site/scripts/prepare-content-release.ts` validates and assembles articles, attachments, data YAML, album metadata, favicons, RSS, and Sitemap; album events first import photos and regenerate thumbnails and EXIF indexes.
+- `site/scripts/watch-content.ts` recursively watches articles and attachments, persistent `images/` and `wp-content/`, album originals, data YAML, and favicons, then coalesces rapid file events.
 - `deploy/systemd/` contains deployment and content-watcher service templates.
 - `deploy/caddy/` contains routing templates for static releases and external album media.
 
@@ -245,7 +245,7 @@ under `contracts/theme` (recorded in `contracts/theme/PROVENANCE.json`).
 Refresh it with:
 
 ```bash
-node site/scripts/sync-theme-contracts.js --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # drift check used by CI
 ```
 

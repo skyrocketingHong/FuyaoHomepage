@@ -219,7 +219,7 @@ npm run build:production
 回滚命令：
 
 ```bash
-node site/scripts/deploy.js --rollback=<release-id>
+node --experimental-strip-types site/scripts/deploy.ts --rollback=<release-id>
 ```
 
 回滚仅切换 release 指针，不修改持久化内容。
@@ -316,11 +316,11 @@ npm run train:set -- 4C
 
 管理平台（FuyaoManager）位于独立仓库，将本项目的 `site/` 作为外部主题登记；其
 环境变量（`FUYAO_ADMIN_*`）在彼处文档维护。本仓库经 `contracts/theme` 下的
-生成式副本消费主题契约（由 `site/scripts/sync-theme-contracts.js` 维护，来源与
+生成式副本消费主题契约（由 `site/scripts/sync-theme-contracts.ts` 维护，来源与
 摘要记录于 `contracts/theme/PROVENANCE.json`）。主题构建优先使用平台注入的
 `FUYAO_THEME_CONTRACTS`，否则使用仓库副本；契约缺失或损坏时构建直接失败。
 
 ```bash
-node site/scripts/sync-theme-contracts.js --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # 依 PROVENANCE 摘要校验副本（CI 使用）
 ```

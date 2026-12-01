@@ -219,7 +219,7 @@ Production templates live in `deploy/systemd/` and `deploy/caddy/`. `npm run dep
 Rollback command:
 
 ```bash
-node site/scripts/deploy.js --rollback=<release-id>
+node --experimental-strip-types site/scripts/deploy.ts --rollback=<release-id>
 ```
 
 Rollback switches only the release pointer. It does not modify persistent content.
@@ -318,12 +318,12 @@ The management platform (FuyaoManager) lives in its own repository and
 registers this project's `site/` as an external theme; its environment
 variables (`FUYAO_ADMIN_*`) are documented there. This repository consumes
 the theme contracts through the generated copy under `contracts/theme`
-(maintained by `site/scripts/sync-theme-contracts.js`, recorded in
+(maintained by `site/scripts/sync-theme-contracts.ts`, recorded in
 `contracts/theme/PROVENANCE.json`). Theme builds resolve the contracts from
 `FUYAO_THEME_CONTRACTS` when the platform sets it, otherwise from the
 repository copy; a missing or broken contract directory fails the build.
 
 ```bash
-node site/scripts/sync-theme-contracts.js --source /path/to/FuyaoManager/contracts/theme
+node --experimental-strip-types site/scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # verify the copy against PROVENANCE digests (CI)
 ```

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import blogWatcher from './src/lib/plugins/vite-plugin-blog-watcher';
-import { formatVersionDisplay, readVersionManifest } from './scripts/update-version.js';
+import { formatVersionDisplay, readVersionManifest } from './scripts/update-version.ts';
 
 const versionManifest = readVersionManifest();
 const buildContextPath = path.resolve('.fuyao/build-context.json');

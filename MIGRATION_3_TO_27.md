@@ -372,7 +372,7 @@ The migration script never deletes the 3.0.0 source. If validation fails:
 If 27.0 is already active and the old version exists under the configured `FUYAO_RELEASE_ROOT`, run this command with the complete production deployment environment:
 
 ```bash
-node site/scripts/deploy.js --rollback=<release-id>
+node --experimental-strip-types site/scripts/deploy.ts --rollback=<release-id>
 ```
 
 The command switches only the code release referenced by `current`; it does not restore configuration or content under `shared/`. If 3.0.0 was never stored in the 27.0 release layout, this command cannot return to 3.0.0. Restore the old web-server configuration and site directory instead.

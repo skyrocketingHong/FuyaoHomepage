@@ -17,7 +17,7 @@ Environment=FUYAO_CURRENT_LINK=/srv/fuyao/current
 Environment=FUYAO_DEPLOY_LOCK=/srv/fuyao/deploy.lock
 Environment=FUYAO_SECRETS_FILE=/srv/fuyao/shared/secrets/secrets.env
 EnvironmentFile=/srv/fuyao/shared/secrets/secrets.env
-ExecStart=/usr/bin/node /usr/local/lib/fuyao/deploy.js
+ExecStart=/usr/bin/node --experimental-strip-types /usr/local/lib/fuyao/deploy.ts
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
