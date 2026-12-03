@@ -4,6 +4,16 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.2.5 (2026-12-03)
+
+### Changed
+
+- Migrated site and build date handling to Temporal. Runtimes without native Temporal load `@js-temporal/polyfill`.
+
+### Fixed
+
+- Calculate age from the birthday and reject invalid calendar dates in site configuration. Blog timestamps retain their precision during sorting, and album grouping and photo links use UTC.
+
 ## 27.2.4 (2026-12-03)
 
 ### Changed
