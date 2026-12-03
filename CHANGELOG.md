@@ -4,6 +4,14 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.2.4 (2026-12-03)
+
+### Changed
+
+- Mobile and desktop navigation and segmented controls now share a moving selection indicator. Blog search results and expandable sidebars keep their position through layout changes.
+- Blog cards transition into article headers, and album thumbnails transition into the lightbox. Adjacent photos follow a swipe, with the same direction used by the arrow controls and keyboard.
+- The mobile list drawer and footprint generator open from their trigger. Updated transitions respect reduced motion and restore focus where applicable.
+
 ## 27.2.3 (2026-12-01)
 
 ### Changed
