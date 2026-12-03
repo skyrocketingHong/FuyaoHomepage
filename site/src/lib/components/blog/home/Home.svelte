@@ -19,6 +19,7 @@
 	import EmptyState from './EmptyState.svelte';
 	import TagBadge from '../common/TagBadge.svelte';
 	import { getPostUrl, getBlogListUrl } from '$lib/utils/domain/blog';
+	import { openBlogArticle, restoredBlogArticleCount } from '../articleTransition';
 
 	let {
 		posts = [],
@@ -32,7 +33,7 @@
 		categories: { slug: string; title: string }[];
 	}>();
 
-	let displayedCount = $state(24);
+	let displayedCount = $state(restoredBlogArticleCount());
 
 	let filteredPosts = $derived.by(() => {
 		let result =
@@ -59,9 +60,14 @@
 		displayedCount += 24;
 	}
 
-	function handlePostClick(post: BlogPost) {
+	function handlePostClick(post: BlogPost, event: MouseEvent) {
 		const safePost = { ...post, category: post.category || '' };
-		goto(resolve(getPostUrl(safePost, activeCategory)));
+		void openBlogArticle(
+			getPostUrl(safePost, activeCategory),
+			post.file ?? post.slug,
+			displayedCount,
+			event
+		);
 	}
 
 	let featuredPost = $derived(paginatedPosts[0]);
@@ -76,6 +82,8 @@
 	<div class="mb-6 border-b border-(--newsroom-border) pb-5 md:mb-10 md:pb-6">
 		<Crossfade key={'latest-' + $locale} class="inline-grid">
 			<h2
+				data-blog-list-heading
+				tabindex="-1"
 				class="text-[32px] leading-[38px] font-semibold tracking-[-0.022em] text-balance md:text-[40px] md:leading-[48px]"
 			>
 				{$t('blog.latest_news')}
@@ -107,14 +115,26 @@
 
 	{#if featuredPost}
 		<div class="mb-6 md:mb-10">
-			<PostCard post={featuredPost} variant="featured" {categories} onclick={handlePostClick} />
+			<PostCard
+				post={featuredPost}
+				variant="featured"
+				{categories}
+				{activeCategory}
+				onclick={handlePostClick}
+			/>
 		</div>
 	{/if}
 
 	{#if secondaryGrid.length > 0}
 		<div class="mb-6 grid grid-cols-1 gap-6 md:mb-10 md:grid-cols-2 md:gap-x-10 md:gap-y-12">
 			{#each secondaryGrid as post (post.slug)}
-				<PostCard {post} variant="secondary" {categories} onclick={handlePostClick} />
+				<PostCard
+					{post}
+					variant="secondary"
+					{categories}
+					{activeCategory}
+					onclick={handlePostClick}
+				/>
 			{/each}
 		</div>
 	{/if}
@@ -124,7 +144,7 @@
 			class="mb-10 grid grid-cols-1 gap-6 border-b border-(--newsroom-border) pb-10 md:mb-14 md:grid-cols-3 md:gap-x-10 md:gap-y-12 md:pb-14"
 		>
 			{#each latestGrid as post (post.slug)}
-				<PostCard {post} variant="grid" {categories} onclick={handlePostClick} />
+				<PostCard {post} variant="grid" {categories} {activeCategory} onclick={handlePostClick} />
 			{/each}
 		</div>
 	{/if}
@@ -142,7 +162,7 @@
 
 		<div class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
 			{#each morePosts as post (post.slug)}
-				<PostCard {post} variant="list" {categories} onclick={handlePostClick} />
+				<PostCard {post} variant="list" {categories} {activeCategory} onclick={handlePostClick} />
 			{/each}
 		</div>
 

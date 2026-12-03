@@ -18,7 +18,8 @@
 	 * @prop embedded - 是否使用嵌入 chrome 的静态表面模式 (默认 false)
 	 * @prop class - 外部容器样式类
 	 */
-	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import FadeEdge from '$lib/components/ui/effect/FadeEdge.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
@@ -51,6 +52,11 @@
 	let container = $state<HTMLElement>();
 	let showStart = $state(false);
 	let showEnd = $state(false);
+	let selectionClass = $derived(
+		embedded
+			? 'bg-header-control-selected shadow-[inset_0_1px_2px_var(--header-control-shadow)]'
+			: `bg-background backdrop-blur-sm ${noShadow ? '' : 'shadow-sm'}`
+	);
 
 	function updateScrollState() {
 		if (!container) return;
@@ -66,15 +72,15 @@
 
 	function scrollToActive() {
 		if (!container) return;
-		const buttons = container.querySelectorAll('button');
+		const buttons = container.querySelectorAll<HTMLButtonElement>('[data-selection-option]');
 		const index = items.findIndex((i: Item) => i.id === activeId);
 		if (index >= 0 && buttons[index]) {
-			const btn = buttons[index] as HTMLElement;
+			const btn = buttons[index];
 			const containerCenter = container.clientWidth / 2;
 			const btnCenter = btn.offsetLeft + btn.offsetWidth / 2;
 			container.scrollTo({
 				left: btnCenter - containerCenter,
-				behavior: 'smooth'
+				behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
 			});
 		}
 	}
@@ -92,10 +98,11 @@
 		void items;
 		void activeId;
 		if (container) {
-			setTimeout(() => {
+			const frame = requestAnimationFrame(() => {
 				updateScrollState();
 				scrollToActive();
-			}, 50);
+			});
+			return () => cancelAnimationFrame(frame);
 		}
 	});
 
@@ -118,15 +125,26 @@
 		<div
 			bind:this={container}
 			onscroll={updateScrollState}
-			class="no-scrollbar flex h-full w-full items-center gap-0.5 overflow-x-auto {embedded
+			class="no-scrollbar relative isolate flex h-full w-full items-center gap-0.5 overflow-x-auto {embedded
 				? 'p-0'
 				: 'p-0.5'}"
 			onwheel={handleWheel}
 		>
+			<span
+				aria-hidden="true"
+				class="pointer-events-none absolute z-0 origin-top-left rounded-full {selectionClass}"
+				use:selectionIndicator={{
+					key: activeId,
+					duration: 280,
+					mobileDuration: 420,
+					keyboardDuration: 180
+				}}
+				hidden
+			></span>
 			{#each items as item (item.id)}
 				<!-- embedded：按钮直接占满内部轨道 (高度 100%)，尺寸仅由外壳 padding 控制 -->
 				<button
-					class="group relative flex shrink-0 items-center whitespace-nowrap transition-all
+					class="group relative flex shrink-0 items-center whitespace-nowrap transition-colors
 					{embedded
 						? 'h-full px-3 text-sm'
 						: 'gap-1 ' + (size === 'sm' ? 'h-6 px-2 text-[12px]' : 'h-7 px-3 text-sm')}
@@ -135,16 +153,17 @@
 						? 'text-foreground'
 						: 'text-foreground/70 hover:bg-accent/40 hover:text-accent-foreground'}
 					"
+					data-selection-option
+					data-selection-active={activeId === item.id ? '' : undefined}
+					aria-pressed={activeId === item.id}
 					onclick={() => onSelect(item.id)}
 				>
 					{#if activeId === item.id}
-						<!-- 选中指示：embedded 为半透明浅色 token 填充，位于局部底层 (z-0)，无 backdrop-filter -->
-						<div
-							class="absolute inset-0 rounded-full transition-all duration-300 {embedded
-								? 'bg-header-control-selected z-0 shadow-[inset_0_1px_2px_var(--header-control-shadow)]'
-								: 'z-deep bg-background backdrop-blur-sm ' + (noShadow ? '' : 'shadow-sm')}"
-							transition:fade={{ duration: 200 }}
-						></div>
+						<span
+							aria-hidden="true"
+							data-selection-fallback
+							class="pointer-events-none absolute inset-0 z-0 rounded-full {selectionClass}"
+						></span>
 					{/if}
 
 					<span class="relative z-[1] flex items-center gap-1">

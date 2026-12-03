@@ -16,9 +16,7 @@ export const APPEARANCE_TRANSITION_MS = 350;
 /** 本次外观切换是否由 View Transition 承担 (为 true 时 BackgroundLayer 的 Crossfade 跳过重复淡化) */
 export const appearanceTransitionState = $state({ active: false });
 
-type StartViewTransition = (callback: () => void | Promise<void>) => {
-	finished: Promise<void>;
-};
+type StartViewTransition = (callback: () => void | Promise<void>) => ViewTransition;
 
 /**
  * 获取受能力检测保护的 startViewTransition。

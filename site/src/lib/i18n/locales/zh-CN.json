@@ -287,6 +287,8 @@
 		}
 	},
 	"album": {
+		"previous_photo": "上一张照片",
+		"next_photo": "下一张照片",
 		"title": "时光相册",
 		"no_photos": "暂无照片",
 		"upload_hint": "请通过内容发布流程导入照片并重新生成相册索引",

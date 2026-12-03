@@ -83,7 +83,8 @@
 				<Crossfade key={sidebarState.listComponent ? 'drawer-button' : 'drawer-empty'}>
 					{#if sidebarState.listComponent}
 						<HeaderActionButton
-							onclick={() => sidebarState.toggleMobileDrawer()}
+							onclick={(event) =>
+								sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
 							title={sidebarState.listTitle ? $t(sidebarState.listTitle) : $t('nav.list')}
 							crossfadeKey={sidebarState.listTitle || 'default-list'}
 						>

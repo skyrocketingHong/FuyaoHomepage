@@ -146,6 +146,16 @@
 		pointer-events: none;
 	}
 
+	/* Hydration 与不支持动画的浏览器继续显示当前项目的静态底板。 */
+	[data-selection-ready] [data-selection-fallback] {
+		visibility: hidden;
+	}
+
+	.mobile-nav-shared-indicator {
+		inset: auto;
+		transform-origin: top left;
+	}
+
 	.mobile-nav-label {
 		max-width: 100%;
 		font-size: 11px;

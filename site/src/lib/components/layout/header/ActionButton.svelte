@@ -31,7 +31,7 @@
 
 	interface Props {
 		title: string;
-		onclick: () => void;
+		onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 		crossfadeKey: unknown;
 		bare?: boolean;
 		showText?: boolean;

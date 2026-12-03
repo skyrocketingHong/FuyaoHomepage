@@ -40,6 +40,10 @@ import type { SidebarViewMode } from '$lib/types/sidebar';
 import { getBlogListUrl, getPostUrl } from '$lib/utils/domain/blog';
 import { getBlogPageKind } from '$lib/config/index';
 import { findBlogPostForPath, getBlogPostCategories } from '$lib/utils/domain/blogRoute';
+import {
+	registerBlogArticleTransition,
+	returnFromBlogArticle
+} from '$lib/components/blog/articleTransition';
 
 export interface BlogPost {
 	slug: string;
@@ -61,6 +65,7 @@ export interface Category {
 }
 
 export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: Category[] = []) {
+	registerBlogArticleTransition();
 	let posts = $state<BlogPost[]>(initialPosts);
 	let categories = $state<Category[]>(initialCategories);
 	let selectedPost = $state<BlogPost | null>(null);
@@ -184,9 +189,8 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 	}
 
 	// 关闭文章
-	function closePost() {
-		selectedPost = null;
-		void goto(resolve(getBlogListUrl(activeCategory)), { keepFocus: true, noScroll: true });
+	function closePost(event: MouseEvent) {
+		void returnFromBlogArticle(getBlogListUrl(activeCategory), event);
 	}
 
 	// 初始化

@@ -2,6 +2,7 @@
 // for information about these interfaces
 import type { PublicSiteConfig } from '$lib/config/schema';
 import type { BlogPageKind } from '$lib/config/index';
+import type { BlogArticleOrigin } from '$lib/components/blog/articleTransition';
 
 declare global {
 	namespace App {
@@ -13,6 +14,7 @@ declare global {
 		interface PageState {
 			albumLightbox?: boolean;
 			photoId?: string;
+			blogArticleOrigin?: BlogArticleOrigin;
 		}
 		// interface Platform {}
 	}

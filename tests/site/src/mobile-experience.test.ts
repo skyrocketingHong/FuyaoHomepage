@@ -40,7 +40,7 @@ test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
 	assert.match(nav, /contentClass="h-full w-full !p-0"/);
 	assert.match(nav, /mobile-dock-capsule[^"]*!p-0/);
 	assert.match(nav, /<nav class="h-full w-full p-0">/);
-	assert.match(nav, /class="grid h-full w-full items-center p-0"/);
+	assert.match(nav, /class="relative grid h-full w-full items-center p-0"/);
 	assert.match(
 		nav,
 		/repeat\(\{navItems\.length \+\s*\(sidebarState\.listComponent \? 1 : 0\)\}, minmax\(0, 1fr\)\)/
@@ -50,7 +50,10 @@ test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
 		/\{#each navItems as item \(item\.href\)\}[\s\S]*<a[\s\S]*href=\{resolve\(item\.href/
 	);
 	assert.doesNotMatch(nav, /MoreSheet|nav\.more|overflow-x/);
-	assert.match(nav, /active:scale-\[0\.97\]/);
+	assert.match(nav, /group-active:scale-\[0\.97\]/);
+	assert.equal((nav.match(/use:selectionIndicator/g) ?? []).length, 1);
+	assert.match(nav, /aria-current=\{active \? 'page' : undefined\}/);
+	assert.match(nav, /aria-expanded=\{sidebarState.isMobileDrawerOpen\}/);
 	assert.match(
 		dock,
 		/right-\[var\(--content-inline-inset\)\][\s\S]*left-\[var\(--content-inline-inset\)\]/

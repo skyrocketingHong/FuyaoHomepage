@@ -36,6 +36,142 @@
 				}
 			})();
 		</script>
+		<script>
+			(function () {
+				if (!('onpageswap' in window) || !('onpagereveal' in window)) return;
+
+				const storageKey = 'fuyao.blog-article-origin';
+				const address = (url) => url.pathname + url.search;
+				function visible(element) {
+					const rect = element?.getBoundingClientRect();
+					return rect?.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight;
+				}
+				function coverImage(surface) {
+					const image = surface?.querySelector('[data-blog-cover] img');
+					return image?.complete && image.naturalWidth > 0 && visible(image) ? image : null;
+				}
+				function findCard(url, key) {
+					return Array.from(document.querySelectorAll('[data-blog-card-url]')).find((card) => {
+						const target = new URL(card.dataset.blogCardUrl, location.href);
+						return address(target) === url && (!key || card.dataset.blogCard === key);
+					});
+				}
+				function remember(card, list, article, keyboard) {
+					const pair = {
+						list,
+						article,
+						key: card.dataset.blogCard,
+						src: coverImage(card)?.currentSrc,
+						keyboard
+					};
+					try {
+						sessionStorage.setItem(storageKey, JSON.stringify(pair));
+						return pair;
+					} catch {
+						return null;
+					}
+				}
+				function remembered() {
+					try {
+						return JSON.parse(sessionStorage.getItem(storageKey));
+					} catch {
+						return null;
+					}
+				}
+				function capture(transition, activation, leaving) {
+					if (!transition) return;
+					void transition.ready.catch(() => {});
+					const from = activation?.from?.url ? new URL(activation.from.url) : null;
+					const to = activation?.entry?.url ? new URL(activation.entry.url) : null;
+					if (
+						!from ||
+						!to ||
+						from.origin !== location.origin ||
+						to.origin !== location.origin ||
+						to.hash ||
+						matchMedia('(prefers-reduced-motion: reduce)').matches
+					) {
+						transition.skipTransition();
+						return;
+					}
+					const source = address(from);
+					const destination = address(to);
+					const article = document.querySelector('[data-blog-article]');
+					let pair = remembered();
+					let surface;
+					if (leaving && !article) {
+						surface = findCard(destination);
+						if (surface && visible(surface)) {
+							const keyboard =
+								pair?.list === source && pair.article === destination && pair.keyboard;
+							pair = remember(surface, source, destination, keyboard);
+						} else pair = null;
+					}
+					const forward = pair?.list === source && pair.article === destination;
+					const back = pair?.article === source && pair.list === destination;
+					if ((forward || back) && !surface) {
+						surface = forward === leaving ? findCard(pair.article, pair.key) : article;
+					}
+					const title = surface?.querySelector('[data-blog-title]');
+					const image = coverImage(surface);
+					const hasSharedCover = image && pair?.src === image.currentSrc;
+					if ((!forward && !back) || (!visible(title) && !hasSharedCover)) {
+						transition.skipTransition();
+						return;
+					}
+
+					const root = document.documentElement;
+					root.dataset.blogArticleTransition = 'active';
+					root.toggleAttribute('data-blog-article-keyboard', Boolean(pair.keyboard));
+					if (visible(title)) title.style.viewTransitionName = 'blog-article-title';
+					if (hasSharedCover) {
+						image.style.viewTransitionName = 'blog-article-cover';
+						image.setAttribute('data-blog-transition-cover', '');
+					}
+					const cleanup = () => {
+						delete root.dataset.blogArticleTransition;
+						root.removeAttribute('data-blog-article-keyboard');
+						title?.style.removeProperty('view-transition-name');
+						if (hasSharedCover) {
+							image.style.removeProperty('view-transition-name');
+							image.removeAttribute('data-blog-transition-cover');
+						}
+					};
+					void transition.finished.then(() => {
+						cleanup();
+						if (!leaving && document.activeElement === document.body) {
+							(back ? surface : title)?.focus({ preventScroll: true });
+						}
+					}, cleanup);
+				}
+
+				// These listeners must exist before the browser reveals prerendered HTML.
+				document.addEventListener(
+					'click',
+					(event) => {
+						const card =
+							event.target instanceof Element && event.target.closest('[data-blog-card-url]');
+						if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+						const destination = new URL(card.dataset.blogCardUrl, location.href);
+						if (destination.origin === location.origin) {
+							remember(
+								card,
+								address(new URL(location.href)),
+								address(destination),
+								event.detail === 0
+							);
+						}
+					},
+					{ capture: true }
+				);
+				window.addEventListener('pageswap', (event) =>
+					capture(event.viewTransition, event.activation, true)
+				);
+				window.addEventListener('pagereveal', (event) =>
+					capture(event.viewTransition, window.navigation?.activation, false)
+				);
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 

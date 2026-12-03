@@ -34,7 +34,7 @@
 		initialArticle
 	} = $props<{
 		post: BlogPost;
-		onClose: () => void;
+		onClose: (event: MouseEvent) => void;
 		categories: { slug: string; title: string }[];
 		initialArticle?: {
 			content: string;
@@ -216,6 +216,7 @@
 </script>
 
 <div
+	data-blog-article
 	class="article-surface min-h-[calc(100dvh-52px)] w-full font-newsroom [font-optical-sizing:auto] lg:min-h-[calc(100dvh-80px)]"
 >
 	<article class="relative mx-auto w-full max-w-[980px] px-5 pt-6 md:px-8 md:pt-10 lg:pt-14">

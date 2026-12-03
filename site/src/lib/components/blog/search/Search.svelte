@@ -5,6 +5,11 @@
 	 * 使用平面搜索框与分隔式结果列表，保留完整加载、错误和空状态。
 	 */
 	import { onMount, onDestroy } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { cubicInOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Search as SearchIcon, SearchX, Loader2, FileText } from 'lucide-svelte';
 	import { t, locale } from '$lib/i18n/store';
 	import { goto } from '$app/navigation';
@@ -20,6 +25,8 @@
 	let { onClose } = $props<{ onClose: () => void }>();
 
 	const search = new BlogSearch();
+	const desktop = new MediaQuery('(min-width: 768px)');
+	const moveDuration = $derived(desktop.current ? 160 : 240);
 	let inputEl: HTMLInputElement;
 	let backBtnId = '';
 
@@ -113,23 +120,23 @@
 					<span>{$t('common.loading')}</span>
 				</Crossfade>
 			</div>
-		{:else if search.query && search.results.length === 0}
-			<StatusState
-				icon={SearchX}
-				code={0}
-				title={$t('blog.search.no_results', { query: search.query })}
-				description={$t('blog.search.try_another_keyword')}
-				transitionKey={$locale}
-				detailLabel={$t('blog.search.query_label')}
-				detailValue={search.query}
-				layout="embedded"
-			/>
-		{:else if search.results.length > 0}
-			<div class="border-t border-(--newsroom-border)">
-				{#each search.results as post (post.slug)}
+		{:else}
+			<div
+				class="relative {search.results.length > 0 ? 'border-t border-(--newsroom-border)' : ''}"
+			>
+				{#each search.results as post, index (post)}
 					<button
 						type="button"
 						class="group flex w-full flex-col gap-2 border-b border-(--newsroom-border) px-1 py-5 text-left transition-colors hover:bg-(--newsroom-interactive) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link) md:px-4 md:py-6"
+						animate:flip={{
+							duration: prefersReducedMotion.current ? 0 : moveDuration,
+							easing: cubicInOut
+						}}
+						in:fade={{
+							duration: prefersReducedMotion.current ? 150 : moveDuration / 2,
+							delay: prefersReducedMotion.current ? 0 : moveDuration / 2 + Math.min(index, 3) * 25
+						}}
+						out:fade={{ duration: prefersReducedMotion.current ? 150 : moveDuration * 0.3 }}
 						onclick={() => goToPost(post)}
 					>
 						<div
@@ -163,15 +170,27 @@
 					</button>
 				{/each}
 			</div>
-		{:else}
-			<div class="flex flex-col items-center justify-center py-20 text-(--newsroom-caption)">
-				<FileText size={48} class="mb-6 opacity-20" />
-				<p class="text-[17px]">
-					<Crossfade key={'search-placeholder-' + $locale} inline class="inline-grid">
-						<span>{$t('blog.search.placeholder')}</span>
-					</Crossfade>
-				</p>
-			</div>
+			{#if search.query && search.results.length === 0}
+				<StatusState
+					icon={SearchX}
+					code={0}
+					title={$t('blog.search.no_results', { query: search.query })}
+					description={$t('blog.search.try_another_keyword')}
+					transitionKey={$locale}
+					detailLabel={$t('blog.search.query_label')}
+					detailValue={search.query}
+					layout="embedded"
+				/>
+			{:else if search.results.length === 0}
+				<div class="flex flex-col items-center justify-center py-20 text-(--newsroom-caption)">
+					<FileText size={48} class="mb-6 opacity-20" />
+					<p class="text-[17px]">
+						<Crossfade key={'search-placeholder-' + $locale} inline class="inline-grid">
+							<span>{$t('blog.search.placeholder')}</span>
+						</Crossfade>
+					</p>
+				</div>
+			{/if}
 		{/if}
 	</div>
 

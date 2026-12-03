@@ -33,7 +33,6 @@
 	import MainContent from '$lib/components/layout/content/MainContent.svelte';
 	import SeoHead from '$lib/components/seo/SeoHead.svelte';
 	import PhotoLightbox from '$lib/components/albums/PhotoLightbox.svelte';
-	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { lightboxState } from '$lib/stores/lightbox.svelte';
 
 	let { children, data } = $props();
@@ -169,8 +168,8 @@
 			: 'text-white'
 		: 'text-foreground'} {backgroundInfoState.isOpen ? 'opacity-0' : 'opacity-100'}"
 	style:transition-delay={backgroundInfoState.isOpen ? '0ms' : '180ms'}
-	inert={backgroundInfoState.isOpen}
-	aria-hidden={backgroundInfoState.isOpen ? 'true' : undefined}
+	inert={backgroundInfoState.isOpen || lightboxState.isOpen}
+	aria-hidden={backgroundInfoState.isOpen || lightboxState.isOpen ? 'true' : undefined}
 >
 	<!-- 移动端：固定底部 Dock (Tab Bar + 底部信息区)，灯箱打开时整体卸载 -->
 	{#if !lightboxState.isOpen}
@@ -233,16 +232,15 @@
 {/if}
 
 <!-- 灯箱：在布局层级渲染，避免被侧边栏 stacking context 遮挡 -->
-<Crossfade key={lightboxState.isOpen ? 'open' : 'closed'} inDuration={0} outDuration={250}>
-	{#if lightboxState.isOpen}
-		<PhotoLightbox
-			photos={lightboxState.photos}
-			currentIndex={lightboxState.currentIndex}
-			onClose={handleLightboxClose}
-			onNavigate={handleLightboxNavigate}
-		/>
-	{/if}
-</Crossfade>
+{#if lightboxState.isOpen}
+	<PhotoLightbox
+		photos={lightboxState.photos}
+		currentIndex={lightboxState.currentIndex}
+		preview={lightboxState.preview}
+		onClose={handleLightboxClose}
+		onNavigate={handleLightboxNavigate}
+	/>
+{/if}
 
 {#if backgroundInfoState.isOpen}
 	<BackgroundInfoOverlay />

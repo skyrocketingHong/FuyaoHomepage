@@ -13,6 +13,7 @@
 	 * @prop duration - 过渡持续时间 (毫秒，默认 300)
 	 * @prop inDuration - 进入过渡持续时间 (覆盖 duration)
 	 * @prop outDuration - 退出过渡持续时间 (覆盖 duration)
+	 * @prop skip - 可选的快照接管信号，跳过本次淡化
 	 * @prop class - 额外的 CSS 类名
 	 * @prop scrollable - 是否支持子内容滚动 (默认 false)
 	 * @prop inline - 行内模式 (默认 false)。为 true 时使用 span 输出，
@@ -24,6 +25,7 @@
 		duration = 300,
 		inDuration,
 		outDuration,
+		skip,
 		class: className = '',
 		scrollable = false,
 		inline = false
@@ -33,6 +35,7 @@
 		duration?: number;
 		inDuration?: number;
 		outDuration?: number;
+		skip?: () => boolean;
 		class?: string;
 		scrollable?: boolean;
 		inline?: boolean;
@@ -47,8 +50,8 @@
 		{#key key}
 			<div
 				class="absolute inset-0"
-				in:fade={{ duration: resolvedInDuration }}
-				out:fade={{ duration: resolvedOutDuration }}
+				in:fade={{ duration: skip?.() ? 0 : resolvedInDuration }}
+				out:fade={{ duration: skip?.() ? 0 : resolvedOutDuration }}
 			>
 				{@render children()}
 			</div>
@@ -59,8 +62,8 @@
 		{#key key}
 			<span
 				class="col-start-1 row-start-1"
-				in:fade={{ duration: resolvedInDuration }}
-				out:fade={{ duration: resolvedOutDuration }}
+				in:fade={{ duration: skip?.() ? 0 : resolvedInDuration }}
+				out:fade={{ duration: skip?.() ? 0 : resolvedOutDuration }}
 			>
 				{@render children()}
 			</span>
@@ -71,8 +74,8 @@
 		{#key key}
 			<div
 				class="col-start-1 row-start-1 size-full"
-				in:fade={{ duration: resolvedInDuration }}
-				out:fade={{ duration: resolvedOutDuration }}
+				in:fade={{ duration: skip?.() ? 0 : resolvedInDuration }}
+				out:fade={{ duration: skip?.() ? 0 : resolvedOutDuration }}
 			>
 				{@render children()}
 			</div>

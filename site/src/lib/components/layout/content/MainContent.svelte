@@ -25,8 +25,11 @@
 	import { layoutState, headerState } from '$lib/stores/app.svelte';
 	import type { Snippet } from 'svelte';
 	import { cn } from '$lib/utils/index';
-	import { beforeNavigate, afterNavigate } from '$app/navigation';
-	import { tick } from 'svelte';
+	import { beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
+	import { navItems } from '$lib/config/index';
+	import { isActiveRoute } from '$lib/utils/domain/nav';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { onMount, tick } from 'svelte';
 
 	let {
 		children,
@@ -54,6 +57,16 @@
 	let hasScrollTop = $state(false);
 	let hasScrollBottom = $state(false);
 	let scrollRef = $state<HTMLElement>();
+	let contentRef = $state<HTMLElement>();
+	let routeFade = $state(300);
+	let activeTransition: ViewTransition | undefined;
+	let mainNavigation:
+		| {
+				path: string;
+				surface: 'mobile' | 'desktop';
+				returnHref?: string;
+		  }
+		| undefined;
 
 	import { SvelteMap } from 'svelte/reactivity';
 	// 存储滚动位置的 Map: pathname -> scrollTop
@@ -101,9 +114,128 @@
 		}
 	});
 
+	onMount(() => {
+		const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+		const stopTransition = () => activeTransition?.skipTransition();
+		window.addEventListener('resize', stopTransition);
+		motionPreference.addEventListener('change', stopTransition);
+		return () => {
+			stopTransition();
+			window.removeEventListener('resize', stopTransition);
+			motionPreference.removeEventListener('change', stopTransition);
+		};
+	});
+
+	onNavigate((navigation) => {
+		activeTransition?.skipTransition();
+		activeTransition = undefined;
+		delete document.documentElement.dataset.mainNavigationMotion;
+		document.documentElement.style.removeProperty('--main-navigation-duration');
+		mainNavigation = undefined;
+		routeFade = 300;
+
+		const from = navigation.from?.url;
+		const to = navigation.to?.url;
+		if (!from || !to || to.hash || from.pathname === to.pathname) return;
+
+		const fromIndex = navItems.findIndex((item) => isActiveRoute(from.pathname, item.href));
+		const toIndex = navItems.findIndex((item) => isActiveRoute(to.pathname, item.href));
+		if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+
+		const mobile = matchMedia('(width < 768px)').matches;
+		const surface = mobile ? 'mobile' : 'desktop';
+		const link =
+			navigation.type === 'link' && navigation.event.target instanceof Element
+				? navigation.event.target.closest(`[data-main-navigation="${surface}"]`)
+				: null;
+		if (!link && navigation.type !== 'popstate') return;
+
+		mainNavigation = {
+			path: to.pathname,
+			surface,
+			returnHref:
+				navigation.type === 'popstate' && navigation.delta < 0 ? navItems[toIndex].href : undefined
+		};
+
+		if (prefersReducedMotion.current) {
+			routeFade = 150;
+			return;
+		}
+		routeFade = 0;
+		if (typeof document.startViewTransition !== 'function') return;
+
+		const root = document.documentElement;
+		const direction = toIndex > fromIndex ? 'next' : 'previous';
+		root.dataset.mainNavigationMotion = `${surface}-${direction}`;
+		root.style.setProperty(
+			'--main-navigation-duration',
+			navigation.type === 'link' && navigation.event.detail === 0
+				? '120ms'
+				: mobile
+					? '180ms'
+					: '120ms'
+		);
+		return new Promise<void>((commitNavigation) => {
+			try {
+				const transition = document.startViewTransition(async () => {
+					commitNavigation();
+					await navigation.complete;
+					await tick();
+				});
+				activeTransition = transition;
+				const clear = () => {
+					if (activeTransition !== transition) return;
+					activeTransition = undefined;
+					delete root.dataset.mainNavigationMotion;
+					root.style.removeProperty('--main-navigation-duration');
+				};
+				void transition.ready.catch(() => {});
+				void transition.finished.then(clear, clear);
+			} catch {
+				delete root.dataset.mainNavigationMotion;
+				root.style.removeProperty('--main-navigation-duration');
+				commitNavigation();
+			}
+		});
+	});
+
+	function focusMainNavigation() {
+		if (!mainNavigation || mainNavigation.path !== pathname) return;
+		const { surface, returnHref } = mainNavigation;
+		mainNavigation = undefined;
+		const returnLink = returnHref
+			? Array.from(
+					document.querySelectorAll<HTMLElement>(`[data-main-navigation="${surface}"]`)
+				).find(
+					(link) => new URL(link.getAttribute('href') ?? '', location.href).pathname === returnHref
+				)
+			: undefined;
+		if (returnLink?.getClientRects().length) {
+			returnLink.focus({ preventScroll: true });
+			return;
+		}
+
+		if (document.activeElement && document.activeElement !== document.body) return;
+		const visible = (selector: string) =>
+			Array.from(contentRef?.querySelectorAll<HTMLElement>(selector) ?? []).find(
+				(element) => element.getClientRects().length > 0 && !element.closest('[inert]')
+			);
+		const heading = visible('h1, h2');
+		const target = heading ?? visible('button:not(:disabled), a[href], input:not(:disabled)');
+		if (!target) return;
+		if (heading && !heading.hasAttribute('tabindex')) {
+			heading.setAttribute('tabindex', '-1');
+			heading.addEventListener('blur', () => heading.removeAttribute('tabindex'), { once: true });
+		}
+		target.focus({ preventScroll: true });
+	}
+
 	afterNavigate(async ({ type, to }) => {
 		await tick();
-		if (!scrollRef || !isScrollable) return;
+		if (!scrollRef || !isScrollable) {
+			focusMainNavigation();
+			return;
+		}
 
 		if (type === 'popstate' && to?.url.pathname) {
 			// 为后退/前进导航恢复位置
@@ -114,6 +246,7 @@
 			scrollRef.scrollTop = 0;
 		}
 		updateHeaderObscured();
+		focusMainNavigation();
 	});
 </script>
 
@@ -142,8 +275,16 @@
 	bind:hasScrollBottom
 	bind:ref={scrollRef}
 >
-	<div class={cn('grid w-full', isScrollable ? 'min-h-full' : 'h-full min-h-0')}>
-		<Crossfade key={pathname} class="size-full">
+	<div
+		bind:this={contentRef}
+		class={cn('grid w-full', isScrollable ? 'min-h-full' : 'h-full min-h-0')}
+	>
+		<Crossfade
+			key={pathname}
+			duration={routeFade}
+			skip={() => Boolean(document.documentElement.dataset.blogArticleTransition)}
+			class="size-full"
+		>
 			{@render children()}
 		</Crossfade>
 	</div>

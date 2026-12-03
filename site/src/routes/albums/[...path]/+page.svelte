@@ -13,7 +13,7 @@
 	 * - /albums/2025/03/ → 指定年份+月份网格
 	 * - /albums/2025/03/15/d4f8e2a1/ → 灯箱
 	 */
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, tick } from 'svelte';
 	import { goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -133,26 +133,145 @@
 		pushState(resolve(getMonthUrl(data.currentYear, monthId)), {});
 	}
 
-	// --- 灯箱（replaceState 替换当前记录，不触发 load） ---
-	function openLightbox(photo: Photo, index: number) {
-		// 保存打开前的完整 URL（含年份、月份筛选与查询参数）
-		lightboxState.returnUrl = page.url.pathname + page.url.search;
-		lightboxState.pageTitle = getPhotoPageTitle(photo);
-		lightboxState.open(filteredPhotos, index);
-		// 只替换当前历史记录，不新增条目
-		replaceState(resolve(getPhotoUrl(photo)), { albumLightbox: true, photoId: photo.filename });
+	// 灯箱内部沿用浅路由：照片状态与 URL 一起提交。
+	let focusTrigger: HTMLButtonElement | undefined;
+	let photoTransition: { skip: () => void } | undefined;
+
+	function getThumbnail(photo: Photo | undefined) {
+		return photo
+			? document.querySelector<HTMLButtonElement>(`[data-album-photo="${CSS.escape(photo.path)}"]`)
+			: null;
+	}
+
+	function thumbnailIsVisible(thumbnail: HTMLButtonElement) {
+		const bounds = thumbnail.getBoundingClientRect();
+		const scrollRegion = thumbnail.closest('.main-content')?.getBoundingClientRect();
+		return (
+			bounds.width > 0 &&
+			bounds.height > 0 &&
+			bounds.left < window.innerWidth &&
+			bounds.right > 0 &&
+			bounds.top < (scrollRegion?.bottom ?? window.innerHeight) &&
+			bounds.bottom > (scrollRegion?.top ?? 0)
+		);
+	}
+
+	function runPhotoTransition(
+		thumbnail: HTMLButtonElement | null,
+		opening: boolean,
+		keyboard: boolean,
+		update: () => void
+	) {
+		photoTransition?.skip();
+		const source = opening
+			? thumbnail
+			: document.querySelector<HTMLElement>('.photo-lightbox-stage [data-current-photo]');
+		if (
+			!source ||
+			!thumbnail ||
+			!thumbnailIsVisible(thumbnail) ||
+			!document.startViewTransition ||
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		) {
+			update();
+			return;
+		}
+
+		const root = document.documentElement;
+		const frameName = 'album-photo-frame';
+		const classes = [
+			'album-photo-transition',
+			opening ? 'album-photo-opening' : 'album-photo-closing'
+		];
+		if (keyboard) classes.push('album-photo-keyboard');
+		let target: HTMLElement | null = null;
+		let active = true;
+		let transition: ViewTransition;
+		const clean = () => {
+			if (!active) return;
+			active = false;
+			source.style.removeProperty('view-transition-name');
+			target?.style.removeProperty('view-transition-name');
+			root.classList.remove(...classes);
+			photoTransition = undefined;
+		};
+
+		source.style.viewTransitionName = frameName;
+		root.classList.add(...classes);
+		try {
+			transition = document.startViewTransition(async () => {
+				if (!active) return;
+				source.style.removeProperty('view-transition-name');
+				update();
+				await tick();
+				if (!active) return;
+				target = opening
+					? document.querySelector<HTMLElement>('.photo-lightbox-stage [data-current-photo]')
+					: thumbnail;
+				if (target?.isConnected) target.style.viewTransitionName = frameName;
+				else transition.skipTransition();
+			});
+		} catch {
+			clean();
+			update();
+			return;
+		}
+		photoTransition = {
+			skip: () => {
+				clean();
+				transition.skipTransition();
+			}
+		};
+		void transition.ready.catch(() => {});
+		void transition.finished.then(clean, clean);
+	}
+
+	function openLightbox(
+		photo: Photo,
+		index: number,
+		trigger: HTMLButtonElement,
+		keyboard: boolean
+	) {
+		focusTrigger = trigger;
+		const image = trigger.querySelector('img');
+		const previewUrl = image?.naturalWidth ? image.currentSrc || image.src : undefined;
+		const returnUrl = page.url.pathname + page.url.search;
+		const photos = filteredPhotos;
+
+		runPhotoTransition(previewUrl ? trigger : null, true, keyboard, () => {
+			lightboxState.returnUrl = returnUrl;
+			lightboxState.pageTitle = getPhotoPageTitle(photo);
+			lightboxState.open(photos, index, previewUrl);
+			replaceState(resolve(getPhotoUrl(photo)), { albumLightbox: true, photoId: photo.filename });
+		});
+	}
+
+	function restoreAlbumFocus(photo: Photo | undefined) {
+		void tick().then(() => {
+			if (lightboxState.isOpen) return;
+			const target = focusTrigger?.isConnected
+				? focusTrigger
+				: (getThumbnail(photo) ?? document.getElementById('album-year-heading'));
+			target?.focus({ preventScroll: true });
+			focusTrigger = undefined;
+		});
 	}
 
 	function closeLightbox() {
-		// 幂等保护：同一轮事件只执行一次
 		if (!lightboxState.isOpen) return;
+		const photo = lightboxState.photos[lightboxState.currentIndex];
 		const returnUrl = lightboxState.returnUrl || getYearUrl(data.currentYear);
-		lightboxState.close();
-		// 只替换当前历史记录恢复相册 URL，禁止 history.back()
-		replaceState(resolve(returnUrl as `/albums/${string}/`), {});
+		const keyboard = document.activeElement?.matches(':focus-visible') ?? false;
+
+		runPhotoTransition(getThumbnail(photo), false, keyboard, () => {
+			lightboxState.close();
+			replaceState(resolve(returnUrl as `/albums/${string}/`), {});
+			restoreAlbumFocus(photo);
+		});
 	}
 
 	function handleLightboxNavigate(index: number) {
+		photoTransition?.skip();
 		lightboxState.navigate(index);
 		const photo = lightboxState.photos[index];
 		if (photo) {
@@ -180,6 +299,7 @@
 
 	// 浏览器前进/后退
 	function handlePopstate(e: PopStateEvent) {
+		photoTransition?.skip();
 		const state = e.state as { photoId?: string } | null;
 		if (state?.photoId) {
 			const index = filteredPhotos.findIndex((p) => p.filename === state.photoId);
@@ -192,7 +312,9 @@
 				}
 			}
 		} else if (lightboxState.isOpen) {
+			const photo = lightboxState.photos[lightboxState.currentIndex];
 			lightboxState.close();
+			restoreAlbumFocus(photo);
 		}
 	}
 
@@ -225,6 +347,7 @@
 
 	// --- Header 年份导航 ---
 	function switchYear(year: number) {
+		photoTransition?.skip();
 		if (lightboxState.isOpen) lightboxState.close();
 		goto(resolve(getYearUrl(year)), { replaceState: true, noScroll: true });
 	}
@@ -278,6 +401,7 @@
 	});
 
 	onDestroy(() => {
+		photoTransition?.skip();
 		sidebarState.clearList(sidebarListId);
 		if (headerNavId) headerState.clearMiddle(headerNavId);
 		lightboxState.reset();
@@ -309,7 +433,7 @@
 <svelte:window onpopstate={handlePopstate} />
 
 {#if data.yearTitle}
-	<h1 class="sr-only">{data.yearTitle}</h1>
+	<h1 id="album-year-heading" class="sr-only" tabindex="-1">{data.yearTitle}</h1>
 	<p class="px-4 pt-2 text-lg font-semibold md:px-6" aria-hidden="true">{data.yearTitle}</p>
 {/if}
 {#if data.albumIndex?.totalPhotos === 0}

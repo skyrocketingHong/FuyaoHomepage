@@ -287,6 +287,8 @@
 		}
 	},
 	"album": {
+		"previous_photo": "Previous photo",
+		"next_photo": "Next photo",
 		"title": "Photo Album",
 		"no_photos": "No photos yet",
 		"upload_hint": "Import photos through the content publishing workflow and regenerate the album index",

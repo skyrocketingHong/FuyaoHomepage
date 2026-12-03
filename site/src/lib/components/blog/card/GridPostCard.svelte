@@ -15,13 +15,15 @@
 	let {
 		post,
 		categories = [],
+		articleUrl,
 		size = 'regular',
 		onclick
 	} = $props<{
 		post: BlogPost;
 		categories?: { slug: string; title: string }[];
+		articleUrl: string;
 		size?: 'large' | 'regular';
-		onclick: (post: BlogPost) => void;
+		onclick: (post: BlogPost, event: MouseEvent) => void;
 	}>();
 
 	let { visual, postCategories } = $derived(getPostVisuals(post));
@@ -34,9 +36,12 @@
 		'large'
 			? 'newsroom-card--secondary'
 			: ''}"
-		onclick={() => onclick(post)}
+		data-blog-card={post.file ?? post.slug}
+		data-blog-card-url={articleUrl}
+		onclick={(event) => onclick(post, event)}
 	>
 		<div
+			data-blog-cover={post.cover ? '' : undefined}
 			class="relative w-full overflow-hidden bg-(--newsroom-interactive) {size === 'large'
 				? 'aspect-[16/9]'
 				: 'aspect-[16/10]'}"
@@ -65,6 +70,7 @@
 			/>
 
 			<h3
+				data-blog-title
 				class="line-clamp-3 font-semibold text-balance text-(--newsroom-foreground) {size ===
 				'large'
 					? 'text-[24px] leading-[30px] tracking-[-0.02em] md:text-[28px] md:leading-[34px]'

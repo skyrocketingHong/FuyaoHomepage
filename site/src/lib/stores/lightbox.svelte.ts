@@ -14,6 +14,7 @@ class LightboxState {
 	returnUrl = $state('');
 	/** 灯箱打开时的页面标题（用于覆盖 SEO 标题） */
 	pageTitle = $state('');
+	preview = $state<{ path: string; url: string }>();
 
 	/** 关闭回调（由页面组件注册） */
 	onClose: (() => void) | null = null;
@@ -21,9 +22,11 @@ class LightboxState {
 	onNavigate: ((index: number) => void) | null = null;
 
 	/** 打开灯箱 */
-	open(photos: Photo[], index: number) {
+	open(photos: Photo[], index: number, previewUrl?: string) {
 		this.photos = photos;
 		this.currentIndex = index;
+		this.preview =
+			previewUrl && photos[index] ? { path: photos[index].path, url: previewUrl } : undefined;
 		this.isOpen = true;
 	}
 
@@ -31,6 +34,7 @@ class LightboxState {
 	close() {
 		this.isOpen = false;
 		this.pageTitle = '';
+		this.preview = undefined;
 	}
 
 	/** 清理页面卸载后不应保留的状态和回调 */

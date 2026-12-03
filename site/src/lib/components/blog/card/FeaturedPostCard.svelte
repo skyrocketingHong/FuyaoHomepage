@@ -15,11 +15,13 @@
 	let {
 		post,
 		categories = [],
+		articleUrl,
 		onclick
 	} = $props<{
 		post: BlogPost;
 		categories?: { slug: string; title: string }[];
-		onclick: (post: BlogPost) => void;
+		articleUrl: string;
+		onclick: (post: BlogPost, event: MouseEvent) => void;
 	}>();
 
 	let { visual, postCategories } = $derived(getPostVisuals(post));
@@ -28,9 +30,14 @@
 <button
 	type="button"
 	class="newsroom-card newsroom-card--featured group flex w-full cursor-pointer flex-col overflow-hidden"
-	onclick={() => onclick(post)}
+	data-blog-card={post.file ?? post.slug}
+	data-blog-card-url={articleUrl}
+	onclick={(event) => onclick(post, event)}
 >
-	<div class="relative aspect-[16/9] w-full overflow-hidden bg-(--newsroom-interactive)">
+	<div
+		class="relative aspect-[16/9] w-full overflow-hidden bg-(--newsroom-interactive)"
+		data-blog-cover={post.cover ? '' : undefined}
+	>
 		{#if post.cover}
 			<LazyImage
 				src={post.cover}
@@ -64,6 +71,7 @@
 		</div>
 
 		<h3
+			data-blog-title
 			class="text-[28px] leading-[34px] font-semibold tracking-[-0.022em] text-balance text-(--newsroom-foreground) md:text-[40px] md:leading-[48px]"
 		>
 			{post.title}

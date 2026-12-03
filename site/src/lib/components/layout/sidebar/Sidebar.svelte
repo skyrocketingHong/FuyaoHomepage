@@ -15,11 +15,12 @@
 	import { t } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import FadeEdge from '$lib/components/ui/effect/FadeEdge.svelte';
-	import SidebarTree from './SidebarTree.svelte';
+	import SidebarItem from './Item.svelte';
+	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
+	import { prefersReducedMotion } from 'svelte/motion';
 
 	import { beforeNavigate, afterNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
-	import {} from 'svelte/transition';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SegmentedControl from '$lib/components/ui/display/SegmentedControl.svelte';
 	import { X } from 'lucide-svelte';
@@ -49,6 +50,8 @@
 			isActive: isActiveRoute(page.url.pathname, item.href)
 		}))
 	);
+
+	let activeHref = $derived(sidebarNavItems.find((item) => item.isActive)?.href);
 
 	let scrollContainer = $state<HTMLElement>();
 	let showTop = $state(false);
@@ -124,7 +127,7 @@
 						scrollContainer.scrollTop + (activeRect.top - containerRect.top) - offset;
 					scrollContainer.scrollTo({
 						top: targetScrollTop,
-						behavior: 'smooth'
+						behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
 					});
 				}
 				// 检查项是否在“安全区域”下方
@@ -137,7 +140,7 @@
 					// 浏览器通常会自动处理最大滚动限制
 					scrollContainer.scrollTo({
 						top: targetScrollTop,
-						behavior: 'smooth'
+						behavior: prefersReducedMotion.current ? 'instant' : 'smooth'
 					});
 				}
 			});
@@ -175,9 +178,27 @@
 							>
 						</h2>
 						<div class="flex flex-col px-1">
-							<div class="flex flex-col gap-1">
+							<div class="sidebar-navigation-track relative isolate flex flex-col gap-1">
+								<span
+									aria-hidden="true"
+									class="pointer-events-none absolute origin-top-left rounded-lg bg-primary/10"
+									use:selectionIndicator={{
+										key: activeHref,
+										axis: 'y',
+										duration: 280,
+										keyboardDuration: 180
+									}}
+									hidden
+								></span>
 								{#each sidebarNavItems as item (item.href)}
-									<SidebarTree {item} />
+									<SidebarItem
+										{...item}
+										class="relative"
+										data-main-navigation="desktop"
+										data-selection-option
+										data-selection-active={item.isActive ? '' : undefined}
+										aria-current={item.isActive ? 'page' : undefined}
+									/>
 								{/each}
 							</div>
 						</div>
@@ -268,3 +289,10 @@
 		</div>
 	</div>
 </LiquidGlass>
+
+<style>
+	.sidebar-navigation-track:global([data-selection-ready]) :global(.sidebar-item-active) {
+		background-color: transparent;
+		transition-property: color;
+	}
+</style>

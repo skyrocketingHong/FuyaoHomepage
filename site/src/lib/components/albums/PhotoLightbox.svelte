@@ -13,6 +13,8 @@
 	 * @prop onClose - 关闭回调
 	 * @prop onNavigate - 切换照片回调
 	 */
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import type { Photo } from '$lib/types/album';
 
 	import {
@@ -34,7 +36,6 @@
 		Copy,
 		Check
 	} from 'lucide-svelte';
-	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import FadeEdge from '$lib/components/ui/effect/FadeEdge.svelte';
 	import Marquee from '$lib/components/ui/display/Marquee.svelte';
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';
@@ -59,11 +60,12 @@
 	interface Props {
 		photos: Photo[];
 		currentIndex: number;
+		preview?: { path: string; url: string };
 		onClose: () => void;
 		onNavigate?: (index: number) => void;
 	}
 
-	let { photos, currentIndex, onClose, onNavigate }: Props = $props();
+	let { photos, currentIndex, preview, onClose, onNavigate }: Props = $props();
 
 	let currentPhoto = $derived(photos[currentIndex]);
 	let hasPrev = $derived(currentIndex > 0);
@@ -76,26 +78,62 @@
 		return translated !== key ? translated : String(value);
 	}
 
-	function goPrev(e?: Event) {
-		e?.stopPropagation();
-		if (hasPrev) onNavigate?.(currentIndex - 1);
+	let keyboardNavigation = false;
+	let dialog = $state<HTMLDivElement>();
+	const FOCUSABLE = 'button:not([disabled]), a[href]';
+
+	$effect(() => {
+		dialog?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+	});
+
+	function goToAdjacent(index: number, event?: Event) {
+		event?.stopPropagation();
+		if (!onNavigate || index < 0 || index >= photos.length) {
+			keyboardNavigation = false;
+			return;
+		}
+		const focused = document.activeElement;
+		onNavigate(index);
+		void tick().then(() => {
+			if (!focused?.isConnected && document.activeElement === document.body) {
+				dialog?.querySelector<HTMLElement>('[data-lightbox-nav]')?.focus({ preventScroll: true });
+			}
+		});
 	}
 
-	function goNext(e?: Event) {
-		e?.stopPropagation();
-		if (hasNext) onNavigate?.(currentIndex + 1);
+	function goPrev(event?: Event) {
+		goToAdjacent(currentIndex - 1, event);
+	}
+
+	function goNext(event?: Event) {
+		goToAdjacent(currentIndex + 1, event);
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
+		if (!dialog || dialog.inert || e.defaultPrevented) return;
 		switch (e.key) {
 			case 'Escape':
 				onClose();
 				break;
-			case 'ArrowLeft':
-				goPrev();
+			case 'Tab': {
+				const controls = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+				const first = controls[0];
+				const last = controls.at(-1);
+				if (!first || !last) break;
+				const active = document.activeElement;
+				if (!controls.includes(active as HTMLElement) || active === (e.shiftKey ? first : last)) {
+					e.preventDefault();
+					(e.shiftKey ? last : first).focus();
+				}
 				break;
+			}
+			case 'ArrowLeft':
 			case 'ArrowRight':
-				goNext();
+				if (e.altKey || e.ctrlKey || e.metaKey) return;
+				e.preventDefault();
+				keyboardNavigation = true;
+				if (e.key === 'ArrowLeft') goPrev();
+				else goNext();
 				break;
 		}
 	}
@@ -126,11 +164,7 @@
 	const SIDE_PADDING = 32;
 	const CLOSE_SAFE = 56;
 
-	let photoAspect = $derived(
-		currentPhoto.width && currentPhoto.height ? currentPhoto.width / currentPhoto.height : 4 / 3
-	);
-
-	// 桌面可用尺寸：扣除左右安全边距、信息栏 320px、两列间距 24px 与关闭按钮安全区
+	// 桌面可用尺寸：扣除左右安全边距、信息栏、两列间距与关闭按钮安全区
 	let maxPhotoHeight = $derived.by(() => {
 		const maxH = windowHeight - SIDE_PADDING;
 		const maxW = windowWidth - SIDE_PADDING - INFO_WIDTH - INFO_GAP - CLOSE_SAFE;
@@ -139,60 +173,236 @@
 	let photoContainerWidth = $derived(maxPhotoHeight * CONTAINER_ASPECT);
 	let wrapperWidth = $derived(isMobile ? windowWidth : photoContainerWidth + INFO_GAP + INFO_WIDTH);
 
-	// 照片在 4:3 占位容器内的实际展示尺寸
-	let desktopDisplay = $derived(
-		calcPhotoDisplay(photoAspect, photoContainerWidth, maxPhotoHeight, CONTAINER_ASPECT)
-	);
-	let mobileDisplay = $derived(
-		calcPhotoDisplay(
-			photoAspect,
-			windowWidth - SIDE_PADDING,
-			(windowWidth - SIDE_PADDING) / CONTAINER_ASPECT,
-			CONTAINER_ASPECT
-		)
-	);
-	let displayW = $derived(isMobile ? mobileDisplay.width : desktopDisplay.width);
-	let displayH = $derived(isMobile ? mobileDisplay.height : desktopDisplay.height);
+	function getPhotoDisplay(photo: Photo) {
+		const aspect = photo.width && photo.height ? photo.width / photo.height : CONTAINER_ASPECT;
+		const width = isMobile ? windowWidth - SIDE_PADDING : photoContainerWidth;
+		const height = isMobile ? width / CONTAINER_ASPECT : maxPhotoHeight;
+		return calcPhotoDisplay(aspect, width, height, CONTAINER_ASPECT);
+	}
 
-	// --- 入场动画 ---
-	let contentVisible = $state(false);
-	$effect(() => {
-		requestAnimationFrame(() => (contentVisible = true));
+	const PHOTO_EASING = 'cubic-bezier(.32,.72,0,1)';
+	let track = $state<HTMLDivElement>();
+	let infoMotion = $state<HTMLDivElement>();
+	let trackWidth = $state(0);
+	let reducedMotion = $state(
+		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	);
+	let moving = $state(false);
+	let motionOrigin = $state(untrack(() => currentIndex));
+	let trackAnimation: Animation | undefined;
+	let detailAnimation: Animation | undefined;
+	let lastIndex = untrack(() => currentIndex);
+	let lastWidth = 0;
+	let releaseVelocity = 0;
+	let suppressClick = false;
+	let photoViewport = $state<HTMLDivElement>();
+
+	interface Swipe {
+		pointerId: number;
+		x: number;
+		y: number;
+		lastX: number;
+		time: number;
+		velocity: number;
+		origin: number;
+		frame: HTMLElement | null;
+		scale: number;
+		horizontal: boolean;
+	}
+
+	let swipe: Swipe | undefined;
+	let loadedPreviewPath = $state('');
+	const slides = $derived.by(() => {
+		const origin = Math.abs(motionOrigin - currentIndex) <= 2 ? motionOrigin : currentIndex;
+		const start = Math.max(0, Math.min(origin, currentIndex) - 1);
+		const end = Math.min(photos.length, Math.max(origin, currentIndex) + 2);
+		return photos.slice(start, end).map((photo, offset) => ({ photo, index: start + offset }));
 	});
 
-	// --- 触摸滑动 ---
-	let touchStartX = $state(0);
-	let touchStartY = $state(0);
-	let touchDeltaX = $state(0);
-	let touchSwiping = $state(false);
-
-	function handleTouchStart(e: TouchEvent) {
-		touchStartX = e.touches[0].clientX;
-		touchStartY = e.touches[0].clientY;
-		touchDeltaX = 0;
-		touchSwiping = false;
-	}
-
-	function handleTouchMove(e: TouchEvent) {
-		const dx = e.touches[0].clientX - touchStartX;
-		const dy = e.touches[0].clientY - touchStartY;
-		if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
-			touchDeltaX = dx;
-			touchSwiping = true;
+	$effect(() => {
+		if (loadedPreviewPath && !slides.some(({ photo }) => photo.path === loadedPreviewPath)) {
+			loadedPreviewPath = '';
 		}
+	});
+
+	$effect(() => {
+		const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+		const update = () => (reducedMotion = media.matches);
+		update();
+		media.addEventListener('change', update);
+		return () => media.removeEventListener('change', update);
+	});
+
+	function translate(x: number) {
+		return `translate3d(${x}px,0,0)`;
 	}
 
-	function handleTouchEnd() {
-		if (Math.abs(touchDeltaX) > 50) {
-			if (touchDeltaX > 0 && hasPrev) goPrev();
-			else if (touchDeltaX < 0 && hasNext) goNext();
+	function readOffset(element: HTMLElement, fallback: number) {
+		return trackAnimation || element.style.transform
+			? new DOMMatrixReadOnly(getComputedStyle(element).transform).m41
+			: fallback;
+	}
+
+	function settleTrack(from: number, to: number, duration: number, velocity = 0) {
+		const element = track;
+		if (!element) return;
+		trackAnimation?.cancel();
+		trackAnimation = undefined;
+		element.style.removeProperty('transform');
+
+		if (!duration || Math.abs(from - to) < 0.5 || !element.animate) {
+			moving = false;
+			motionOrigin = currentIndex;
+			return;
 		}
-		touchDeltaX = 0;
-		touchSwiping = false;
+
+		moving = true;
+		// WAAPI 曲线的起始斜率承接释放速度，方向相反时用默认阻尼。
+		const slope = (velocity * duration) / (to - from);
+		const easing = slope > 0 ? `cubic-bezier(.32,${Math.min(1, slope * 0.32)},0,1)` : PHOTO_EASING;
+		const animation = element.animate(
+			[{ transform: translate(from) }, { transform: translate(to) }],
+			{ duration, easing, fill: 'both' }
+		);
+		trackAnimation = animation;
+		animation.onfinish = () => {
+			if (trackAnimation !== animation) return;
+			trackAnimation = undefined;
+			animation.cancel();
+			moving = false;
+			motionOrigin = currentIndex;
+		};
 	}
 
-	function handlePhotoClick() {
-		if (!touchSwiping) onClose();
+	$effect(() => {
+		const element = track;
+		const index = currentIndex;
+		const width = trackWidth;
+		const reduced = reducedMotion;
+		const mobile = isMobile;
+		if (!element || !width) return;
+
+		untrack(() => {
+			const changed = index !== lastIndex;
+			const keyboard = keyboardNavigation;
+			keyboardNavigation = false;
+			const from = readOffset(element, -lastIndex * width);
+			const velocity = releaseVelocity;
+			releaseVelocity = 0;
+			const fromIndex = Math.max(0, Math.min(photos.length - 1, Math.round(-from / width)));
+			const continuous = width === lastWidth && Math.abs(fromIndex - index) <= 2;
+			lastIndex = index;
+			lastWidth = width;
+
+			if (swipe) {
+				swipe.frame?.style.removeProperty('scale');
+				swipe = undefined;
+			}
+
+			const duration = keyboard ? 160 : mobile ? 300 : 200;
+			motionOrigin = continuous && !reduced ? fromIndex : index;
+			settleTrack(from, -index * width, changed && continuous && !reduced ? duration : 0, velocity);
+			detailAnimation?.cancel();
+			if (changed) {
+				const photoFrame = element.querySelector<HTMLElement>('[data-current-photo]');
+				if (reduced) photoFrame?.animate?.([{ opacity: 0 }, { opacity: 1 }], 150);
+				detailAnimation = infoMotion?.animate?.(
+					[{ opacity: 0 }, { opacity: 0, offset: reduced ? 0 : 0.5 }, { opacity: 1 }],
+					{ duration: reduced ? 150 : duration, easing: 'linear' }
+				);
+			}
+		});
+	});
+
+	function handlePointerDown(event: PointerEvent) {
+		suppressClick = false;
+		if (!isMobile || event.pointerType !== 'touch' || !event.isPrimary) return;
+		if ((event.target as Element).closest('button')) return;
+		swipe = {
+			pointerId: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			lastX: event.clientX,
+			time: event.timeStamp,
+			velocity: 0,
+			origin: 0,
+			frame: null,
+			scale: 1,
+			horizontal: false
+		};
+	}
+
+	function handlePointerMove(event: PointerEvent) {
+		const active = swipe;
+		const element = track;
+		if (!active || active.pointerId !== event.pointerId || !element) return;
+		const dx = event.clientX - active.x;
+		if (!active.horizontal) {
+			if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - active.y)) return;
+			active.horizontal = true;
+			suppressClick = true;
+			photoViewport?.setPointerCapture(event.pointerId);
+			active.origin = readOffset(element, -currentIndex * trackWidth);
+			active.frame = element.querySelector<HTMLElement>('[data-current-photo]');
+			if (!reducedMotion) {
+				element.style.transform = translate(active.origin);
+				trackAnimation?.cancel();
+				trackAnimation = undefined;
+				moving = true;
+			}
+		}
+
+		const dt = event.timeStamp - active.time;
+		if (dt > 0) active.velocity = (event.clientX - active.lastX) / dt;
+		active.lastX = event.clientX;
+		active.time = event.timeStamp;
+		if (reducedMotion) return;
+
+		const proposed = active.origin + dx;
+		const first = Math.max(0, currentIndex - 1);
+		const last = Math.min(photos.length - 1, currentIndex + 1);
+		const nearest = -Math.max(first, Math.min(last, -proposed / trackWidth)) * trackWidth;
+		const past = proposed - nearest;
+		const resisted = past / (1 + (3 * Math.abs(past)) / trackWidth);
+		element.style.transform = translate(nearest + resisted);
+		active.scale = 1 - 0.18 * Math.min(1, (Math.abs(dx) * 2) / trackWidth);
+		active.frame?.style.setProperty('scale', String(active.scale));
+	}
+
+	function handlePointerEnd(event: PointerEvent) {
+		const active = swipe;
+		if (!active || event.pointerId !== active.pointerId) return;
+		swipe = undefined;
+		if (!active.horizontal || !track) return;
+		const dx = event.clientX - active.x;
+		const velocity = event.timeStamp - active.time > 80 ? 0 : active.velocity;
+		const projected = reducedMotion
+			? dx
+			: active.origin + currentIndex * trackWidth + dx + 150 * velocity;
+		const threshold = reducedMotion ? 50 : trackWidth / 2;
+		const step = projected > threshold ? -1 : projected < -threshold ? 1 : 0;
+		const next = Math.max(0, Math.min(photos.length - 1, currentIndex + step));
+		const cancelled = event.type === 'pointercancel' || event.type === 'lostpointercapture';
+
+		active.frame?.style.removeProperty('scale');
+		if (!reducedMotion && active.scale < 1) {
+			active.frame?.animate?.([{ scale: active.scale }, { scale: 1 }], {
+				duration: 220,
+				easing: PHOTO_EASING
+			});
+		}
+		if (!cancelled && next !== currentIndex && onNavigate) {
+			releaseVelocity = velocity;
+			onNavigate(next);
+			return;
+		}
+		const offset = readOffset(track, -currentIndex * trackWidth);
+		settleTrack(offset, -currentIndex * trackWidth, reducedMotion ? 0 : 260, velocity);
+	}
+
+	function handlePhotoClick(event: MouseEvent) {
+		if (!suppressClick || event.detail === 0) onClose();
+		suppressClick = false;
 	}
 
 	// --- 日期格式 ---
@@ -201,6 +411,12 @@
 	// --- 复制链接 ---
 	let copied = $state(false);
 	let copyTimeout: ReturnType<typeof setTimeout> | undefined;
+
+	onDestroy(() => {
+		trackAnimation?.cancel();
+		detailAnimation?.cancel();
+		clearTimeout(copyTimeout);
+	});
 
 	function handleCopyLink() {
 		const d = new Date(currentPhoto.date);
@@ -276,7 +492,14 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
+	bind:this={dialog}
 	class="photo-lightbox-stage z-loader fixed inset-0 overflow-hidden overscroll-none bg-black"
+	transition:fade={{ duration: reducedMotion ? 150 : 0 }}
+	onoutrostart={() => {
+		if (!dialog) return;
+		dialog.inert = true;
+		dialog.style.pointerEvents = 'none';
+	}}
 	onclick={onClose}
 	role="dialog"
 	tabindex="-1"
@@ -286,6 +509,11 @@
 		currentPhoto.description ||
 		currentPhoto.filename}
 >
+	<span class="sr-only" role="status"
+		>{currentIndex + 1} / {photos.length} · {currentPhoto.title ||
+			currentPhoto.alt ||
+			currentPhoto.filename}</span
+	>
 	<div
 		class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(255,255,255,0.045),transparent_48%)]"
 	></div>
@@ -305,7 +533,7 @@
 			e.stopPropagation();
 			onClose();
 		}}
-		class="absolute top-4 right-4 z-10 inline-flex min-h-11 !w-auto min-w-11 rounded-full !p-0 text-white transition-all hover:bg-white/20"
+		class="lightbox-close absolute top-4 right-4 z-10 inline-flex min-h-11 !w-auto min-w-11 rounded-full !p-0 text-white transition-all hover:bg-white/20"
 		tilt={false}
 		title={$t('common.close')}
 		aria-label={$t('common.close')}
@@ -317,9 +545,7 @@
 
 	<!-- 内容容器：移动端整体纵向滚动；桌面端居中 -->
 	<div
-		class="flex h-full w-full flex-col overflow-y-auto overscroll-contain transition-all duration-300 ease-out md:p-4 {contentVisible
-			? 'scale-100 opacity-100'
-			: 'scale-95 opacity-0'}"
+		class="flex h-full w-full flex-col overflow-y-auto overscroll-contain md:p-4"
 		onclick={stopPropagation}
 	>
 		<!-- 照片+信息整体：桌面两列 Grid，共享明确可用高度 -->
@@ -330,58 +556,83 @@
 			<!-- 图片区域 -->
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="group/photo relative max-h-[45dvh] shrink-0 cursor-pointer md:max-h-none md:justify-self-center"
+				class="photo-viewport group/photo relative max-h-[45dvh] shrink-0 cursor-pointer md:max-h-none md:justify-self-center"
 				style="aspect-ratio: {CONTAINER_ASPECT}; {isMobile
 					? ''
 					: `max-height: ${maxPhotoHeight}px; width: ${photoContainerWidth}px;`}"
+				bind:this={photoViewport}
+				bind:clientWidth={trackWidth}
+				class:photo-motion={moving}
 				onclick={handlePhotoClick}
-				ontouchstart={handleTouchStart}
-				ontouchmove={handleTouchMove}
-				ontouchend={handleTouchEnd}
+				onpointerdown={handlePointerDown}
+				onpointermove={handlePointerMove}
+				onpointerup={handlePointerEnd}
+				onpointercancel={handlePointerEnd}
+				onlostpointercapture={handlePointerEnd}
 			>
-				<div
-					class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-[#050505] shadow-[0_28px_80px_rgba(0,0,0,0.72)] ring-1 ring-white/10"
-					style="width: {displayW}px; height: {displayH}px;"
-				>
-					<Crossfade key={currentIndex} inDuration={200} outDuration={150}>
-						<LazyImage
-							src={`${publicContentPaths.albumMedia}/photos/${currentPhoto.path}`}
-							alt={currentPhoto.alt || currentPhoto.description || currentPhoto.filename}
-							fit="contain"
-							class="pointer-events-none h-full w-full"
-						/>
-					</Crossfade>
+				<div class="photo-window pointer-events-none absolute inset-0">
+					<div
+						bind:this={track}
+						class="photo-track pointer-events-none absolute inset-0"
+						style:--photo-offset={`${-currentIndex * 100}%`}
+					>
+						{#each slides as { photo, index } (index)}
+							{@const dimensions = getPhotoDisplay(photo)}
+							{@const previewUrl = preview?.path === photo.path ? preview.url : undefined}
+							<div
+								class="photo-slide absolute inset-y-0 w-full"
+								class:photo-slide-current={index === currentIndex}
+								style:left={`${index * 100}%`}
+								aria-hidden={index !== currentIndex}
+							>
+								<div
+									class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-[#050505] shadow-[0_28px_80px_rgba(0,0,0,0.72)] ring-1 ring-white/10"
+									style:width={`${dimensions.width}px`}
+									style:height={`${dimensions.height}px`}
+									data-current-photo={index === currentIndex ? '' : undefined}
+								>
+									{#if previewUrl}
+										<img
+											src={previewUrl}
+											alt=""
+											class="photo-preview absolute inset-0 size-full object-contain"
+											class:photo-preview-loaded={loadedPreviewPath === photo.path}
+										/>
+									{/if}
+									<LazyImage
+										src={`${publicContentPaths.albumMedia}/photos/${photo.path}`}
+										alt={photo.alt || photo.description || photo.filename}
+										fit="contain"
+										class={previewUrl ? '!bg-transparent' : ''}
+										onload={() => {
+											if (previewUrl) loadedPreviewPath = photo.path;
+										}}
+										fill
+										loading="eager"
+										fetchpriority={index === currentIndex ? 'high' : 'low'}
+									/>
+								</div>
+							</div>
+						{/each}
+					</div>
 				</div>
 
 				{#if hasPrev}
-					<LightboxNavButton position="left" onclick={goPrev} disabled={touchSwiping}>
+					<LightboxNavButton position="left" onclick={goPrev} label={$t('album.previous_photo')}>
 						{#snippet icon()}<ChevronLeft size={20} />{/snippet}
 					</LightboxNavButton>
 				{/if}
 
 				{#if hasNext}
-					<LightboxNavButton position="right" onclick={goNext} disabled={touchSwiping}>
+					<LightboxNavButton position="right" onclick={goNext} label={$t('album.next_photo')}>
 						{#snippet icon()}<ChevronRight size={20} />{/snippet}
 					</LightboxNavButton>
-				{/if}
-
-				{#if touchSwiping && Math.abs(touchDeltaX) > 10}
-					<div
-						class="pointer-events-none absolute inset-y-0 {touchDeltaX > 0
-							? 'left-0 bg-gradient-to-r'
-							: 'right-0 bg-gradient-to-l'} w-1/4 from-white/10 to-transparent"
-					></div>
 				{/if}
 			</div>
 
 			<!-- 照片信息：桌面固定高度独立滚动，移动端自然高度随内容容器滚动 -->
 			<div class="min-h-0 md:h-[var(--lightbox-content-height)]">
-				<Crossfade
-					key={currentIndex}
-					inDuration={200}
-					outDuration={150}
-					class="w-full text-white md:h-full"
-				>
+				<div bind:this={infoMotion} class="lightbox-details w-full text-white md:h-full">
 					<FadeEdge
 						bind:ref={infoScrollEl}
 						orientation="vertical"
@@ -559,7 +810,7 @@
 							</div>
 						</div>
 					</FadeEdge>
-				</Crossfade>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -575,3 +826,135 @@
 {#snippet frame_icon()}<Frame size={14} />{/snippet}
 {#snippet blend_icon()}<Blend size={14} />{/snippet}
 {#snippet layers_icon()}<Layers size={14} />{/snippet}
+
+<style>
+	.photo-viewport {
+		touch-action: pan-y pinch-zoom;
+	}
+
+	.photo-track {
+		transform: translate3d(var(--photo-offset), 0, 0);
+	}
+
+	.photo-slide:not(.photo-slide-current) {
+		visibility: hidden;
+	}
+
+	.photo-motion .photo-window {
+		clip-path: inset(-100px 0);
+	}
+
+	.photo-motion .photo-track {
+		will-change: transform;
+	}
+
+	.photo-motion .photo-slide {
+		visibility: visible;
+	}
+
+	.photo-preview {
+		transition: visibility 0s 500ms;
+	}
+
+	.photo-preview-loaded {
+		visibility: hidden;
+	}
+
+	:global(:root.album-photo-transition) {
+		--album-photo-duration: 540ms;
+	}
+
+	@media (min-width: 768px) {
+		:global(:root.album-photo-transition) {
+			--album-photo-duration: 360ms;
+		}
+
+		:global(:root.album-photo-keyboard) {
+			--album-photo-duration: 260ms;
+		}
+	}
+
+	:global(:root.album-photo-transition::view-transition) {
+		pointer-events: none;
+	}
+
+	:global(:root.album-photo-transition::view-transition-old(root)) {
+		animation: none;
+		opacity: 0;
+	}
+
+	:global(:root.album-photo-transition::view-transition-new(root)) {
+		animation: none;
+		opacity: 1;
+	}
+
+	:global(:root.album-photo-transition::view-transition-group(album-photo-frame)) {
+		z-index: 1;
+		animation-duration: var(--album-photo-duration);
+		animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	:global(:root.album-photo-transition::view-transition-old(album-photo-frame)),
+	:global(:root.album-photo-transition::view-transition-new(album-photo-frame)) {
+		height: 100%;
+		object-fit: contain;
+		mix-blend-mode: normal;
+	}
+
+	:global(:root.album-photo-transition .lightbox-close) {
+		view-transition-name: album-photo-close;
+	}
+
+	:global(:root.album-photo-transition .lightbox-details) {
+		view-transition-name: album-photo-details;
+	}
+
+	:global(:root.album-photo-transition [data-lightbox-nav='left']) {
+		view-transition-name: album-photo-prev;
+	}
+
+	:global(:root.album-photo-transition [data-lightbox-nav='right']) {
+		view-transition-name: album-photo-next;
+	}
+
+	:global(:root.album-photo-transition::view-transition-group(album-photo-close)),
+	:global(:root.album-photo-transition::view-transition-group(album-photo-details)),
+	:global(:root.album-photo-transition::view-transition-group(album-photo-prev)),
+	:global(:root.album-photo-transition::view-transition-group(album-photo-next)) {
+		animation-duration: var(--album-photo-duration);
+	}
+
+	:global(:root.album-photo-opening::view-transition-new(album-photo-close)),
+	:global(:root.album-photo-opening::view-transition-new(album-photo-details)),
+	:global(:root.album-photo-opening::view-transition-new(album-photo-prev)),
+	:global(:root.album-photo-opening::view-transition-new(album-photo-next)) {
+		animation: album-photo-ui-enter var(--album-photo-duration) linear both;
+	}
+
+	:global(:root.album-photo-closing::view-transition-old(album-photo-close)),
+	:global(:root.album-photo-closing::view-transition-old(album-photo-details)),
+	:global(:root.album-photo-closing::view-transition-old(album-photo-prev)),
+	:global(:root.album-photo-closing::view-transition-old(album-photo-next)) {
+		animation: album-photo-ui-exit var(--album-photo-duration) linear both;
+	}
+
+	@keyframes -global-album-photo-ui-enter {
+		0%,
+		50% {
+			opacity: 0;
+		}
+		100% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes -global-album-photo-ui-exit {
+		0% {
+			opacity: 1;
+		}
+		30%,
+		100% {
+			opacity: 0;
+		}
+	}
+</style>

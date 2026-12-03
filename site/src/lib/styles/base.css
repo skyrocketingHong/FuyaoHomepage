@@ -65,3 +65,83 @@
 	animation-duration: 350ms;
 	animation-timing-function: ease-in-out;
 }
+
+/* 只捕获正文区域，固定顶栏、导航控件和主题继续使用实时页面。 */
+:root[data-main-navigation-motion] .main-content {
+	view-transition-name: main-navigation-content;
+}
+
+:root[data-main-navigation-motion]::view-transition {
+	pointer-events: none;
+}
+
+:root[data-main-navigation-motion]::view-transition-old(root) {
+	display: none;
+}
+
+:root[data-main-navigation-motion]::view-transition-new(root),
+:root[data-main-navigation-motion]::view-transition-group(root),
+:root[data-main-navigation-motion]::view-transition-group(main-navigation-content) {
+	animation: none;
+}
+
+:root[data-main-navigation-motion='mobile-next'] {
+	--main-navigation-x: 8px;
+}
+:root[data-main-navigation-motion='mobile-previous'] {
+	--main-navigation-x: -8px;
+}
+:root[data-main-navigation-motion='desktop-next'] {
+	--main-navigation-y: 8px;
+}
+:root[data-main-navigation-motion='desktop-previous'] {
+	--main-navigation-y: -8px;
+}
+
+::view-transition-old(main-navigation-content) {
+	animation: main-navigation-out var(--main-navigation-duration, 180ms) ease-in-out both;
+	mix-blend-mode: normal;
+}
+
+::view-transition-new(main-navigation-content) {
+	animation: main-navigation-in var(--main-navigation-duration, 180ms) ease-in-out both;
+	mix-blend-mode: normal;
+}
+
+@keyframes main-navigation-out {
+	0% {
+		opacity: 1;
+	}
+	30%,
+	100% {
+		opacity: 0;
+	}
+	100% {
+		transform: translate(
+			calc(-1 * var(--main-navigation-x, 0px)),
+			calc(-1 * var(--main-navigation-y, 0px))
+		);
+	}
+}
+
+@keyframes main-navigation-in {
+	0% {
+		transform: translate(var(--main-navigation-x, 0px), var(--main-navigation-y, 0px));
+	}
+	0%,
+	45% {
+		opacity: 0;
+	}
+	100% {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(main-navigation-content),
+	::view-transition-new(main-navigation-content) {
+		transform: none;
+		animation-duration: 150ms;
+	}
+}

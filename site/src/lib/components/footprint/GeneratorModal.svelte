@@ -7,14 +7,24 @@
 	 * @prop onClose - 关闭模态框回调
 	 */
 	import { t } from '$lib/i18n/store';
-	import { fade, scale } from 'svelte/transition';
 	import { X, Copy, Check } from 'lucide-svelte';
-	import { quintOut } from 'svelte/easing';
 	import PlaceSearchDropdown from './PlaceSearchDropdown.svelte';
 	import { generatePlaceYaml, type PlaceGeneratorInput } from '$lib/utils/domain/footprintYaml';
 	import type { PlaceSearchResult } from './map/core/placeSearch';
+	import {
+		anchoredPanel,
+		handlePanelKeys,
+		panelBackdrop,
+		panelContents
+	} from '$lib/utils/effect/anchoredPanel';
 
-	let { onClose } = $props<{ onClose: () => void }>();
+	let { onClose, anchor, trigger, duration } = $props<{
+		onClose: () => void;
+		anchor: DOMRect | null;
+		trigger?: HTMLButtonElement;
+		duration: number;
+	}>();
+	let heading = $state<HTMLHeadingElement>();
 
 	// 表单状态
 	let placeType = $state<'city' | 'spot'>('city');
@@ -71,21 +81,35 @@
 	}
 </script>
 
-<div
-	class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
-	transition:fade={{ duration: 200 }}
->
+<div class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
 	<div
-		class="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
-		transition:scale={{ duration: 300, start: 0.95, easing: quintOut }}
+		class="pointer-events-auto absolute inset-0 bg-black/50 backdrop-blur-sm inert:pointer-events-none"
+		aria-hidden="true"
+		transition:panelBackdrop|global={{ duration }}
+	></div>
+	<div
+		class="pointer-events-auto relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
+		role="dialog"
+		aria-modal="true"
+		aria-label={$t('footprint.generator.title')}
+		tabindex="-1"
+		onkeydown={(event) => handlePanelKeys(event, onClose)}
+		transition:anchoredPanel|global={{ anchor, duration, fromRadius: (anchor?.height ?? 0) / 2 }}
+		onintrostart={() => heading?.focus({ preventScroll: true })}
+		onoutrostart={() => trigger?.focus({ preventScroll: true })}
 	>
 		<!-- 头部 -->
 		<div
 			class="flex items-center justify-between border-b border-zinc-100 p-4 dark:border-zinc-800"
+			transition:panelContents|global={{ duration }}
 		>
-			<h3 class="text-lg font-bold">{$t('footprint.generator.title')}</h3>
+			<h3 bind:this={heading} tabindex="-1" class="text-lg font-bold outline-none">
+				{$t('footprint.generator.title')}
+			</h3>
 			<button
+				type="button"
 				onclick={onClose}
+				aria-label={$t('common.close')}
 				class="rounded-full p-2 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800"
 			>
 				<X size={20} />
@@ -93,7 +117,10 @@
 		</div>
 
 		<!-- 表单区域 -->
-		<div class="space-y-4 overflow-y-auto p-6">
+		<div
+			class="space-y-4 overflow-y-auto overscroll-contain p-6"
+			transition:panelContents|global={{ duration, delay: 25 }}
+		>
 			<!-- 类型选择 -->
 			<div class="flex gap-4 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800">
 				<button

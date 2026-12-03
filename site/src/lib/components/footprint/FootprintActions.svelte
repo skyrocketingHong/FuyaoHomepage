@@ -10,10 +10,21 @@
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
 
 	let showModal = $state(false);
+	let trigger = $state<HTMLButtonElement>();
+	let anchor = $state<DOMRect | null>(null);
+	let duration = $state(390);
+
+	function openModal(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		trigger = event.currentTarget;
+		anchor = trigger.getBoundingClientRect();
+		const desktop = matchMedia('(min-width: 48rem)').matches;
+		duration = desktop ? (event.detail === 0 ? 220 : 260) : event.detail === 0 ? 350 : 390;
+		showModal = true;
+	}
 </script>
 
 <HeaderActionButton
-	onclick={() => (showModal = true)}
+	onclick={openModal}
 	title={$t('footprint.actions.generate_data')}
 	crossfadeKey="generate-data"
 >
@@ -26,5 +37,5 @@
 </HeaderActionButton>
 
 {#if showModal}
-	<GeneratorModal onClose={() => (showModal = false)} />
+	<GeneratorModal {anchor} {trigger} {duration} onClose={() => (showModal = false)} />
 {/if}

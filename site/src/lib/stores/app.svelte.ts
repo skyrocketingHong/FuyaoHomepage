@@ -35,6 +35,9 @@ export class SidebarState {
 
 	/** 移动端抽屉是否展开 */
 	isMobileDrawerOpen = $state(false);
+	mobileDrawerTrigger: HTMLElement | null = null;
+	mobileDrawerAnchor: DOMRect | null = null;
+	mobileDrawerDuration = 400;
 
 	/** 当前列表的唯一标识符，用于防止页面切换时的竞态条件 */
 	currentListId = $state<string>('');
@@ -133,8 +136,15 @@ export class SidebarState {
 	/**
 	 * 切换移动端抽屉显示状态
 	 */
-	toggleMobileDrawer() {
-		this.isMobileDrawerOpen = !this.isMobileDrawerOpen;
+	toggleMobileDrawer(trigger?: HTMLElement, keyboard = false) {
+		if (this.isMobileDrawerOpen) {
+			this.closeMobileDrawer();
+			return;
+		}
+		this.mobileDrawerTrigger = trigger ?? null;
+		this.mobileDrawerAnchor = trigger?.getBoundingClientRect() ?? null;
+		this.mobileDrawerDuration = keyboard ? 350 : 400;
+		this.isMobileDrawerOpen = true;
 	}
 
 	/**

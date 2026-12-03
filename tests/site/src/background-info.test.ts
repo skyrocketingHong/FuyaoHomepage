@@ -142,7 +142,7 @@ test('来源入口打开全屏信息且港铁文字按站交叉淡化', () => {
 	assert.match(mosaic, /resolve\('\/background\/mtr\/'\)/);
 	assert.match(mosaic, /key=\{`\$\{station\.name\}:\$\{\$locale\}`\}/);
 	assert.match(bing, /resolve\('\/background\/wallpaper\/'\)/);
-	assert.match(layout, /inert=\{backgroundInfoState\.isOpen\}/);
+	assert.match(layout, /inert=\{backgroundInfoState\.isOpen \|\| lightboxState\.isOpen\}/);
 	assert.match(layout, /backgroundInfoState\.isOpen \? 'opacity-0' : 'opacity-100'/);
 	assert.match(layout, /<BackgroundInfoOverlay \/>/);
 	assert.match(overlay, /role="dialog"/);
@@ -228,7 +228,10 @@ test('横向站点支持滚轮且窄屏通过底部 Tab 打开同一注入列表
 	assert.match(overlay, /<MobileBottomDock \/>/);
 	assert.match(overlay, /<MobileDrawer \/>/);
 	assert.match(mobileNav, /sidebarState\.listComponent \? 1 : 0/);
-	assert.match(mobileNav, /sidebarState\.toggleMobileDrawer\(\)/);
+	assert.match(
+		mobileNav,
+		/sidebarState\.toggleMobileDrawer\(event\.currentTarget, event\.detail === 0\)/
+	);
 	assert.match(mobileNav, /aria-expanded=\{sidebarState\.isMobileDrawerOpen\}/);
 });
 

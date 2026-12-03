@@ -24,7 +24,12 @@
 
 	interface Props {
 		yearGroups: YearGroup[];
-		onPhotoClick?: (photo: Photo, index: number) => void;
+		onPhotoClick?: (
+			photo: Photo,
+			index: number,
+			trigger: HTMLButtonElement,
+			keyboard: boolean
+		) => void;
 	}
 
 	let { yearGroups, onPhotoClick }: Props = $props();
@@ -49,9 +54,20 @@
 		return getMonthLabel(year, month, $locale);
 	}
 
-	function handlePhotoClick(photo: Photo, yearIdx: number, monthIdx: number, photoIdx: number) {
+	function handlePhotoClick(
+		event: MouseEvent,
+		photo: Photo,
+		yearIdx: number,
+		monthIdx: number,
+		photoIdx: number
+	) {
 		const globalIndex = getGlobalIndex(yearIdx, monthIdx, photoIdx);
-		onPhotoClick?.(photo, globalIndex);
+		onPhotoClick?.(
+			photo,
+			globalIndex,
+			event.currentTarget as HTMLButtonElement,
+			event.detail === 0
+		);
 	}
 
 	function getThumbnailSrc(photo: Photo): string {
@@ -161,7 +177,9 @@
 										showGloss={false}
 										class="shrink-0 cursor-pointer !p-0"
 										style="width: {getPhotoWidth(photo, row.height)}px; height: {row.height}px;"
-										onclick={() => handlePhotoClick(photo, yearIdx, monthIdx, origIdx)}
+										data-album-photo={photo.path}
+										onclick={(event: MouseEvent) =>
+											handlePhotoClick(event, photo, yearIdx, monthIdx, origIdx)}
 									>
 										<LazyImage
 											src={getThumbnailSrc(photo)}

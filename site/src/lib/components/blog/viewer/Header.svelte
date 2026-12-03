@@ -84,6 +84,8 @@
 		</div>
 
 		<h1
+			data-blog-title
+			tabindex="-1"
 			class="text-[32px] leading-[36px] font-bold tracking-[-0.028em] text-balance text-(--reader-foreground) md:text-[40px] md:leading-[44px] lg:text-[48px] lg:leading-[52px]"
 		>
 			{title}
@@ -135,7 +137,7 @@
 	</div>
 
 	{#if cover}
-		<div class="mx-auto mt-8 w-full max-w-[980px] md:mt-12">
+		<div class="mx-auto mt-8 w-full max-w-[980px] md:mt-12" data-blog-cover>
 			<LazyImage
 				src={cover}
 				alt={title}
