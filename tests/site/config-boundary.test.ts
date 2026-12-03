@@ -17,6 +17,22 @@ test('示例配置可用于开发和 CI，但不能作为生产配置发布', ()
 	assert.throws(() => loadSiteConfig(example, true), /生产配置中不能使用示例或占位值/);
 });
 
+test('配置要求日期字段对应真实的自然日', (t) => {
+	const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fuyao-config-date-test-'));
+	t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
+	const file = path.join(tempRoot, 'site.yaml');
+	const source = readSiteFile('config/site.example.yaml');
+	fs.writeFileSync(
+		file,
+		source
+			.replace("startDate: '0001-01-01'", "startDate: '2026-04-31'")
+			.replace("birthDate: '0001-01-01'", "birthDate: '2024-02-29'")
+	);
+	assert.throws(() => loadSiteConfig(file), /site\.startDate 必须是有效的 YYYY-MM-DD 日期/);
+	fs.writeFileSync(file, source.replace("birthDate: '0001-01-01'", "birthDate: '2024-02-29'"));
+	assert.equal(loadSiteConfig(file).profile.birthDate, '2024-02-29');
+});
+
 test('配置拒绝重复字段、未知字段和秘密字段', (t) => {
 	const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fuyao-config-test-'));
 	t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

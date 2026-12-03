@@ -1,3 +1,5 @@
+import { isIsoDate } from '../utils/datetime/iso-date.ts';
+
 /** 当前站点配置与内容映射支持的 Schema 版本。 */
 export const CONFIG_SCHEMA_VERSION = 1 as const;
 
@@ -89,7 +91,6 @@ const SECRET_FIELD_PATTERN =
 	/(?:^|_)(?:token|password|passwd|privatekey|private_key|webhooksecret|webhook_secret|clientsecret|client_secret|accesssecret|access_secret)(?:$|_)/i;
 const PLACEHOLDER_PATTERN =
 	/(?:example\.com|example\.org|example\.net|\.invalid(?:\/|$)|your[_ -]|placeholder|changeme|replace[_ -]?me|sample[_ -]?key|demo[_ -]?key)/i;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -157,7 +158,7 @@ function validateUrl(value: string, path: string, issues: string[]): void {
 }
 
 function validateDate(value: string, path: string, issues: string[]): void {
-	if (!DATE_PATTERN.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+	if (!isIsoDate(value)) {
 		issues.push(`${path} 必须是有效的 YYYY-MM-DD 日期`);
 	}
 }

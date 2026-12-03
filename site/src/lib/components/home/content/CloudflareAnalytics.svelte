@@ -13,7 +13,6 @@
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import Skeleton from '$lib/components/ui/feedback/Skeleton.svelte';
 
-	import { formatDate } from '$lib/utils/datetime/date';
 	import { publicConfig } from '$lib/config/public';
 
 	import { loadJsonResource } from '$lib/utils/network/jsonResource';
@@ -248,7 +247,7 @@
 						>
 							{#each data.days as day (day.date)}
 								<span class="text-[9px] leading-none text-muted-foreground/60">
-									{formatDate(day.date, $locale, 'MM-DD')}
+									{day.date.slice(5)}
 								</span>
 							{/each}
 						</div>

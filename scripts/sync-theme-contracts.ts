@@ -111,7 +111,8 @@ function resolveSourceCommit(source: string, explicit: string) {
 	}
 }
 
-function sync(source: string, explicitCommit: string) {
+async function sync(source: string, explicitCommit: string) {
+	const { Temporal } = await import('../site/src/lib/utils/datetime/temporal.ts');
 	for (const file of SCHEMA_FILES) {
 		if (!fs.existsSync(resolveInside(source, file))) {
 			console.error(`权威源缺少 ${file}：${source}`);
@@ -134,7 +135,7 @@ function sync(source: string, explicitCommit: string) {
 	const provenance = {
 		source: { repository: SOURCE_REPO, directory: 'contracts/theme' },
 		sourceCommit: resolveSourceCommit(source, explicitCommit),
-		syncedAt: new Date().toISOString(),
+		syncedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
 		contractVersion: 'v1',
 		algorithm: 'sha256',
 		files
@@ -209,7 +210,7 @@ try {
 	if (args.check && !sourceDir) {
 		check();
 	} else if (sourceDir) {
-		sync(sourceDir, args.sourceCommit);
+		await sync(sourceDir, args.sourceCommit);
 	} else {
 		console.error('用法：--source <dir> 同步；--check 本地校验');
 		process.exit(1);

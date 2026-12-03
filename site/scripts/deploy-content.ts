@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
 
 import { assertPublicTreePermissions } from './lib/public-permissions.ts';
 
@@ -117,7 +118,7 @@ function markPendingState(markerPath: string | undefined, reasons: ReadonlySet<s
 		if (reason !== 'manual') merged.add(reason);
 	}
 	if (merged.size === 0) return;
-	const now = new Date().toISOString();
+	const now = Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 	const temporaryPath = path.join(path.dirname(markerPath), `.pending-deploy-${process.pid}.json`);
 	fs.writeFileSync(
 		temporaryPath,
@@ -154,7 +155,7 @@ function clearPendingState(markerPath: string | undefined, publishedReasons: Rea
 	const temporaryPath = path.join(path.dirname(markerPath), `.pending-deploy-${process.pid}.json`);
 	fs.writeFileSync(
 		temporaryPath,
-		`${JSON.stringify({ ...state, reasons: remaining, preparedAt: new Date().toISOString() }, null, 2)}\n`,
+		`${JSON.stringify({ ...state, reasons: remaining, preparedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }) }, null, 2)}\n`,
 		{ mode: 0o644 }
 	);
 	fs.renameSync(temporaryPath, markerPath);
@@ -248,11 +249,8 @@ export function deployContent() {
 		const oldReleaseManifest = path.join(stagingPath, 'release.json');
 		if (fs.existsSync(oldReleaseManifest)) fs.unlinkSync(oldReleaseManifest);
 
-		const createdAt = new Date();
-		const timestamp = createdAt
-			.toISOString()
-			.replace(/[-:]/g, '')
-			.replace(/\.\d{3}Z$/, 'Z');
+		const createdAt = Temporal.Now.instant();
+		const timestamp = createdAt.toString({ smallestUnit: 'second' }).replace(/[-:]/g, '');
 		let releaseId = `fuyao-content-${timestamp}`;
 		if (fs.existsSync(path.join(releaseRoot, releaseId))) releaseId += `-${process.pid}`;
 		const releasePath = path.join(releaseRoot, releaseId);
@@ -277,7 +275,7 @@ export function deployContent() {
 				{
 					schemaVersion: 1,
 					releaseId,
-					createdAt: createdAt.toISOString(),
+					createdAt: createdAt.toString({ fractionalSecondDigits: 3 }),
 					mode: 'content-only',
 					baseReleaseId,
 					reasons: [...reasons].sort()

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
 import { normalizePublicTreePermissions } from './lib/public-permissions.ts';
 
@@ -156,11 +157,19 @@ try {
 	}
 	run('npm', ['run', 'build:production'], { cwd: siteRoot, env: deployEnv });
 
-	const createdAt = new Date();
-	const releaseTimestamp = createdAt
-		.toISOString()
-		.replace(/[-:]/g, '')
-		.replace(/\.\d{3}Z$/, 'Z');
+	// systemd 可从仓库外启动此脚本。依赖安装后从所构建的工作区加载时间模块。
+	const temporalModule = path.join(siteRoot, 'src/lib/utils/datetime/temporal.ts');
+	let createdAt: string;
+	if (fs.existsSync(temporalModule)) {
+		const { Temporal }: typeof import('../src/lib/utils/datetime/temporal.ts') = await import(
+			pathToFileURL(temporalModule).href
+		);
+		createdAt = Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
+	} else {
+		// 部署尚未引入 Temporal 的旧源码版本。
+		createdAt = new Date().toISOString();
+	}
+	const releaseTimestamp = createdAt.replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 	let releaseId = `fuyao-auto-${releaseTimestamp}`;
 	if (fs.existsSync(path.join(releaseRoot, releaseId))) releaseId += `-${process.pid}`;
 	const releasePath = path.join(releaseRoot, releaseId);
@@ -173,7 +182,7 @@ try {
 			{
 				schemaVersion: 1,
 				releaseId,
-				createdAt: createdAt.toISOString(),
+				createdAt,
 				reasons: [...deployReasons].sort()
 			},
 			null,

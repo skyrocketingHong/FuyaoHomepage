@@ -3,6 +3,7 @@
  *
  * 将用户输入的地点信息转换为 YAML 格式字符串。
  */
+import { Temporal } from '../datetime/temporal.ts';
 
 /**
  * 地点生成参数
@@ -36,7 +37,7 @@ export interface PlaceGeneratorInput {
  * @returns YAML 格式字符串
  */
 export function generatePlaceYaml(input: PlaceGeneratorInput): string {
-	const id = input.poiId || `manual-${Date.now()}`;
+	const id = input.poiId || `manual-${Temporal.Now.instant().epochMilliseconds}`;
 	const lng = input.coordinates?.lng ?? 0;
 	const lat = input.coordinates?.lat ?? 0;
 	const titleEn = input.titleEn || 'TODO: English Name';

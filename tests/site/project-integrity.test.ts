@@ -107,7 +107,7 @@ test('RSS 与 Sitemap 使用单一静态产物并保持可发布', () => {
 	assert(!fs.existsSync(path.join(siteRoot, 'src/routes/sitemap.xml/+server.ts')));
 });
 
-test('相册生成器输出响应式缩略图，并可移除公开索引中的位置字段', async (t) => {
+test('相册生成器按 UTC 归档照片，生成缩略图并移除公开索引中的位置字段', async (t) => {
 	const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fuyao-album-test-'));
 	t.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
 
@@ -116,11 +116,19 @@ test('相册生成器输出响应式缩略图，并可移除公开索引中的�
 	const thumbnailsDir = path.join(albumsRoot, 'thumbnails');
 	const metadataDir = path.join(albumsRoot, 'metadata');
 	fs.mkdirSync(photoDir, { recursive: true });
-	await sharp({
+	const image = sharp({
 		create: { width: 800, height: 600, channels: 3, background: '#336699' }
-	})
+	});
+	await image.clone().jpeg().toFile(path.join(photoDir, 'fixture-2026-07-21.jpg'));
+	await image
+		.clone()
+		.withExif({ IFD2: { DateTimeOriginal: '2026:01:01 00:05:03' } })
 		.jpeg()
-		.toFile(path.join(photoDir, 'fixture.jpg'));
+		.toFile(path.join(photoDir, 'exif-2026-07-21.jpg'));
+	const undatedFile = path.join(photoDir, 'invalid-2026-02-30.jpg');
+	await image.clone().jpeg().toFile(undatedFile);
+	const mtimeSeconds = 1784505600; // 2026-07-20T00:00:00Z
+	fs.utimesSync(undatedFile, mtimeSeconds, mtimeSeconds);
 
 	execFileSync(
 		process.execPath,
@@ -135,6 +143,7 @@ test('相册生成器输出响应式缩略图，并可移除公开索引中的�
 			stdio: 'pipe',
 			env: {
 				...process.env,
+				TZ: 'Asia/Shanghai',
 				FUYAO_ALBUM_PHOTOS_DIR: path.join(albumsRoot, 'photos'),
 				FUYAO_ALBUM_THUMBNAILS_DIR: thumbnailsDir,
 				FUYAO_ALBUM_METADATA_DIR: metadataDir
@@ -145,11 +154,21 @@ test('相册生成器输出响应式缩略图，并可移除公开索引中的�
 	const index: AlbumIndex = JSON.parse(
 		fs.readFileSync(path.join(metadataDir, 'index.json'), 'utf8')
 	);
-	assert.equal(index.totalPhotos, 1);
+	assert.equal(index.totalPhotos, 3);
+	assert.deepEqual(index.years, [2026, 2025]);
+	assert.match(index.generatedAt, /\.\d{3}Z$/);
 
 	const yearData: AlbumYearData = JSON.parse(
 		fs.readFileSync(path.join(metadataDir, `${index.years[0]}.json`), 'utf8')
 	);
+	assert.deepEqual(
+		yearData.photos.map(({ date }) => date),
+		['2026-07-21T00:00:00.000Z', '2026-07-20T00:00:00.000Z']
+	);
+	const previousYear: AlbumYearData = JSON.parse(
+		fs.readFileSync(path.join(metadataDir, '2025.json'), 'utf8')
+	);
+	assert.equal(previousYear.photos[0].date, '2025-12-31T16:05:03.000Z');
 	const [photo] = yearData.photos;
 	assert.equal(photo.gps, undefined);
 	assert.equal(photo.altitude, undefined);

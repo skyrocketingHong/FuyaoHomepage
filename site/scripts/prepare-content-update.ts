@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const allowedReasons = new Set(['posts', 'albums', 'data', 'favicon', 'static']);
@@ -67,7 +68,7 @@ if (fs.existsSync(markerPath)) {
 		existing = {};
 	}
 }
-const now = new Date().toISOString();
+const now = Temporal.Now.instant().toString({ fractionalSecondDigits: 3 });
 const mergedReasons = new Set(Array.isArray(existing.reasons) ? existing.reasons : []);
 for (const reason of reasons) mergedReasons.add(reason);
 const marker = {

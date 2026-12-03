@@ -1,4 +1,5 @@
 import type { LocaleKey } from '$lib/i18n';
+import { Temporal } from '../datetime/temporal.ts';
 
 export interface BingWallpaperMetadata {
 	title?: string;
@@ -27,7 +28,11 @@ function httpUrl(value: unknown): string | undefined {
 function date(value: unknown): string | undefined {
 	const candidate = text(value);
 	if (!candidate || !/^\d{8}$/.test(candidate)) return undefined;
-	return `${candidate.slice(0, 4)}-${candidate.slice(4, 6)}-${candidate.slice(6, 8)}`;
+	try {
+		return Temporal.PlainDate.from(candidate).toString();
+	} catch {
+		return undefined;
+	}
 }
 
 /** 校验并规范化 Bing 壁纸接口的扁平或 images[0] 响应。 */

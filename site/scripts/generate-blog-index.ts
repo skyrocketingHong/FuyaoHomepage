@@ -9,20 +9,31 @@ import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
 import type { PublicSiteConfig } from '../src/lib/config/schema.ts';
+import { parsePostInstant } from '../src/lib/utils/datetime/post-date.ts';
+import { Temporal, type TemporalTypes } from '../src/lib/utils/datetime/temporal.ts';
+import { loadBlogYaml } from '../src/lib/utils/domain/blogYaml.ts';
 
 interface IndexedPost {
 	title: string;
-	date: string | Date;
+	date: string;
 	file: string;
 	slug: string;
 	categories: string[];
 	tags?: string[];
-	lastmod?: string | Date;
+	lastmod?: string;
 	description?: string;
 	cover?: string;
 	cover_alt?: string;
 	cover_source?: string;
 	cover_source_link?: string;
+}
+
+const matterOptions = { engines: { yaml: loadBlogYaml } };
+
+function serializePostDate(value: unknown, instant: TemporalTypes.Instant): string {
+	if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+	const millisecondsOnly = instant.epochNanoseconds % 1_000_000n === 0n;
+	return instant.toString({ fractionalSecondDigits: millisecondsOnly ? 3 : 'auto' });
 }
 
 function requiredEnv(name: string) {
@@ -194,7 +205,7 @@ try {
 			if (fs.existsSync(indexFile)) {
 				try {
 					const content = fs.readFileSync(indexFile, 'utf-8');
-					const { data } = matter(content);
+					const { data } = matter(content, matterOptions);
 					if (data.title) title = data.title;
 				} catch (e) {
 					console.warn(`读取 ${indexFile} 失败:`, e instanceof Error ? e.message : String(e));
@@ -218,12 +229,12 @@ try {
 	});
 
 	const allFiles = getFiles(POSTS_DIR);
-	const posts: IndexedPost[] = [];
+	const indexedPosts: { post: IndexedPost; instant: TemporalTypes.Instant }[] = [];
 
 	allFiles.forEach((filePath) => {
 		try {
 			const content = fs.readFileSync(filePath, 'utf-8');
-			const { data } = matter(content);
+			const { data } = matter(content, matterOptions);
 
 			// 获取相对路径
 			const relativePath = path.relative(POSTS_DIR, filePath);
@@ -237,9 +248,11 @@ try {
 
 			// 仅包含非草稿
 			if (!data.draft) {
+				const instant = parsePostInstant(data.date);
+				if (!instant) throw new Error('date 无效');
 				const post: IndexedPost = {
 					title: data.title || path.basename(filePath, '.md'),
-					date: data.date,
+					date: serializePostDate(data.date, instant),
 					file: relativePath,
 					slug: data.slug || generateSlugFromFilename(relativePath),
 					categories: categories,
@@ -247,7 +260,8 @@ try {
 				};
 
 				// 可选字段：仅在非空时添加
-				if (data.lastmod) post.lastmod = data.lastmod;
+				const modified = parsePostInstant(data.lastmod);
+				if (modified) post.lastmod = serializePostDate(data.lastmod, modified);
 				if (data.description || data.summary) post.description = data.description || data.summary;
 				if (data.cover) post.cover = data.cover;
 				if (data.cover_alt) post.cover_alt = data.cover_alt;
@@ -257,7 +271,7 @@ try {
 				// 移除空数组或空字符串类型的默认值，如果它们在逻辑上代表“无”
 				if (post.tags?.length === 0) delete post.tags;
 
-				posts.push(post);
+				indexedPosts.push({ post, instant });
 			}
 		} catch (err) {
 			console.error(`处理 ${filePath} 时出错:`, err);
@@ -265,7 +279,10 @@ try {
 	});
 
 	// 按日期降序排序
-	posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+	indexedPosts.sort((a, b) => Temporal.Instant.compare(b.instant, a.instant));
+	const posts = indexedPosts.map(({ post }) => post);
+	const generatedAt = Temporal.Now.instant();
+	const generatedTimestamp = generatedAt.toString({ fractionalSecondDigits: 3 });
 
 	// 写入文件
 	fs.writeFileSync(OUTPUT_ALL, JSON.stringify(posts, null, 2));
@@ -275,7 +292,7 @@ try {
 		JSON.stringify(
 			{
 				schemaVersion: 1,
-				generatedAt: new Date().toISOString(),
+				generatedAt: generatedTimestamp,
 				postCount: posts.length,
 				categoryCount: categoriesList.length
 			},
@@ -309,19 +326,18 @@ try {
 			.replace(/'/g, '&apos;');
 	}
 
-	function formatRfc822Date(dateString: string | Date) {
-		const date = new Date(dateString);
-		return date.toUTCString();
+	function formatRfc822Date(instant: TemporalTypes.Instant) {
+		return new Date(instant.epochMilliseconds).toUTCString();
 	}
 
-	const rssItems = posts
-		.map((post) => {
+	const rssItems = indexedPosts
+		.map(({ post, instant }) => {
 			const primaryCategory = post.categories?.[0] || '';
 			const postUrl = primaryCategory
 				? `${siteUrl}/blog/${primaryCategory}/${post.slug}/`
 				: `${siteUrl}/blog/${post.slug}/`;
 
-			const pubDate = formatRfc822Date(post.date);
+			const pubDate = formatRfc822Date(instant);
 			const description = post.description || post.title;
 			const categoryTags = (post.categories || [])
 				.map((cat) => `        <category>${escapeXml(cat)}</category>`)
@@ -345,7 +361,7 @@ ${categoryTags}
         <link>${siteUrl}</link>
         <description>${escapeXml(siteDescription)}</description>
         <language>zh-CN</language>
-        <lastBuildDate>${formatRfc822Date(new Date().toISOString())}</lastBuildDate>
+        <lastBuildDate>${formatRfc822Date(generatedAt)}</lastBuildDate>
         <atom:link href="${siteUrl}/blog/rss.xml" rel="self" type="application/rss+xml"/>
 ${rssItems}
     </channel>
@@ -365,10 +381,11 @@ ${rssItems}
 	].map((p) => ({
 		...p,
 		changefreq: 'daily',
-		lastmod: new Date().toISOString()
+		lastmod: generatedTimestamp
 	}));
 
 	const blogSitemapEntries = posts.flatMap((post) => {
+		const lastmod = post.lastmod ?? post.date;
 		const cats = post.categories || [];
 		if (cats.length === 0) {
 			return [
@@ -376,7 +393,7 @@ ${rssItems}
 					loc: `${siteUrl}/blog/${post.slug}/`,
 					changefreq: 'weekly',
 					priority: '0.6',
-					lastmod: post.lastmod || post.date
+					lastmod
 				}
 			];
 		}
@@ -384,7 +401,7 @@ ${rssItems}
 			loc: `${siteUrl}/blog/${category}/${post.slug}/`,
 			changefreq: 'weekly',
 			priority: '0.6',
-			lastmod: post.lastmod || post.date
+			lastmod
 		}));
 	});
 
@@ -440,9 +457,9 @@ ${allSitemapUrls
 		.map((filePath) => {
 			try {
 				const content = fs.readFileSync(filePath, 'utf-8');
-				const { data, content: markdownBody } = matter(content);
+				const { data, content: markdownBody } = matter(content, matterOptions);
 
-				if (data.draft) return null;
+				if (data.draft || !parsePostInstant(data.date)) return null;
 
 				const relativePath = path.relative(POSTS_DIR, filePath);
 				const dirName = path.dirname(relativePath);

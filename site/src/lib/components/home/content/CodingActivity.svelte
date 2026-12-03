@@ -12,8 +12,7 @@
 	import Skeleton from '$lib/components/ui/feedback/Skeleton.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { locale, t } from '$lib/i18n/store';
-	import { dayjs, formatDuration, formatDate } from '$lib/utils/datetime/date';
-	import type { LocaleKey } from '$lib/i18n';
+	import { formatDate, formatDuration, formatWeekday } from '$lib/utils/datetime/date';
 	import { publicConfig } from '$lib/config/public';
 
 	import { loadJsonResource } from '$lib/utils/network/jsonResource';
@@ -239,11 +238,6 @@
 		return name === OTHER_LANGUAGE ? $t('home.hero.coding_activity.other') : name;
 	}
 
-	function getWeekday(date: string, currentLocale: LocaleKey): string {
-		const dayjsLocale = currentLocale.toLowerCase() === 'zh-cn' ? 'zh-cn' : 'en';
-		return dayjs(date).locale(dayjsLocale).format('dd');
-	}
-
 	function formatPercent(percent: number): string {
 		return new Intl.NumberFormat($locale, { maximumFractionDigits: 1 }).format(percent) + '%';
 	}
@@ -408,7 +402,7 @@
 								{/each}
 							</div>
 							<span class="mt-0.5 text-[8px] leading-none text-muted-foreground/70"
-								>{getWeekday(day.date, $locale)}</span
+								>{formatWeekday(day.date, $locale)}</span
 							>
 						</button>
 					{/each}

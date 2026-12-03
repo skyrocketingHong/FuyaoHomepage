@@ -121,6 +121,10 @@ test('Bing 扁平与官方嵌套响应均经过规范化和安全 URL 校验', (
 	assert.equal(official.imageUrl, 'https://www.bing.com/th?id=example.jpg');
 	assert.equal(official.copyrightLink, 'https://www.bing.com/search?q=example');
 	assert.equal(
+		parseBingWallpaperMetadata({ title: 'Example', startdate: '20260229' }).startDate,
+		undefined
+	);
+	assert.equal(
 		parseBingWallpaperMetadata({ copyright: 'safe', url: 'javascript:alert(1)' }).imageUrl,
 		undefined
 	);

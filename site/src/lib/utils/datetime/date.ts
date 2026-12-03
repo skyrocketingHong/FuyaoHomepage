@@ -1,44 +1,38 @@
 /**
  * 日期处理工具
  *
- * 基于 dayjs 提供日期格式化、相对时间计算及“最近”检查等功能。
+ * 统一日历日期、近期标记和活动时长的展示。
  */
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
-import 'dayjs/locale/zh-cn';
-import 'dayjs/locale/en';
 import type { LocaleKey } from '$lib/i18n';
+import { Temporal } from './temporal.ts';
 
-dayjs.extend(relativeTime);
+/** 日历日期直接展示，带偏移的时间戳按浏览器的时区展示。 */
+function displayDate(value: string | undefined) {
+	if (!value) return undefined;
+	try {
+		if (/[Tt ].*(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(value)) {
+			return Temporal.Instant.from(value)
+				.toZonedDateTimeISO(Temporal.Now.timeZoneId())
+				.toPlainDate();
+		}
+		return Temporal.PlainDate.from(value);
+	} catch (error) {
+		if (error instanceof RangeError) return undefined;
+		throw error;
+	}
+}
 
 /**
- * 根据指定语言环境格式化日期字符串或对象
- * @param date - 要格式化的日期
- * @param locale - 语言环境键 (zh-CN 或 en-US)
- * @param format - 可选的自定义格式字符串。如果未提供，则使用默认的本地化格式。
+ * 按界面语言格式化日历日期。
  */
-export function formatDate(
-	date: string | Date,
-	locale: LocaleKey = 'zh-CN',
-	format?: string
-): string {
-	const d = dayjs(date);
-	if (!d.isValid()) return '';
-
-	// 将我们的语言环境键映射到 dayjs 语言环境键
-	// dayjs 使用小写的 'zh-cn' 和 'en' (或 'en-us'，但 'en' 通常是默认值)
-	const dayjsLocale = locale.toLowerCase() === 'zh-cn' ? 'zh-cn' : 'en';
-
-	if (format) {
-		return d.locale(dayjsLocale).format(format);
+export function formatDate(value: string | undefined, locale: LocaleKey = 'zh-CN'): string {
+	const date = displayDate(value);
+	if (!date) return '';
+	if (locale === 'zh-CN') {
+		const { year, month, day } = date;
+		return `${year}年${String(month).padStart(2, '0')}月${String(day).padStart(2, '0')}日`;
 	}
-
-	// 基于语言环境的默认格式
-	if (dayjsLocale === 'zh-cn') {
-		return d.locale('zh-cn').format('YYYY年MM月DD日');
-	} else {
-		return d.locale('en').format('MMMM D, YYYY');
-	}
+	return date.toLocaleString(locale, { dateStyle: 'long' });
 }
 
 /**
@@ -46,40 +40,37 @@ export function formatDate(
  * @param date - 要检查的日期
  * @param days - 被视为"最近"的天数，默认为 7
  */
-export function isRecent(date: string | Date, days = 7): boolean {
-	const d = dayjs(date);
-	if (!d.isValid()) return false;
-
-	const now = dayjs();
-	const diff = now.diff(d, 'day');
-	return diff >= 0 && diff < days;
+export function isRecent(value: string | undefined, days = 7): boolean {
+	const date = displayDate(value);
+	if (!date) return false;
+	const elapsedDays = date.until(Temporal.Now.plainDateISO()).days;
+	return elapsedDays >= 0 && elapsedDays < days;
 }
 
-/**
- * 获取相对时间字符串 (例如 "2 days ago" 或 "2天前")
- */
-export function fromNow(date: string | Date, locale: LocaleKey = 'zh-CN'): string {
-	const d = dayjs(date);
-	if (!d.isValid()) return '';
-
-	const dayjsLocale = locale.toLowerCase() === 'zh-cn' ? 'zh-cn' : 'en';
-	return d.locale(dayjsLocale).fromNow();
+/** 活动图表的星期标签保留中英文短写。 */
+export function formatWeekday(value: string, locale: LocaleKey): string {
+	const date = Temporal.PlainDate.from(value);
+	return locale === 'zh-CN'
+		? date.toLocaleString(locale, { weekday: 'narrow' })
+		: date.toLocaleString(locale, { weekday: 'short' }).slice(0, 2);
 }
 
 /**
  * 将秒数格式化为时长字符串 (例如 "5h 30m" 或 "5小时30分")
  */
 export function formatDuration(seconds: number, locale: LocaleKey = 'zh-CN'): string {
-	const h = Math.floor(seconds / 3600);
-	const m = Math.floor((seconds % 3600) / 60);
-	const isZh = locale.toLowerCase() === 'zh-cn';
+	const isZh = locale === 'zh-CN';
+	const wholeSeconds = Math.floor(seconds);
+	if (wholeSeconds < 60 || !Number.isSafeInteger(wholeSeconds)) return isZh ? '< 1分' : '< 1m';
 
-	if (h > 0) return isZh ? `${h}小时${m}分` : `${h}h\u00A0${m}m`;
-	if (m > 0) return isZh ? `${m}分` : `${m}m`;
-	return isZh ? '< 1分' : '< 1m';
+	const { hours, minutes } = Temporal.Duration.from({ seconds: wholeSeconds }).round({
+		largestUnit: 'hour',
+		smallestUnit: 'minute',
+		roundingMode: 'trunc'
+	});
+	if (hours > 0) return isZh ? `${hours}小时${minutes}分` : `${hours}h\u00A0${minutes}m`;
+	return isZh ? `${minutes}分` : `${minutes}m`;
 }
-
-export { dayjs };
 
 /** 按日期的年份分组，组内保持原有顺序，年份采用降序。 */
 export function groupByYear<T>(
@@ -111,6 +102,8 @@ export function groupByYear<T>(
  */
 export function getMonthLabel(year: number, month: number, locale: LocaleKey = 'zh-CN'): string {
 	if (locale === 'zh-CN') return `${year}年${String(month).padStart(2, '0')}月`;
-	const name = new Intl.DateTimeFormat('en', { month: 'short' }).format(new Date(year, month - 1));
-	return `${name} ${year}`;
+	return Temporal.PlainYearMonth.from({ year, month, calendar: 'gregory' }).toLocaleString(locale, {
+		month: 'short',
+		year: 'numeric'
+	});
 }

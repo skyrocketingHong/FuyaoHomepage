@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
 
 import {
 	loadContentConfig,
@@ -195,7 +196,7 @@ try {
 			albumPublicBase: JSON.parse(
 				fs.readFileSync(path.join(frozenRoot, 'private', 'content-config.json'), 'utf8')
 			).media.albumPublicBase,
-			preparedAt: new Date().toISOString()
+			preparedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 })
 		});
 		console.log(`冻结快照消费就绪：${frozenRoot}（主题 ${manifest.id}@${manifest.version}）`);
 	} else {

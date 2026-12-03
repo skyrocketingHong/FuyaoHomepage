@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apply = process.argv.includes('--apply');
@@ -141,7 +142,7 @@ if (records.length === 0) {
 
 const manifest = {
 	schemaVersion: 1,
-	createdAt: new Date().toISOString(),
+	createdAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
 	mode: apply ? 'applied' : 'dry-run',
 	migrationTypes: Array.from(requestedTypes).sort(),
 	fileCount: records.length,

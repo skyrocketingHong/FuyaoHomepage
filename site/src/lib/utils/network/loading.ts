@@ -4,6 +4,7 @@
  * 提供从 static 目录加载各种格式文件的功能。
  */
 import yaml from 'js-yaml';
+import { Temporal } from '../datetime/temporal.ts';
 
 /** 加载选项 */
 export interface LoadOptions {
@@ -31,9 +32,7 @@ export async function loadFile<T>(
 	try {
 		// 仅在需要时添加时间戳绕过缓存
 		const finalPath = bypassCache
-			? path.includes('?')
-				? `${path}&t=${Date.now()}`
-				: `${path}?t=${Date.now()}`
+			? `${path}${path.includes('?') ? '&' : '?'}t=${Temporal.Now.instant().epochMilliseconds}`
 			: path;
 
 		const response = await customFetch(finalPath);

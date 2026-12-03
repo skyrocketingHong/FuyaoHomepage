@@ -43,7 +43,7 @@
 	import LightboxNavButton from './LightboxNavButton.svelte';
 	import BrandIcon from './BrandIcon.svelte';
 	import { locale, t } from '$lib/i18n/store';
-	import { formatDate } from '$lib/utils/datetime/date';
+	import { formatAlbumPhotoDateTime, getAlbumPhotoPath } from '$lib/utils/domain/album';
 	import { publicContentPaths } from '$lib/config/public';
 	import { getMapUrl, getMapName } from '$lib/utils/domain/map';
 	import {
@@ -406,7 +406,7 @@
 	}
 
 	// --- 日期格式 ---
-	let dateFormat = $derived($locale === 'zh-CN' ? 'YYYY年MM月DD日 HH:mm' : 'MMM D, YYYY h:mm A');
+	let photoDate = $derived(formatAlbumPhotoDateTime(currentPhoto.date, $locale));
 
 	// --- 复制链接 ---
 	let copied = $state(false);
@@ -419,9 +419,7 @@
 	});
 
 	function handleCopyLink() {
-		const d = new Date(currentPhoto.date);
-		const pad = (n: number) => String(n).padStart(2, '0');
-		const path = `/albums/${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${currentPhoto.filename}`;
+		const path = getAlbumPhotoPath(currentPhoto);
 		const url = `${window.location.origin}${path}`;
 		navigator.clipboard.writeText(url);
 		copied = true;
@@ -653,9 +651,7 @@
 						{/if}
 
 						<div class="mb-3 flex items-center gap-2">
-							<span class="font-mono text-lg font-medium text-white/90"
-								>{formatDate(currentPhoto.date, $locale, dateFormat)}</span
-							>
+							<span class="font-mono text-lg font-medium text-white/90">{photoDate}</span>
 							<LiquidGlass
 								tag="button"
 								variant="control"

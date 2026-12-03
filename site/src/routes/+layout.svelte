@@ -14,6 +14,7 @@
 	import { t } from '$lib/i18n/store';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { Temporal } from '$lib/utils/datetime/temporal';
 
 	// 引入新的模块化组件
 	import BackgroundLayer from '$lib/components/layout/background/BackgroundLayer.svelte';
@@ -109,7 +110,12 @@
 			if (checking || stopped || document.visibilityState === 'hidden') return;
 			checking = true;
 			try {
-				const response = await fetch(`/release.json?check=${Date.now()}`, { cache: 'no-store' });
+				const response = await fetch(
+					`/release.json?check=${Temporal.Now.instant().epochMilliseconds}`,
+					{
+						cache: 'no-store'
+					}
+				);
 				if (!response.ok) return;
 				const release = (await response.json()) as { releaseId?: string };
 				if (!release.releaseId) return;

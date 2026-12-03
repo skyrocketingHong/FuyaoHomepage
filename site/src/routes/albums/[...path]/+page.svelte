@@ -24,6 +24,11 @@
 	import YearNav from '$lib/components/albums/YearNav.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import { lightboxState } from '$lib/stores/lightbox.svelte';
+	import {
+		formatCompactAlbumDateTime,
+		getAlbumPhotoDate,
+		getAlbumPhotoPath
+	} from '$lib/utils/domain/album';
 	import type { Photo } from '$lib/types/album';
 	import type { SidebarViewMode } from '$lib/types/sidebar';
 	import type { PageData } from './$types';
@@ -82,13 +87,8 @@
 	});
 
 	// --- URL 构建 ---
-	function pad(n: number): string {
-		return String(n).padStart(2, '0');
-	}
-
 	function getPhotoUrl(photo: Photo): `/albums/${string}/` {
-		const d = new Date(photo.date);
-		return `/albums/${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())}/${photo.filename}/`;
+		return `${getAlbumPhotoPath(photo)}/`;
 	}
 
 	function getYearUrl(year: number): `/albums/${string}/` {
@@ -101,8 +101,7 @@
 	}
 
 	function getPhotoPageTitle(photo: Photo): string {
-		const d = new Date(photo.date);
-		return `${d.getUTCFullYear()}.${pad(d.getUTCMonth() + 1)}.${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} | ${$t('nav.album')}`;
+		return `${formatCompactAlbumDateTime(photo.date)} | ${$t('nav.album')}`;
 	}
 
 	/** 选择设备的回调（sidebar setList/updateList 共用） */
@@ -326,8 +325,8 @@
 			if (index >= 0) {
 				// 深链接打开：历史栈中没有相册网格记录，关闭时进入照片所属的月份相册
 				const photo = filteredPhotos[index];
-				const d = new Date(photo.date);
-				lightboxState.returnUrl = `/albums/${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/`;
+				const date = getAlbumPhotoDate(photo.date).toPlainDate();
+				lightboxState.returnUrl = getMonthUrl(date.year, date.toPlainYearMonth().toString());
 				lightboxState.open(filteredPhotos, index);
 				lightboxState.pageTitle = getPhotoPageTitle(photo);
 				replaceState(resolve(page.url.pathname as `/albums/${string}/`), {

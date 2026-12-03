@@ -9,6 +9,7 @@
  * - /albums/2025   → 网格（指定年份）
  */
 import { error } from '@sveltejs/kit';
+import { getAlbumPhotoDate, getAlbumPhotoPath } from '$lib/utils/domain/album';
 import type { PageLoad } from './$types';
 import type { AlbumIndex, AlbumYearData, Photo, YearGroup, MonthGroup } from '$lib/types/album';
 
@@ -18,7 +19,7 @@ function groupPhotosByMonth(year: number, photos: Photo[]): YearGroup {
 	const monthMap = new Map<number, Photo[]>();
 
 	for (const photo of photos) {
-		const month = new Date(photo.date).getUTCMonth() + 1;
+		const { month } = getAlbumPhotoDate(photo.date);
 		if (!monthMap.has(month)) monthMap.set(month, []);
 		monthMap.get(month)!.push(photo);
 	}
@@ -95,13 +96,7 @@ export const load: PageLoad = async ({ fetch, params }) => {
 	if (isDeepLink) {
 		const photo = yearData.photos.find((candidate) => candidate.filename === segments[3]);
 		if (!photo) error(404, 'Album photo not found');
-		const date = new Date(photo.date);
-		const expectedDate = [
-			String(date.getUTCFullYear()),
-			String(date.getUTCMonth() + 1).padStart(2, '0'),
-			String(date.getUTCDate()).padStart(2, '0')
-		];
-		if (expectedDate.join('/') !== segments.slice(0, 3).join('/')) {
+		if (getAlbumPhotoPath(photo) !== `/albums/${segments.join('/')}`) {
 			error(404, 'Album photo date mismatch');
 		}
 		deepLinkPhotoId = photo.filename;

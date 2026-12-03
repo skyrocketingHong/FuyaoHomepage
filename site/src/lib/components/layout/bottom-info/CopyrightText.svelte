@@ -12,6 +12,7 @@
 	import { SiGithub } from '@icons-pack/svelte-simple-icons';
 	import { repoConfig, seoConfig } from '$lib/config/index';
 	import { publicConfig } from '$lib/config/public';
+	import { Temporal } from '$lib/utils/datetime/temporal';
 
 	let { direction = 'vertical', alignment = 'start' } = $props<{
 		direction?: 'vertical' | 'horizontal' | 'auto';
@@ -19,7 +20,7 @@
 	}>();
 
 	const startYear = publicConfig.site.startYear;
-	const currentYear = new Date().getFullYear();
+	const currentYear = Temporal.Now.plainDateISO().year;
 
 	let textAlignmentClass = $derived(alignment === 'center' ? 'text-center' : 'text-left');
 	let metadataAlignmentClass = $derived(

@@ -30,6 +30,7 @@ import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
 import { scanSecretFields } from '../../src/lib/config/schema.ts';
+import { Temporal } from '../../src/lib/utils/datetime/temporal.ts';
 
 export const MANIFEST_CONTRACT = 'fuyao.theme.manifest/v1';
 export const BUILD_INPUT_CONTRACT = 'fuyao.theme.build-input/v1';
@@ -316,7 +317,7 @@ export function themeConfigDigest(themeConfig: unknown) {
 export function writeInputMetadata(privateRoot: string, input: MetadataOptions) {
 	const document = {
 		contract: BUILD_INPUT_CONTRACT,
-		preparedAt: input.preparedAt ?? new Date().toISOString(),
+		preparedAt: input.preparedAt ?? Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
 		mode: input.mode,
 		theme: input.theme,
 		...(input.themeConfig !== undefined ? { themeConfig: input.themeConfig } : {}),

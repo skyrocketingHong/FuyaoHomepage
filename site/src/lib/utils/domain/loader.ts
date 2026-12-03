@@ -4,9 +4,10 @@
  * 负责 fetching Markdown 文件、解析 Frontmatter 以及聚合文章元数据。
  */
 import { loadText, type LoadOptions } from '$lib/utils/network/loading';
-import yaml from 'js-yaml';
+import { getPostDate } from '$lib/utils/datetime/post-date';
 import { getCategoryTitle } from '$lib/utils/domain/blog';
 import type { BlogPost } from '$lib/utils/domain/blog';
+import { loadBlogYaml } from '$lib/utils/domain/blogYaml';
 
 /**
  * 博客文章内容接口
@@ -43,7 +44,7 @@ export async function loadPostContent(
 	const frontmatterMatch = text.match(/^\uFEFF?---([\s\S]+?)---/);
 	if (frontmatterMatch) {
 		try {
-			additionalMetadata = (yaml.load(frontmatterMatch[1]) as Record<string, unknown>) ?? {};
+			additionalMetadata = loadBlogYaml(frontmatterMatch[1]);
 			cleanText = text.replace(/^\uFEFF?---[\s\S]+?---\s*/, '');
 		} catch (e) {
 			console.error('Frontmatter parse error', e);
@@ -57,12 +58,8 @@ export async function loadPostContent(
 	const aggregatedPost = {
 		...post,
 		...additionalMetadata,
-		date: additionalMetadata.date
-			? new Date(additionalMetadata.date as string).toISOString().split('T')[0]
-			: post.date,
-		lastmod: additionalMetadata.lastmod
-			? new Date(additionalMetadata.lastmod as string).toISOString().split('T')[0]
-			: post.lastmod || '',
+		date: getPostDate(additionalMetadata.date)?.toString() ?? post.date,
+		lastmod: getPostDate(additionalMetadata.lastmod)?.toString() ?? post.lastmod ?? '',
 		categoryTitles: cats.map((c: string) => ({ slug: c, title: getCategoryTitle(c, categories) })),
 		categories: cats,
 		tags: (additionalMetadata.tags || post.tags || []) as string[]

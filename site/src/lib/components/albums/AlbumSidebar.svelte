@@ -19,6 +19,7 @@
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { locale } from '$lib/i18n/store';
 	import { getMonthLabel } from '$lib/utils/datetime/date';
+	import { getAlbumPhotoDate } from '$lib/utils/domain/album';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { isApple, isXiaomi, hasLeica } from '$lib/utils/domain/exif';
 	import { SiApple, SiXiaomi, SiLeica } from '@icons-pack/svelte-simple-icons';
@@ -99,9 +100,7 @@
 		return devices.map(([device, photos]) => {
 			const monthMap = new SvelteMap<string, { year: number; month: number; photos: Photo[] }>();
 			for (const photo of photos) {
-				const date = new Date(photo.date);
-				const year = date.getUTCFullYear();
-				const month = date.getUTCMonth() + 1;
+				const { year, month } = getAlbumPhotoDate(photo.date);
 				const monthId = getMonthId(year, month);
 				if (!monthMap.has(monthId)) monthMap.set(monthId, { year, month, photos: [] });
 				monthMap.get(monthId)!.photos.push(photo);

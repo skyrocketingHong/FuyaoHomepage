@@ -5,6 +5,7 @@ import { setImmediate as flush } from 'node:timers/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+import { Temporal } from '#site/src/lib/utils/datetime/temporal';
 import { readSiteFile } from '#test-fixtures/site';
 
 type LoadJsonResource = typeof import('#site/src/lib/utils/network/jsonResource').loadJsonResource;
@@ -19,7 +20,15 @@ function createResource(options: { storageBlocked?: boolean; now?: number } = {}
 		exports: {},
 		AbortController,
 		DOMException,
-		Date: { now: () => now, parse: Date.parse },
+		require: (specifier: string) => {
+			assert.equal(specifier, '../datetime/temporal.ts');
+			return {
+				Temporal: {
+					Instant: Temporal.Instant,
+					Now: { instant: () => Temporal.Instant.fromEpochMilliseconds(now) }
+				}
+			};
+		},
 		fetch,
 		localStorage: {
 			getItem: (key: string) => {
@@ -248,9 +257,10 @@ test('浏览器禁止存储时仍正常返回经校验的网络数据', async ()
 });
 
 test('服务端数据更新时间延续原有效期，超龄响应不覆盖成功缓存', async () => {
-	const now = Date.parse('2026-11-10T00:00:00Z');
+	const now = Temporal.Instant.from('2026-11-10T00:00:00Z').epochMilliseconds;
 	const resource = createResource({ now });
-	const updatedAt = new Date(now - 23 * 60 * 60 * 1000).toISOString();
+	// 公开数据服务使用 Python isoformat()，包含微秒和显式 UTC 偏移。
+	const updatedAt = '2026-11-09T01:00:00.123456+00:00';
 	assert.equal(
 		await resource.load(RESOURCE_URL, {
 			customFetch: async () =>
@@ -264,7 +274,10 @@ test('服务端数据更新时间延续原有效期，超龄响应不覆盖成�
 		}),
 		'LAST-HOUR'
 	);
-	assert.equal(JSON.parse([...resource.storage.values()][0]).savedAt, Date.parse(updatedAt));
+	assert.equal(
+		JSON.parse([...resource.storage.values()][0]).savedAt,
+		now - 23 * 60 * 60 * 1000 + 123
+	);
 	resource.advance(59 * 60 * 1000);
 	assert.equal(
 		await resource.load(RESOURCE_URL, {
@@ -286,7 +299,7 @@ test('服务端数据更新时间延续原有效期，超龄响应不覆盖成�
 		Response.json(
 			{ value: 'expired' },
 			{
-				headers: { 'X-Data-Updated-At': new Date(now - 25 * 60 * 60 * 1000).toISOString() }
+				headers: { 'X-Data-Updated-At': '2026-11-08T23:00:00Z' }
 			}
 		);
 	const other = createResource({ now });
@@ -314,7 +327,7 @@ test('服务端数据更新时间延续原有效期，超龄响应不覆盖成�
 	);
 	assert.deepEqual([...other.storage.values()], before);
 
-	for (const header of ['invalid timestamp', new Date(now + 60 * 60 * 1000).toISOString()]) {
+	for (const header of ['invalid timestamp', '2026-11-09T23:00:00', '2026-11-10T01:00:00Z']) {
 		const fallback = createResource({ now });
 		assert.equal(
 			await fallback.load(RESOURCE_URL, {

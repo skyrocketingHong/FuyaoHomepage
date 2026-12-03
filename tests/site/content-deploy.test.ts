@@ -97,6 +97,8 @@ fs.realpathSync = function (target, ...args) {
 	assert.notEqual(deployed, baseRelease);
 	const release = JSON.parse(fs.readFileSync(path.join(deployed, 'release.json'), 'utf8'));
 	assert.equal(release.mode, 'content-only');
+	assert.match(release.releaseId, /^fuyao-content-\d{8}T\d{6}Z$/);
+	assert.match(release.createdAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 	assert.equal(release.baseReleaseId, 'base-release');
 	assert.deepEqual(release.reasons, ['albums', 'posts']);
 	assert(fs.existsSync(path.join(deployed, 'posts/all.json')));

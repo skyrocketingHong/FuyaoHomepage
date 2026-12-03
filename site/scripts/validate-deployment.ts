@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import yaml from 'js-yaml';
 
+import { parsePostInstant } from '../src/lib/utils/datetime/post-date.ts';
+import { loadBlogYaml } from '../src/lib/utils/domain/blogYaml.ts';
 import { assertPublicTreePermissions } from './lib/public-permissions.ts';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -79,13 +81,12 @@ function appendBlogIssues(publicRoot: string, issues: string[]) {
 	for (const file of filesUnder(postsRoot).filter(
 		(value) => value.endsWith('.md') && path.basename(value) !== '_index.md'
 	)) {
-		const parsed = matter(fs.readFileSync(file, 'utf8'));
+		const parsed = matter(fs.readFileSync(file, 'utf8'), { engines: { yaml: loadBlogYaml } });
 		if (typeof parsed.data.title !== 'string' || !parsed.data.title.trim())
 			issues.push(`${file} 缺少 title`);
 		if (typeof parsed.data.slug !== 'string' || !/^[a-z0-9-]+$/.test(parsed.data.slug))
 			issues.push(`${file} 的 slug 无效`);
-		const date = parsed.data.date instanceof Date ? parsed.data.date : new Date(parsed.data.date);
-		if (Number.isNaN(date.getTime())) issues.push(`${file} 的 date 无效`);
+		if (!parsePostInstant(parsed.data.date)) issues.push(`${file} 的 date 无效`);
 		const contentWithoutCode = parsed.content
 			.replace(/```[\s\S]*?```/g, '')
 			.replace(/~~~[\s\S]*?~~~/g, '');

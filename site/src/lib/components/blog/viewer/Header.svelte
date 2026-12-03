@@ -14,6 +14,8 @@
 	 * @prop cover - 文章封面地址
 	 */
 	import { formatDate } from '$lib/utils/datetime/date';
+	import { getPostDate } from '$lib/utils/datetime/post-date';
+	import { Temporal } from '$lib/utils/datetime/temporal';
 	import { t, locale } from '$lib/i18n/store';
 	import { Link as LinkIcon } from 'lucide-svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
@@ -34,23 +36,22 @@
 		cover = ''
 	}: {
 		title: string;
-		date: string | Date;
-		lastmod: string | Date;
+		date?: string;
+		lastmod?: string;
 		categories?: { slug: string; title: string }[];
 		subtitle?: string;
 		tags?: string[];
 		cover?: string;
 	} = $props();
 
-	let formattedDate = $derived(formatDate(date, $locale));
-	let formattedLastmod = $derived(lastmod ? formatDate(lastmod, $locale) : '');
+	let postDate = $derived(getPostDate(date));
+	let updatedDate = $derived(getPostDate(lastmod));
+	let formattedDate = $derived(formatDate(postDate?.toString(), $locale));
+	let formattedLastmod = $derived(formatDate(updatedDate?.toString(), $locale));
 
-	let hasUpdated = $derived.by(() => {
-		if (!lastmod || !date) return false;
-		const d1 = new Date(date).toISOString().split('T')[0];
-		const d2 = new Date(lastmod).toISOString().split('T')[0];
-		return d2 > d1;
-	});
+	let hasUpdated = $derived(
+		postDate && updatedDate && Temporal.PlainDate.compare(updatedDate, postDate) > 0
+	);
 
 	let showCopied = $state(false);
 	async function copyLink() {

@@ -27,6 +27,8 @@ import path from 'path';
 import exifr from 'exifr';
 import sharp from 'sharp';
 import type { AlbumYearData, Photo, PhotoVariant } from '../src/lib/types/album.ts';
+import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
+import { getAlbumPhotoDate } from '../src/lib/utils/domain/album.ts';
 
 interface ImageFile {
 	filePath: string;
@@ -47,9 +49,9 @@ type IndexedPhoto = Omit<
 };
 
 interface ExifTags {
-	DateTimeOriginal?: Date;
-	CreateDate?: Date;
-	DateTime?: Date;
+	DateTimeOriginal?: Date | string;
+	CreateDate?: Date | string;
+	DateTime?: Date | string;
 	latitude?: number;
 	longitude?: number;
 	GPSAltitude?: number;
@@ -259,12 +261,12 @@ function extractDateFromPath(relativePath: string) {
 	const datePatterns = [/(\d{4})-(\d{2})-(\d{2})/, /(\d{4})(\d{2})(\d{2})/];
 	for (const pattern of datePatterns) {
 		const match = relativePath.match(pattern);
-		if (match) {
-			const [, year, month, day] = match;
-			const date = new Date(`${year}-${month}-${day}`);
-			if (!isNaN(date.getTime())) {
-				return `${year}-${month}-${day}`;
-			}
+		if (!match) continue;
+		const [, year, month, day] = match;
+		try {
+			return Temporal.PlainDate.from(`${year}-${month}-${day}`);
+		} catch (err) {
+			if (!(err instanceof RangeError)) throw err;
 		}
 	}
 	return null;
@@ -279,14 +281,14 @@ function getPhotoDate(
 	relativePath: string,
 	filePath: string
 ) {
-	if (exifData?.date) {
-		return new Date(exifData.date);
-	}
+	const exifDate = exifData?.date;
+	if (exifDate instanceof Date) return Temporal.Instant.fromEpochMilliseconds(exifDate.getTime());
+	if (exifDate) return getAlbumPhotoDate(exifDate).toInstant();
 	const pathDate = extractDateFromPath(relativePath);
 	if (pathDate) {
-		return new Date(pathDate);
+		return pathDate.toZonedDateTime('UTC').toInstant();
 	}
-	return fs.statSync(filePath).mtime;
+	return Temporal.Instant.fromEpochMilliseconds(Math.round(fs.statSync(filePath).mtimeMs));
 }
 
 // ─── 重命名 + 移动逻辑 ──────────────────────────────────────────────────────────
@@ -380,10 +382,8 @@ async function renameAndMovePhotos(imageFiles: ImageFile[], knownNanoids: Set<st
 
 		// 读取 EXIF 日期确定目标目录
 		const exifData = await readExifData(filePath);
-		const date = getPhotoDate(exifData, relativePath, filePath);
-		const year = date.getUTCFullYear();
-		const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-		const day = String(date.getUTCDate()).padStart(2, '0');
+		const date = getPhotoDate(exifData, relativePath, filePath).toZonedDateTimeISO('UTC');
+		const [year, month, day] = date.toPlainDate().toString().split('-');
 
 		// 生成 nanoid，确保不与已有 ID 冲突
 		let id;
@@ -393,7 +393,7 @@ async function renameAndMovePhotos(imageFiles: ImageFile[], knownNanoids: Set<st
 		knownNanoids.add(id);
 
 		// 创建目标目录并移动文件
-		const targetDir = path.join(PHOTOS_DIR, String(year), month, day);
+		const targetDir = path.join(PHOTOS_DIR, year, month, day);
 		fs.mkdirSync(targetDir, { recursive: true });
 
 		const newFilename = `${id}${ext}`;
@@ -464,7 +464,7 @@ async function main() {
 			JSON.stringify(
 				{
 					schemaVersion: 1,
-					generatedAt: new Date().toISOString(),
+					generatedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
 					totalPhotos: 0,
 					years: [],
 					devices: []
@@ -542,7 +542,7 @@ async function main() {
 	const imageFiles = getImageFiles(PHOTOS_DIR, PHOTOS_DIR, true);
 	const knownVariants = METADATA_ONLY ? loadKnownVariants() : new Map<string, PhotoVariant[]>();
 	console.log(`正在读取 ${imageFiles.length} 张照片的 EXIF 信息...`);
-	const photos: IndexedPhoto[] = [];
+	const scannedPhotos: { photo: IndexedPhoto; date: ReturnType<typeof getPhotoDate> }[] = [];
 	let processed = 0;
 
 	for (const { filePath, relativePath } of imageFiles) {
@@ -553,11 +553,12 @@ async function main() {
 		const exifData = await readExifData(filePath);
 		const ext = path.extname(filePath).toLowerCase();
 		const nameWithoutExt = path.basename(filePath, ext);
+		const date = getPhotoDate(exifData, relativePath, filePath);
 
 		const photo: IndexedPhoto = {
 			filename: nameWithoutExt,
 			path: relativePath,
-			date: getPhotoDate(exifData, relativePath, filePath).toISOString()
+			date: date.toString({ fractionalSecondDigits: 3 })
 		};
 
 		// GPS
@@ -623,23 +624,24 @@ async function main() {
 			}
 		}
 
-		photos.push(photo);
+		scannedPhotos.push({ photo, date });
 	}
 
 	console.log('\n');
 
-	photos.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+	scannedPhotos.sort((a, b) => Temporal.Instant.compare(b.date, a.date));
 
 	// 按年份分组
 	const yearMap = new Map<number, IndexedPhoto[]>();
-	for (const photo of photos) {
-		const year = new Date(photo.date).getUTCFullYear();
+	for (const { photo, date } of scannedPhotos) {
+		const year = date.toZonedDateTimeISO('UTC').year;
 		const group = yearMap.get(year);
 		if (group) group.push(photo);
 		else yearMap.set(year, [photo]);
 	}
 
 	const years = [...yearMap.keys()].sort((a, b) => b - a);
+	const photos = scannedPhotos.map(({ photo }) => photo);
 
 	// 设备列表
 	const deviceMap = new Map<string, Set<string>>();
@@ -683,7 +685,7 @@ async function main() {
 	// 写入轻量索引
 	const index = {
 		schemaVersion: 1,
-		generatedAt: new Date().toISOString(),
+		generatedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
 		totalPhotos: photos.length,
 		years,
 		devices

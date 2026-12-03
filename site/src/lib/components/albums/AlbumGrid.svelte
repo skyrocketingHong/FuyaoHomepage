@@ -12,7 +12,9 @@
 	import BrandIcon from './BrandIcon.svelte';
 	import { locale, t } from '$lib/i18n/store';
 	import { SearchX } from 'lucide-svelte';
-	import { formatDate, getMonthLabel } from '$lib/utils/datetime/date';
+	import { getMonthLabel } from '$lib/utils/datetime/date';
+	import { Temporal } from '$lib/utils/datetime/temporal';
+	import { formatCompactAlbumDateTime } from '$lib/utils/domain/album';
 	import {
 		formatDeviceName,
 		formatAperture,
@@ -46,8 +48,6 @@
 		}
 		return index + photoIdx;
 	}
-
-	let shortDateFormat = $derived('YYYY.MM.DD HH:mm');
 
 	/** 根据 locale 生成月份标题 */
 	function getMonthLabelLocal(year: number, month: number): string {
@@ -238,7 +238,7 @@
 
 												<!-- 日期时间 -->
 												<span class="mt-1 font-mono text-[11px] text-white/90">
-													{formatDate(photo.date, $locale, shortDateFormat)}
+													{formatCompactAlbumDateTime(photo.date, Temporal.Now.timeZoneId())}
 												</span>
 											</span>
 										</span>

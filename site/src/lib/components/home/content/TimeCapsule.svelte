@@ -13,9 +13,10 @@
 	import Marquee from '$lib/components/ui/display/Marquee.svelte';
 	import { numberToChinese, numberToEnglish } from '$lib/utils/format/number';
 	import { seoConfig } from '$lib/config/index';
+	import { Temporal } from '$lib/utils/datetime/temporal';
 
 	// 配置
-	const SITE_START_DATE = seoConfig.startDate;
+	const siteStart = Temporal.PlainDate.from(seoConfig.startDate).toZonedDateTime('UTC');
 
 	// 状态
 	let timeRunning = $state('');
@@ -26,14 +27,11 @@
 	 * 计算并格式化运行时间
 	 */
 	function calculateTimeRunning() {
-		const start = new Date(SITE_START_DATE);
-		const now = new Date();
-		const diff = now.getTime() - start.getTime();
-
-		const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-		const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-		const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-		const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+		const elapsed = Temporal.Now.zonedDateTimeISO('UTC').since(siteStart, {
+			largestUnit: 'day',
+			smallestUnit: 'second'
+		});
+		const { days, hours, minutes, seconds } = elapsed.sign < 0 ? new Temporal.Duration() : elapsed;
 
 		if (useDigits) {
 			// 阿拉伯数字格式

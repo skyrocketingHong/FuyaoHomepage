@@ -1,3 +1,5 @@
+import { isIsoDate } from '../datetime/iso-date.ts';
+
 /** 校验外部统计数据并按日期、语言规范化，避免重复记录进入 keyed each。 */
 export interface DailyLanguageEntry {
 	name: string;
@@ -50,12 +52,6 @@ function nonnegative(value: unknown): number {
 	return metric(value) ?? 0;
 }
 
-function validDate(value: unknown): value is string {
-	if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-	const parsed = new Date(`${value}T00:00:00Z`);
-	return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 function rows(value: unknown): unknown[] {
 	const data = Array.isArray(value) ? value : record(value)?.data;
 	if (!Array.isArray(data)) throw new Error('Invalid statistics response');
@@ -95,7 +91,7 @@ export function normalizeCodingDays(value: unknown): CodingDayEntry[] {
 		const day = record(item);
 		const range = record(day?.range);
 		const total = record(day?.grand_total);
-		if (!day || !range || !validDate(range.date) || !total) continue;
+		if (!day || !range || !isIsoDate(range.date) || !total) continue;
 		const seconds = metric(total.total_seconds);
 		if (seconds === null) continue;
 		let languages = dailyLanguages(day.languages);
@@ -155,7 +151,7 @@ export function normalizeAnalytics(value: unknown): AnalyticsData {
 	const byDate = new Map<string, AnalyticsDay>();
 	for (const item of source.days) {
 		const day = record(item);
-		if (!day || !validDate(day.date)) continue;
+		if (!day || !isIsoDate(day.date)) continue;
 		const pageViews = metric(day.pageViews);
 		const requests = metric(day.requests);
 		const uniques = metric(day.uniques);

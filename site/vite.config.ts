@@ -5,6 +5,7 @@ import path from 'node:path';
 import { defineConfig } from 'vite';
 import blogWatcher from './src/lib/plugins/vite-plugin-blog-watcher';
 import { formatVersionDisplay, readVersionManifest } from './scripts/update-version.ts';
+import { Temporal } from './src/lib/utils/datetime/temporal.ts';
 
 const versionManifest = readVersionManifest();
 const buildContextPath = path.resolve('.fuyao/build-context.json');
@@ -28,7 +29,7 @@ export default defineConfig({
 		__FUYAO_PUBLIC_CONFIG__: JSON.stringify(publicConfig),
 		__FUYAO_ALBUM_PUBLIC_BASE__: JSON.stringify(buildContext.albumPublicBase),
 		__APP_VERSION__: JSON.stringify(versionManifest.version),
-		__BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+		__BUILD_TIME__: JSON.stringify(Temporal.Now.instant().toString({ fractionalSecondDigits: 3 })),
 		__BUILD_NUMBER__: JSON.stringify(versionManifest.build),
 		__APP_VERSION_DISPLAY__: JSON.stringify(
 			formatVersionDisplay(

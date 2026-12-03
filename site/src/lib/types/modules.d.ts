@@ -2,6 +2,7 @@
 declare module 'js-yaml' {
 	interface LoadOptions {
 		filename?: string;
+		schema?: Schema;
 		onWarning?: (error: YAMLException) => void;
 		json?: boolean;
 		reviver?: (key: string, value: unknown) => unknown;
@@ -30,6 +31,24 @@ declare module 'js-yaml' {
 			position: number;
 		};
 	}
+
+	interface TypeOptions {
+		kind: 'scalar';
+		resolve(data: string | null): boolean;
+		construct(data: string): unknown;
+	}
+
+	export class Type {
+		constructor(tag: string, options: TypeOptions);
+		resolve(data: string | null): boolean;
+	}
+
+	interface Schema {
+		extend(options: { implicit: Type[] }): Schema;
+	}
+
+	export const DEFAULT_SCHEMA: Schema;
+	export const types: { timestamp: Type };
 
 	/** 解析 YAML 文本。 */
 	export function load(str: string, options?: LoadOptions): unknown;

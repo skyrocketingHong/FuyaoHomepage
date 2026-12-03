@@ -1,3 +1,5 @@
+import { Temporal } from '../datetime/temporal.ts';
+
 /** 有界 JSON 请求与最近成功结果缓存；中止请求不会回退缓存或继续重试。 */
 export interface JsonResourceOptions<T> {
 	signal?: AbortSignal;
@@ -12,6 +14,15 @@ export interface JsonResourceOptions<T> {
 class ResourceError extends Error {
 	constructor(public retryable: boolean) {
 		super('JSON resource unavailable');
+	}
+}
+
+function parseUpdatedAt(value: string | null): number | undefined {
+	if (!value) return undefined;
+	try {
+		return Temporal.Instant.from(value).epochMilliseconds;
+	} catch {
+		return undefined;
 	}
 }
 
@@ -37,7 +48,7 @@ export async function loadJsonResource<T>(
 		const raw = localStorage.getItem(key);
 		if (raw) {
 			const stored = JSON.parse(raw);
-			const age = Date.now() - stored.savedAt;
+			const age = Temporal.Now.instant().epochMilliseconds - stored.savedAt;
 			if (Number.isFinite(age) && age >= 0 && age <= staleMaxAgeMs) {
 				cached = { data: validate(stored.data), savedAt: stored.savedAt };
 			}
@@ -46,7 +57,9 @@ export async function loadJsonResource<T>(
 		// 存储受限或缓存损坏时，仍可直接请求网络。
 	}
 	if (signal?.aborted) throw abortError();
-	if (cached && Date.now() - cached.savedAt <= maxAgeMs) return cached.data;
+	if (cached && Temporal.Now.instant().epochMilliseconds - cached.savedAt <= maxAgeMs) {
+		return cached.data;
+	}
 
 	for (let attempt = 0; attempt < 2; attempt++) {
 		if (signal?.aborted) throw abortError();
@@ -65,9 +78,9 @@ export async function loadJsonResource<T>(
 					throw new ResourceError([408, 429].includes(response.status) || response.status >= 500);
 				}
 				const raw: unknown = await response.json();
-				const now = Date.now();
-				const updatedAt = Date.parse(response.headers.get('X-Data-Updated-At') ?? '');
-				const savedAt = Number.isFinite(updatedAt) && updatedAt <= now ? updatedAt : now;
+				const now = Temporal.Now.instant().epochMilliseconds;
+				const updatedAt = parseUpdatedAt(response.headers.get('X-Data-Updated-At'));
+				const savedAt = updatedAt !== undefined && updatedAt <= now ? updatedAt : now;
 				if (now - savedAt > staleMaxAgeMs) throw new ResourceError(false);
 				try {
 					return { raw, data: validate(raw), savedAt };
@@ -86,7 +99,7 @@ export async function loadJsonResource<T>(
 		} catch (error) {
 			if (signal?.aborted) throw abortError();
 			if (attempt === 1 || (error instanceof ResourceError && !error.retryable)) {
-				const age = cached ? Date.now() - cached.savedAt : Infinity;
+				const age = cached ? Temporal.Now.instant().epochMilliseconds - cached.savedAt : Infinity;
 				if (cached && age >= 0 && age <= staleMaxAgeMs) return cached.data;
 				throw new ResourceError(false);
 			}
