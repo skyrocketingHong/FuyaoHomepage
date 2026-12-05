@@ -88,7 +88,7 @@
 		transition:panelBackdrop|global={{ duration }}
 	></div>
 	<div
-		class="pointer-events-auto relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
+		class="content-corners pointer-events-auto relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
 		role="dialog"
 		aria-modal="true"
 		aria-label={$t('footprint.generator.title')}
@@ -209,7 +209,7 @@
 			<!-- 已锁定坐标显示 -->
 			{#if selectedPlace}
 				<div
-					class="rounded border border-zinc-100 bg-zinc-50 p-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50"
+					class="content-corners rounded border border-zinc-100 bg-zinc-50 p-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50"
 				>
 					{$t('footprint.generator.locked_coordinates')}: [{selectedPlace.location.lng}, {selectedPlace
 						.location.lat}]
@@ -230,7 +230,7 @@
 			{#if generatedYaml}
 				<div class="relative mt-4">
 					<pre
-						class="w-full overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900 p-4 font-mono text-sm text-zinc-100">{generatedYaml}</pre>
+						class="content-corners w-full overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900 p-4 font-mono text-sm text-zinc-100">{generatedYaml}</pre>
 					<button
 						onclick={handleCopy}
 						class="absolute top-2 right-2 rounded bg-zinc-700 p-1.5 text-white transition-colors hover:bg-zinc-600"

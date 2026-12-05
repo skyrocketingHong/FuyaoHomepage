@@ -127,7 +127,7 @@
 				/>
 			{:else}
 				<div
-					class="payment-pass__qr-zone flex shrink-0 flex-col items-center justify-center gap-1 rounded-[12px] bg-white text-center text-neutral-900"
+					class="payment-pass__qr-zone content-corners flex shrink-0 flex-col items-center justify-center gap-1 rounded-[12px] bg-white text-center text-neutral-900"
 					role="status"
 				>
 					<CircleAlert class="size-6 shrink-0 text-neutral-500" aria-hidden="true" />

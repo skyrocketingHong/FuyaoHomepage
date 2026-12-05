@@ -59,6 +59,7 @@
 			variant="icon"
 			gpuBlur={false}
 			refractive={false}
+			contentCorners
 			contentLayout="center"
 			class={`h-12 w-12 flex-none rounded-2xl !p-0 section-icon--${ICON_ACCENT[icon]}`}
 		>

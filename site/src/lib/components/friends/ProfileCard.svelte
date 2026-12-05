@@ -17,7 +17,7 @@
 </script>
 
 <div class="mt-1 mb-4">
-	<LiquidGlass opaque={true} class="gap-1 rounded-xl p-3">
+	<LiquidGlass opaque={true} contentCorners class="gap-1 rounded-xl p-3">
 		<div class="flex flex-col items-start gap-3 md:flex-row md:items-center md:justify-between">
 			<div class="flex w-full flex-row gap-3 md:w-auto md:flex-row md:items-center">
 				<div class="justify-center self-start md:self-auto">

@@ -129,7 +129,7 @@
 					<Skeleton class="h-8 w-20" />
 					<Skeleton class="h-8 w-20" />
 				</div>
-				<Skeleton class="h-[60px] w-full" />
+				<Skeleton class="content-corners h-[60px] w-full" />
 			</div>
 		{:else if errorKey}
 			<div class="flex h-full items-center justify-between gap-3">

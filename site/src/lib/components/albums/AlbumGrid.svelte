@@ -170,6 +170,7 @@
 									{@const origIdx = month.photos.findIndex((p) => p.path === photo.path)}
 									<LiquidGlass
 										tag="button"
+										contentCorners
 										opaque={true}
 										tilt
 										flat

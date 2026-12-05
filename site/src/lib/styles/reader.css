@@ -276,6 +276,7 @@
 .markdown-body mark {
 	padding: 0 0.15em;
 	border-radius: 2px;
+	corner-shape: var(--content-corner-shape);
 	background: color-mix(in srgb, var(--newsroom-link) 18%, transparent);
 	color: inherit;
 }
@@ -409,6 +410,7 @@
 	overflow: hidden;
 	border: 1px solid var(--reader-code-border);
 	border-radius: 12px;
+	corner-shape: var(--content-corner-shape);
 	background: var(--reader-code-background);
 	box-shadow: none;
 	@apply font-mono;
@@ -476,6 +478,7 @@
 	padding: 0.1em 0.35em;
 	border: 1px solid var(--reader-code-border-inner);
 	border-radius: 4px;
+	corner-shape: var(--content-corner-shape);
 	background: var(--reader-card);
 	font-family: var(--font-mono);
 	font-size: 0.875em;

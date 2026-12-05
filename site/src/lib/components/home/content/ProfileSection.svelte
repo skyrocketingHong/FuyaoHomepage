@@ -19,7 +19,7 @@
 </script>
 
 <!-- 个人信息与描述区域 -->
-<LiquidGlass opaque={true} class="p-3" tilt={true}>
+<LiquidGlass opaque={true} contentCorners class="home-profile" tilt={true}>
 	<div class="flex flex-col items-center gap-4 md:flex-row md:gap-8">
 		<Avatar
 			src={avatarUrl}
@@ -29,7 +29,7 @@
 			statusTitle={$t('home.hero.profile.status')}
 		/>
 
-		<div class="flex-1 space-y-4 text-center md:text-left">
+		<div class="flex-1 space-y-4 self-stretch text-center md:self-auto md:text-left">
 			<div>
 				<Crossfade key={$locale} class="inline-grid">
 					<h1 class="text-4xl font-bold whitespace-pre-line text-foreground">
@@ -46,7 +46,9 @@
 					>
 				</p>
 			</div>
-			<div class="relative rounded-2xl border border-border bg-secondary/50 p-4">
+			<div
+				class="home-profile-quote content-corners relative rounded-2xl border border-border bg-secondary/50 p-4"
+			>
 				<span class="absolute top-2 left-2 h-4 w-4 scale-x-[-1] text-muted-foreground/30">
 					<Quote size={16} />
 				</span>
@@ -59,3 +61,28 @@
 		</div>
 	</div>
 </LiquidGlass>
+
+<style>
+	:global(.home-profile) {
+		--home-profile-radius: var(--radius-2xl);
+		--home-profile-inset: calc(var(--spacing) * 3);
+		border-radius: var(--home-profile-radius);
+		padding: var(--home-profile-inset);
+	}
+
+	.home-profile-quote {
+		--home-profile-quote-edge-radius: max(
+			4px,
+			calc(var(--home-profile-radius) - var(--home-profile-inset))
+		);
+		border-end-start-radius: var(--home-profile-quote-edge-radius);
+		border-end-end-radius: var(--home-profile-quote-edge-radius);
+	}
+
+	@media (width >= 48rem) {
+		/* The avatar sits between the quote and the card's start edge. */
+		.home-profile-quote {
+			border-end-start-radius: var(--radius-2xl);
+		}
+	}
+</style>

@@ -101,7 +101,7 @@
 	{/if}
 {:else if error}
 	<div
-		class="rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-destructive {className}"
+		class="content-corners rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-destructive {className}"
 		in:fade
 	>
 		{error}

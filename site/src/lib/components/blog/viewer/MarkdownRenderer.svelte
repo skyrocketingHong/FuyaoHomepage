@@ -101,7 +101,7 @@
 	{:else}
 		{#await renderPromise}
 			<!-- 骨架屏占位 -->
-			<div class="h-32 animate-pulse rounded bg-secondary/10"></div>
+			<div class="content-corners h-32 animate-pulse rounded bg-secondary/10"></div>
 		{:then html}
 			{@html html}
 		{:catch error}

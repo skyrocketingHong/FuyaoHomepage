@@ -192,7 +192,7 @@
 		<div bind:this={panelLayout} class="absolute inset-x-0 top-0 max-h-[80vh] w-full">
 			<div
 				bind:this={panel}
-				class="drawer-panel pointer-events-auto relative max-h-[80vh] w-full overflow-hidden rounded-b-2xl inert:pointer-events-none"
+				class="drawer-panel content-corners pointer-events-auto relative max-h-[80vh] w-full overflow-hidden rounded-b-2xl inert:pointer-events-none"
 				class:moving
 				class:dragging
 				role="dialog"
@@ -211,18 +211,19 @@
 				onoutrostart={onOutroStart}
 				onoutroend={onOutroEnd}
 			>
-				<!-- 包裹 LiquidGlass 以作为背景 -->
-				<div class="relative h-full max-h-[80vh] w-full overflow-hidden rounded-b-2xl">
-					<!-- 背景 LiquidGlass -->
+				<!-- 贴边背景沿用抽屉在当前动效帧的轮廓。 -->
+				<div class="relative h-full max-h-[80vh] w-full rounded-[inherit]">
 					<LiquidGlass
 						variant="panel"
-						class="absolute inset-0 h-full w-full rounded-b-2xl border-b border-border"
+						contentCorners
+						gpuBlur={false}
+						class="absolute inset-0 h-full w-full rounded-[inherit] border-b border-border"
 					>
 						<!-- 空子元素仅用于视觉效果 -->
 						<div></div>
 					</LiquidGlass>
 					<div
-						class="drawer-motion-surface pointer-events-none absolute inset-0 bg-background"
+						class="drawer-motion-surface content-corners pointer-events-none absolute inset-0 rounded-[inherit] bg-background"
 						aria-hidden="true"
 					></div>
 

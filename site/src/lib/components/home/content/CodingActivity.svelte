@@ -327,7 +327,7 @@
 				<Skeleton class="h-4 w-24" />
 				<div class="flex h-10 items-end gap-1">
 					{#each [16, 27, 21, 34, 24, 39, 30] as height, index (index)}
-						<Skeleton class="flex-1 rounded-t" style={`height: ${height}px`} />
+						<Skeleton class="content-corners flex-1 rounded-t" style={`height: ${height}px`} />
 					{/each}
 				</div>
 			</div>
@@ -392,7 +392,7 @@
 							onblur={() => (activeDayIndex = null)}
 						>
 							<div
-								class="flex w-full max-w-7 flex-col-reverse overflow-hidden rounded-t-[3px] opacity-80 transition-opacity duration-200 group-hover/bar:opacity-100 group-focus-visible/bar:opacity-100"
+								class="content-corners flex w-full max-w-7 flex-col-reverse overflow-hidden rounded-t-[3px] opacity-80 transition-opacity duration-200 group-hover/bar:opacity-100 group-focus-visible/bar:opacity-100"
 								style={`height: ${height}px; ${day.totalSeconds <= 0 || day.segments.length === 0 ? `background: ${NEUTRAL_BAR_COLOR}` : ''}`}
 								aria-hidden="true"
 							>
@@ -411,7 +411,7 @@
 				{#if activeDay}
 					<div
 						role="tooltip"
-						class="absolute inset-x-0 bottom-[17px] z-20 rounded-lg bg-popover/95 px-2 py-1.5 text-[9px] leading-3 text-popover-foreground shadow-lg backdrop-blur-sm"
+						class="content-corners absolute inset-x-0 bottom-[17px] z-20 rounded-lg bg-popover/95 px-2 py-1.5 text-[9px] leading-3 text-popover-foreground shadow-lg backdrop-blur-sm"
 					>
 						<div class="flex items-center justify-between gap-2 font-semibold">
 							<span>{formatDate(activeDay.date, $locale)}</span>

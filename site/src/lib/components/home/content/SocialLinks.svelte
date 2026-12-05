@@ -65,12 +65,12 @@
 		{#if loading}
 			<div class="grid h-full grid-cols-3 grid-rows-2 gap-2">
 				{#each Array(6).keys() as index (index)}
-					<Skeleton class="h-full w-full rounded-xl" />
+					<Skeleton class="content-corners h-full w-full rounded-xl" />
 				{/each}
 			</div>
 		{:else if error}
 			<div
-				class="flex h-full items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-sm text-destructive"
+				class="content-corners flex h-full items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-sm text-destructive"
 			>
 				{error}
 			</div>

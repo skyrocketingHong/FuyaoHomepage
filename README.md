@@ -192,6 +192,8 @@ External album originals and thumbnails ─── Caddy /media/albums/*
 
 Configuration, content, and secrets remain in persistent storage such as `shared/`; every static build produces an independent release. A code rollback only switches `current` and does not delete or restore persistent content.
 
+Rounded content surfaces use G3 continuous corners through `corner-shape: superellipse(2)`, with `border-radius` as the browser fallback. An inset surface derives only its adjacent corners from the outer radius and actual inset. Full-bleed layers share the outer clip. Buttons, inputs, tabs, and other controls keep their own outlines.
+
 ## Deployment Automation
 
 The repository includes the following production scripts and templates:

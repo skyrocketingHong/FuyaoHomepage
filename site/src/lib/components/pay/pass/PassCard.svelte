@@ -52,7 +52,7 @@
 </script>
 
 <article
-	class={cn('pass-card min-h-0 w-full min-w-0', className)}
+	class={cn('pass-card content-corners min-h-0 w-full min-w-0', className)}
 	class:pass-card--selected={selected}
 	style={surfaceStyle}
 	aria-labelledby={labelledBy}

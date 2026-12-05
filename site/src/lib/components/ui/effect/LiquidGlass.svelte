@@ -61,6 +61,7 @@
 	 * @prop refractionStrength - 折射位移强度 (默认 5)
 	 * @prop contentLayout - 内容层布局：'block' (默认，撑满) | 'fill' (撑满) | 'center' (居中 inline-flex)
 	 * @prop contentClass - 内容层额外 CSS 类名
+	 * @prop contentCorners - 为内容表面使用连续圆角，半径沿用表面样式
 	 * @prop class - 额外的 CSS 类名
 	 */
 	import { cn } from '$lib/utils/index';
@@ -91,6 +92,7 @@
 		refractionStrength = 5,
 		contentLayout = 'block',
 		contentClass = '',
+		contentCorners = false,
 		...rest
 	} = $props();
 
@@ -123,9 +125,11 @@
 	let effectiveShowLighting = $derived(showLighting ?? effectiveVariant === 'control');
 	// icon 变体不渲染通用光泽层，高光由 .liquid-glass-icon-tint 的顶部高光单独承担
 	let effectiveShowGloss = $derived(showGloss && effectiveVariant !== 'icon');
-	// chrome 覆盖实时 DOM、icon 无需模糊：默认均不注册 GPU 合成器
+	const supportsContentCorners =
+		typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'superellipse(2)');
+	// GPU 合成器绘制普通圆角。连续轮廓由原生 CSS 统一裁切材质、模糊和高光。
 	let gpuBlurAllowed = $derived(
-		liveBackdrop || effectiveVariant === 'icon'
+		liveBackdrop || effectiveVariant === 'icon' || (contentCorners && supportsContentCorners)
 			? false
 			: (gpuBlur ?? (effectiveVariant === 'panel' || effectiveVariant === 'card'))
 	);
@@ -432,6 +436,7 @@
 		'liquid-glass-shell group relative isolate w-full overflow-hidden transition-[transform,box-shadow,background-color] duration-200 ease-out',
 		surfaceClass,
 		'rounded-2xl p-4',
+		contentCorners && 'content-corners',
 		interactiveClass,
 		// 阴影只表现高度，不使用零偏移零模糊阴影模拟描边；
 		// icon 变体的投影由 .liquid-glass-icon 统一提供

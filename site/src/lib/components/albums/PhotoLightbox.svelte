@@ -584,7 +584,7 @@
 								aria-hidden={index !== currentIndex}
 							>
 								<div
-									class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-[#050505] shadow-[0_28px_80px_rgba(0,0,0,0.72)] ring-1 ring-white/10"
+									class="content-corners absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-[#050505] shadow-[0_28px_80px_rgba(0,0,0,0.72)] ring-1 ring-white/10"
 									style:width={`${dimensions.width}px`}
 									style:height={`${dimensions.height}px`}
 									data-current-photo={index === currentIndex ? '' : undefined}

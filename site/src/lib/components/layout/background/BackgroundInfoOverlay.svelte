@@ -323,7 +323,11 @@
 				>
 					{@render closeButton()}
 					{#if activeStation && stationDetails}
-						<LiquidGlass class="min-w-0 overflow-hidden rounded-[20px] !p-0" tilt={false}>
+						<LiquidGlass
+							contentCorners
+							class="min-w-0 overflow-hidden rounded-[20px] !p-0"
+							tilt={false}
+						>
 							<Crossfade key={`${activeStation.name}:${$locale}`}>
 								<section class="relative px-5 pt-5 pb-6 md:px-7 md:pt-6 md:pb-7">
 									<div
@@ -477,10 +481,14 @@
 			>
 				{@render closeButton()}
 				<div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-					<LiquidGlass class="overflow-hidden rounded-[24px] !p-3 md:!p-4" tilt={false}>
+					<LiquidGlass
+						contentCorners
+						class="wallpaper-preview-surface overflow-hidden"
+						tilt={false}
+					>
 						{#if imageUrl && !imageFailed}
 							<div
-								class="relative aspect-video w-full overflow-hidden rounded-2xl bg-black/5 dark:bg-white/5"
+								class="wallpaper-preview-image content-corners relative aspect-video w-full overflow-hidden bg-black/5 dark:bg-white/5"
 							>
 								<LazyImage
 									src={imageUrl}
@@ -502,7 +510,7 @@
 						{/if}
 					</LiquidGlass>
 
-					<LiquidGlass class="rounded-[24px] p-5" tilt={false}>
+					<LiquidGlass contentCorners class="rounded-[24px] p-5" tilt={false}>
 						<h2 class="text-xl font-semibold">{$t('layout.bottom_info.bing_wallpaper')}</h2>
 						{#if imageUrl}
 							<a
@@ -566,3 +574,22 @@
 	<MobileBottomDock />
 	<MobileDrawer />
 </div>
+
+<style>
+	:global(.wallpaper-preview-surface) {
+		--wallpaper-preview-radius: 24px;
+		--wallpaper-preview-inset: calc(var(--spacing) * 3);
+		border-radius: var(--wallpaper-preview-radius);
+		padding: var(--wallpaper-preview-inset);
+	}
+
+	.wallpaper-preview-image {
+		border-radius: max(4px, calc(var(--wallpaper-preview-radius) - var(--wallpaper-preview-inset)));
+	}
+
+	@media (width >= 48rem) {
+		:global(.wallpaper-preview-surface) {
+			--wallpaper-preview-inset: calc(var(--spacing) * 4);
+		}
+	}
+</style>

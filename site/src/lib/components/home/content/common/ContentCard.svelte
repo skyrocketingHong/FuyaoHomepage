@@ -42,7 +42,7 @@
 	}: Props = $props();
 </script>
 
-<LiquidGlass {opaque} {tilt} {tag} class={cn('h-[116px] p-3', className)} {...rest}>
+<LiquidGlass {opaque} {tilt} {tag} contentCorners class={cn('h-[116px] p-3', className)} {...rest}>
 	{#if children}
 		{@render children()}
 	{/if}

@@ -1,6 +1,11 @@
 /* 组件层样式模块 */
 
 @layer components {
+	/* 半径由表面自行设置，普通 border-radius 同时作为兼容回退。 */
+	.content-corners {
+		corner-shape: var(--content-corner-shape);
+	}
+
 	/* 侧边栏基础样式 */
 	.sidebar-item-base {
 		@apply flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-[15px] transition-colors;
@@ -31,6 +36,11 @@
 
 	/* Liquid Glass 分层材质。折射滤镜由组件按需生成，此处仅负责低成本表面层。 */
 
+	.liquid-glass-shell
+		> :where(.liquid-glass-tint, .liquid-glass-icon-tint, .liquid-glass-edge, .liquid-glass-gloss) {
+		corner-shape: inherit;
+	}
+
 	/*
 	 * 透射染色层：普通透明度混合 (不再使用 mix-blend-mode: soft-light)，
 	 * 仅叠加极弱顶部受光渐变；玻璃主体颜色由 bg-glass-* 工具类提供，不由本层承担。
@@ -49,6 +59,7 @@
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
+		corner-shape: inherit;
 		pointer-events: none;
 		background:
 			linear-gradient(
@@ -264,6 +275,7 @@
 		text-align: left;
 		border: 0;
 		border-radius: 18px;
+		corner-shape: var(--content-corner-shape);
 		background: var(--newsroom-card);
 		color: var(--newsroom-foreground);
 		transition: background-color 200ms ease-out;

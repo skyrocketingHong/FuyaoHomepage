@@ -75,7 +75,7 @@
 
 		{#if detailLabel && detailValue}
 			<div
-				class="inline-flex max-w-full items-center justify-center gap-2 rounded-xl bg-black/5 px-3 py-2 text-sm transition-colors dark:bg-white/5"
+				class="status-detail content-corners inline-flex max-w-full items-center justify-center gap-2 bg-black/5 text-sm transition-colors dark:bg-white/5"
 			>
 				<span class="shrink-0 font-medium opacity-55">
 					<Crossfade key={`status-detail-${String(transitionKey)}`} inline class="inline-grid">
@@ -83,7 +83,7 @@
 					</Crossfade>
 				</span>
 				<code
-					class="min-w-0 truncate rounded-md bg-black/5 px-2 py-1 font-mono text-xs opacity-75 dark:bg-white/5"
+					class="status-value content-corners min-w-0 truncate rounded-md bg-black/5 px-2 py-1 font-mono text-xs opacity-75 dark:bg-white/5"
 					title={detailValue}
 				>
 					<Crossfade key={`status-value-${String(transitionKey)}`} inline class="inline-grid">
@@ -109,7 +109,11 @@
 	)}
 >
 	{#if layout === 'viewport'}
-		<LiquidGlass class="w-full max-w-[520px] rounded-[24px] !p-5 md:!p-6" tilt={false}>
+		<LiquidGlass
+			contentCorners
+			class="w-full max-w-[520px] rounded-[24px] !p-5 md:!p-6"
+			tilt={false}
+		>
 			{@render content()}
 		</LiquidGlass>
 	{:else}
@@ -118,3 +122,21 @@
 		</div>
 	{/if}
 </div>
+
+<style>
+	.status-detail {
+		--detail-radius: calc(var(--radius) + 4px);
+		--detail-padding-inline: calc(var(--spacing) * 3);
+		--detail-padding-block: calc(var(--spacing) * 2);
+		padding-inline: var(--detail-padding-inline);
+		padding-block: var(--detail-padding-block);
+		border-radius: var(--detail-radius);
+	}
+
+	.status-value {
+		--value-end-radius: max(4px, calc(var(--detail-radius) - var(--detail-padding-inline)))
+			max(4px, calc(var(--detail-radius) - var(--detail-padding-block)));
+		border-start-end-radius: var(--value-end-radius);
+		border-end-end-radius: var(--value-end-radius);
+	}
+</style>

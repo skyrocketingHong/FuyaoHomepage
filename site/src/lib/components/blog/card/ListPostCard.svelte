@@ -37,7 +37,7 @@
 	<div class="flex items-center gap-4 py-5 sm:gap-5 sm:py-6">
 		<div
 			data-blog-cover={post.cover ? '' : undefined}
-			class="relative size-[96px] shrink-0 overflow-hidden rounded-[12px] bg-(--newsroom-interactive) sm:size-[112px]"
+			class="content-corners relative size-[96px] shrink-0 overflow-hidden rounded-[12px] bg-(--newsroom-interactive) sm:size-[112px]"
 		>
 			{#if post.cover}
 				<LazyImage src={post.cover} alt={post.title} class="newsroom-image h-full w-full" fill />

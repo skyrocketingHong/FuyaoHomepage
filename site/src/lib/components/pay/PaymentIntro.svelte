@@ -86,7 +86,7 @@
 				<ul class="support-pass__purposes max-w-[38rem]" aria-label={$t('pay.card.support_uses')}>
 					<li class="support-pass__purpose flex min-w-0 items-center gap-3">
 						<span
-							class="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#f3f4f6] text-[#4b5563]"
+							class="content-corners flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#f3f4f6] text-[#4b5563]"
 							aria-hidden="true"
 						>
 							<BookOpenText size={19} strokeWidth={1.9} />
@@ -109,7 +109,7 @@
 
 					<li class="support-pass__purpose flex min-w-0 items-center gap-3">
 						<span
-							class="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#f3f4f6] text-[#4b5563]"
+							class="content-corners flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-[#f3f4f6] text-[#4b5563]"
 							aria-hidden="true"
 						>
 							<ServerCog size={19} strokeWidth={1.9} />

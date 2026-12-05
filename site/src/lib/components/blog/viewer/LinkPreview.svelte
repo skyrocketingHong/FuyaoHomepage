@@ -40,7 +40,7 @@
 		href={url}
 		target="_blank"
 		rel="noopener noreferrer"
-		class="group my-8 block overflow-hidden rounded-[12px] border border-(--reader-border) bg-(--reader-card) no-underline transition-colors hover:bg-(--reader-card-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link)"
+		class="content-corners group my-8 block overflow-hidden rounded-[12px] border border-(--reader-border) bg-(--reader-card) no-underline transition-colors hover:bg-(--reader-card-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link)"
 	>
 		{#if metadata.image}
 			<div class="relative aspect-[16/9] w-full overflow-hidden bg-(--reader-card)">

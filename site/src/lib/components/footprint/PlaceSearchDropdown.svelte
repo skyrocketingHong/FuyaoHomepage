@@ -74,7 +74,7 @@
 	<!-- 搜索结果下拉 -->
 	{#if searchResults.length > 0}
 		<div
-			class="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
+			class="content-corners absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
 		>
 			{#each searchResults as result (`${result.name}-${result.address}-${result.district}`)}
 				<button

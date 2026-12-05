@@ -5,6 +5,8 @@
 	--scrollbar-thumb: rgb(0 0 0 / 20%);
 	--scrollbar-thumb-hover: rgb(0 0 0 / 40%);
 	--radius: 0.625rem;
+	/* CSS superellipse(2) 的四次方轮廓在接入直边时保持 G3 连续。 */
+	--content-corner-shape: superellipse(2);
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.129 0.042 264.695);
 	--card: oklch(1 0 0);
