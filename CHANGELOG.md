@@ -4,6 +4,16 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.2.6 (2026-12-05)
+
+### Changed
+
+- Use G3 continuous corners on rounded content surfaces, with standard rounded corners as a fallback.
+
+### Fixed
+
+- Align inset content corners with their enclosing surfaces and keep the mobile drawer's glass aligned during transitions.
+
 ## 27.2.5 (2026-12-03)
 
 ### Changed
