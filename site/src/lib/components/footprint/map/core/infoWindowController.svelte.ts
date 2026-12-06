@@ -7,6 +7,7 @@ export class MapInfoWindowController {
 	mapInstance: AMapInstance | null = null;
 	private infoWindow: AMapInfoWindow | null = null;
 	private component: Record<string, unknown> | null = null;
+	private places = $state.raw<MarkerConfig[]>([]);
 	private isOpen = false;
 	private updating = false;
 
@@ -22,12 +23,7 @@ export class MapInfoWindowController {
 	openPlaces(places: MarkerConfig[]) {
 		const map = this.mapInstance;
 		if (!map || places.length === 0) return;
-		if (this.component) void unmount(this.component);
-		const container = document.createElement('div');
-		this.component = mount(MapInfoWindow, {
-			target: container,
-			props: { places, onSelect: this.onSelect }
-		});
+		this.places = places;
 
 		if (!this.infoWindow) {
 			const AMap = (window as unknown as Window & { AMap: AMapNamespace }).AMap;
@@ -40,12 +36,26 @@ export class MapInfoWindowController {
 			this.infoWindow.on('close', () => {
 				if (!this.isOpen || this.updating) return;
 				this.isOpen = false;
+				this.places = [];
 				this.onClose();
 			});
 		}
 		this.updating = true;
 		try {
-			this.infoWindow.setContent(container);
+			if (!this.component) {
+				const container = document.createElement('div');
+				const controller = this;
+				this.component = mount(MapInfoWindow, {
+					target: container,
+					props: {
+						get places() {
+							return controller.places;
+						},
+						onSelect: this.onSelect
+					}
+				});
+				this.infoWindow.setContent(container);
+			}
 			this.infoWindow.open(map, places[0].position);
 			this.isOpen = true;
 		} finally {
