@@ -32,6 +32,9 @@
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { OnNavigate } from '@sveltejs/kit';
+	import { registerBlogListTransition } from '$lib/components/blog/listTransition';
+
+	registerBlogListTransition();
 
 	let {
 		children,
@@ -387,7 +390,9 @@
 		<Crossfade
 			key={pathname}
 			duration={routeFade}
-			skip={() => Boolean(document.documentElement.dataset.blogArticleTransition)}
+			skip={() =>
+				Boolean(document.documentElement.dataset.blogArticleTransition) ||
+				document.documentElement.hasAttribute('data-blog-list-motion')}
 			class="size-full"
 		>
 			{@render children()}

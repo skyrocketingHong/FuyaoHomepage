@@ -227,3 +227,37 @@
 		transform: none;
 	}
 }
+
+:root[data-blog-list-motion] {
+	view-transition-name: none;
+}
+
+:root[data-blog-list-motion]::view-transition {
+	pointer-events: none;
+}
+
+::view-transition-group(.blog-list-card) {
+	transform-origin: 0 0;
+	animation-duration: var(--blog-list-duration, 280ms);
+	animation-timing-function: ease-in-out;
+}
+
+::view-transition-old(.blog-list-card):only-child {
+	animation: blog-search-context-exit var(--blog-list-duration, 280ms) linear both;
+}
+
+::view-transition-new(.blog-list-card):only-child {
+	animation: blog-list-card-enter var(--blog-list-duration, 280ms) ease-in-out both;
+}
+
+@keyframes blog-list-card-enter {
+	0%,
+	50% {
+		opacity: 0;
+		translate: var(--blog-list-entry, 12px) 0;
+	}
+	100% {
+		opacity: 1;
+		translate: none;
+	}
+}

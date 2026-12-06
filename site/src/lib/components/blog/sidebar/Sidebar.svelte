@@ -14,6 +14,7 @@
 	import { t } from '$lib/i18n/store';
 	import { page } from '$app/state';
 	import { groupPostsByYear, getBlogListUrl } from '$lib/utils/domain/blog';
+	import { navigateBlogFilter } from '../listTransition';
 
 	// ... imports
 
@@ -122,9 +123,7 @@
 		// 总是跳转到全局标签路径以确保内容丰富，取消选中时返回原分类
 		const targetUrl = newTag ? getBlogListUrl('All', newTag) : getBlogListUrl(activeCategory, '');
 
-		import('$app/navigation').then(({ goto }) => {
-			goto(targetUrl, { keepFocus: true, noScroll: true });
-		});
+		void navigateBlogFilter(targetUrl, { keepFocus: true, noScroll: true }, newTag ? -1 : 1);
 	}
 </script>
 

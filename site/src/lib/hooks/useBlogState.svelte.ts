@@ -38,6 +38,7 @@ import { get } from 'svelte/store';
 import { Calendar, Tag } from 'lucide-svelte';
 import type { SidebarViewMode } from '$lib/types/sidebar';
 import { getBlogListUrl, getPostUrl } from '$lib/utils/domain/blog';
+import { navigateBlogFilter } from '$lib/components/blog/listTransition';
 import { getBlogPageKind } from '$lib/config/index';
 import { findBlogPostForPath, getBlogPostCategories } from '$lib/utils/domain/blogRoute';
 import {
@@ -114,6 +115,12 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 
 		return [{ slug: 'All', title: get(t)('blog.all') }, ...topLevelCategories];
 	});
+
+	function selectCategory(slug: string) {
+		const from = categoryList.findIndex((category) => category.slug === activeCategory);
+		const to = categoryList.findIndex((category) => category.slug === slug);
+		void navigateBlogFilter(resolve(getBlogListUrl(slug)), undefined, to < from ? -1 : 1);
+	}
 
 	// 设置初始数据
 	function setInitialData(initialPosts: BlogPost[], initialCategories: Category[]) {
@@ -220,9 +227,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 			{
 				categories: categoryList,
 				activeCategory: activeCategory,
-				onSelect: (catSlug: string) => {
-					void goto(resolve(getBlogListUrl(catSlug)));
-				}
+				onSelect: selectCategory
 			},
 			'blog-main-nav'
 		);
@@ -271,9 +276,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 			headerState.updateMiddle(navId, {
 				categories: categoryList,
 				activeCategory: activeCategory,
-				onSelect: (catSlug: string) => {
-					void goto(resolve(getBlogListUrl(catSlug)));
-				}
+				onSelect: selectCategory
 			});
 		}
 	}

@@ -9,7 +9,6 @@
 	 * @prop activeCategory - 当前选中的分类
 	 * @prop categories - 分类映射列表
 	 */
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { t, locale } from '$lib/i18n/store';
 	import type { BlogPost } from '$lib/utils/domain/blog';
@@ -20,6 +19,7 @@
 	import TagBadge from '../common/TagBadge.svelte';
 	import { getPostUrl, getBlogListUrl } from '$lib/utils/domain/blog';
 	import { openBlogArticle, restoredBlogArticleCount } from '../articleTransition';
+	import { navigateBlogFilter } from '../listTransition';
 
 	let {
 		posts = [],
@@ -77,6 +77,7 @@
 </script>
 
 <div
+	data-blog-list
 	class="mx-auto w-full max-w-[980px] font-newsroom text-(--newsroom-foreground) [font-optical-sizing:auto]"
 >
 	<div class="mb-6 border-b border-(--newsroom-border) pb-5 md:mb-10 md:pb-6">
@@ -101,8 +102,13 @@
 				<button
 					type="button"
 					class="inline-flex size-11 items-center justify-center rounded-full text-(--newsroom-secondary) transition-colors hover:bg-(--newsroom-interactive) hover:text-(--newsroom-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link)"
-					onclick={() => {
-						goto(resolve(getBlogListUrl(activeCategory)), { keepFocus: true, noScroll: true });
+					onclick={(event) => {
+						void navigateBlogFilter(
+							resolve(getBlogListUrl(activeCategory)),
+							{ keepFocus: true, noScroll: true },
+							-1,
+							event.detail === 0
+						);
 					}}
 					title={$t('blog.clear_tag')}
 					aria-label={$t('blog.clear_tag')}
