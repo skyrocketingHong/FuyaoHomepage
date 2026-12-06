@@ -119,8 +119,10 @@
 
 <div class="flex flex-col gap-0.5">
 	<Crossfade key={sidebarState.viewMode}>
-		{#each treeItems as item (item.id)}
-			<SidebarTree {item} />
-		{/each}
+		<div class="contents" data-sidebar-tree-list>
+			{#each treeItems as item (item.id)}
+				<SidebarTree {item} />
+			{/each}
+		</div>
 	</Crossfade>
 </div>

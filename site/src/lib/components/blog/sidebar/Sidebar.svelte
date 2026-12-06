@@ -131,9 +131,11 @@
 <div class="flex flex-col gap-1">
 	<Crossfade key={sidebarState.viewMode}>
 		{#if sidebarState.viewMode === 'year'}
-			{#each treeItems as item (item.id)}
-				<SidebarTree {item} />
-			{/each}
+			<div class="contents" data-sidebar-tree-list>
+				{#each treeItems as item (item.id)}
+					<SidebarTree {item} />
+				{/each}
+			</div>
 		{:else if sidebarState.viewMode === 'tag'}
 			<TagCloud tags={allTags} {activeTag} onSelect={handleTagSelect} />
 		{/if}

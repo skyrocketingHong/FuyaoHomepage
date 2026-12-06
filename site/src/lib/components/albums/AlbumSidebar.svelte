@@ -138,14 +138,16 @@
 
 <div class="flex flex-col gap-1">
 	<Crossfade key={sidebarState.viewMode}>
-		{#if sidebarState.viewMode === 'date'}
-			{#each dateTreeItems as item (item.id ?? item.label)}
-				<SidebarTree {item} />
-			{/each}
-		{:else if sidebarState.viewMode === 'device'}
-			{#each deviceTreeItems as item (item.id ?? item.label)}
-				<SidebarTree {item} />
-			{/each}
-		{/if}
+		<div class="contents" data-sidebar-tree-list>
+			{#if sidebarState.viewMode === 'date'}
+				{#each dateTreeItems as item (item.id ?? item.label)}
+					<SidebarTree {item} />
+				{/each}
+			{:else if sidebarState.viewMode === 'device'}
+				{#each deviceTreeItems as item (item.id ?? item.label)}
+					<SidebarTree {item} />
+				{/each}
+			{/if}
+		</div>
 	</Crossfade>
 </div>

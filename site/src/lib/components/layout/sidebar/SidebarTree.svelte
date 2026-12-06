@@ -59,7 +59,8 @@
 
 		const revision = ++change;
 		const opening = !isOpen;
-		const root = trigger.closest('[data-sidebar-tree-root]');
+		const root =
+			trigger.closest('[data-sidebar-tree-list]') ?? trigger.closest('[data-sidebar-tree-root]');
 		const rows = Array.from(root?.querySelectorAll<HTMLElement>('[data-sidebar-tree-row]') ?? []);
 		const reduced = prefersReducedMotion.current;
 		const duration = reduced
