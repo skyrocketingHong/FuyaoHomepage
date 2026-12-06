@@ -23,6 +23,9 @@
 		formatDMS
 	} from '$lib/utils/domain/exif';
 	import { publicContentPaths } from '$lib/config/public';
+	import { tick } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 
 	interface Props {
 		yearGroups: YearGroup[];
@@ -133,9 +136,188 @@
 		const ratio = photo.width && photo.height ? photo.width / photo.height : 4 / 3;
 		return ratio * rowHeight;
 	}
+
+	function getMonthLayout(photos: Photo[], width: number) {
+		let top = 0;
+		const rows = getRows(photos, width);
+		const cells = rows.flatMap((row, index) => {
+			let left = 0;
+			const cells = row.photos.map((photo) => {
+				const width = getPhotoWidth(photo, row.height);
+				const cell = { photo, row: index, left, top, width, height: row.height };
+				left += width + GAP;
+				return cell;
+			});
+			top += row.height + GAP;
+			return cells;
+		});
+		return { cells, height: Math.max(0, top - GAP) };
+	}
+
+	type PhotoFrame = { box: DOMRect; row: string };
+	type FilterMotion = {
+		duration: number;
+		reduced: boolean;
+		photos: Map<string, PhotoFrame>;
+		months: Map<HTMLElement, DOMRect>;
+	};
+
+	let grid: HTMLDivElement;
+	let filterMotion: FilterMotion | undefined;
+	const moving = new Map<HTMLElement, Animation>();
+
+	function visiblePhotos() {
+		const viewport = grid?.closest('.main-content')?.getBoundingClientRect();
+		const photos = new Map<string, PhotoFrame & { node: HTMLElement }>();
+		if (!viewport) return photos;
+		for (const node of grid.querySelectorAll<HTMLElement>('[data-album-cell]')) {
+			const box = node.getBoundingClientRect();
+			if (box.width === 0 || box.bottom <= viewport.top || box.top >= viewport.bottom) continue;
+			const key = node.dataset.albumCell!;
+			const leaving = node.inert || node.closest('section[inert]');
+			if (leaving && photos.has(key)) continue;
+			photos.set(key, { node, box, row: node.dataset.albumRow! });
+		}
+		return photos;
+	}
+
+	function stopMoving() {
+		for (const [node, animation] of moving) {
+			delete node.dataset.albumMoving;
+			animation.cancel();
+		}
+		moving.clear();
+	}
+
+	function enterPhoto(node: HTMLElement) {
+		node.inert = false;
+		const motion = filterMotion;
+		if (!motion || motion.photos.has(node.dataset.albumCell!)) return { duration: 0 };
+		const viewport = grid.closest('.main-content')?.getBoundingClientRect();
+		const box = node.getBoundingClientRect();
+		if (!viewport || box.bottom <= viewport.top || box.top >= viewport.bottom)
+			return { duration: 0 };
+		return fade(node, {
+			delay: motion.reduced ? 0 : motion.duration / 2,
+			duration: motion.reduced ? 150 : motion.duration / 2
+		});
+	}
+
+	function exitPhoto(node: HTMLElement) {
+		const motion = filterMotion;
+		if (!motion?.photos.has(node.dataset.albumCell!)) return { duration: 0 };
+		node.inert = true;
+		return fade(node, { duration: motion.reduced ? 150 : motion.duration * 0.3 });
+	}
+
+	function enterMonth(node: HTMLElement) {
+		if (node.inert) {
+			node.inert = false;
+			for (const property of ['position', 'left', 'top', 'width']) {
+				node.style.removeProperty(property);
+			}
+		}
+		return { duration: 0 };
+	}
+
+	function exitMonth(node: HTMLElement) {
+		const motion = filterMotion;
+		if (!motion) return { duration: 0 };
+		const previous = motion.months.get(node);
+		if (!previous) return { duration: 0 };
+		const bounds = grid.getBoundingClientRect();
+		node.inert = true;
+		node.style.position = 'absolute';
+		node.style.left = `${previous.left - bounds.left}px`;
+		node.style.top = `${previous.top - bounds.top}px`;
+		node.style.width = `${previous.width}px`;
+		return fade(node, { duration: motion.reduced ? 150 : motion.duration * 0.3 });
+	}
+
+	/** Measures only an explicit filter action, with the same layout used before and after. */
+	export function changeFilter(update: () => void, keyboard: boolean) {
+		const reduced = prefersReducedMotion.current;
+		const duration = reduced
+			? 150
+			: keyboard
+				? 160
+				: matchMedia('(width < 768px)').matches
+					? 300
+					: 200;
+		const photos = visiblePhotos();
+		const months = new Map<HTMLElement, DOMRect>();
+		for (const { node } of photos.values()) {
+			const section = node.closest('section');
+			if (section && !months.has(section)) months.set(section, section.getBoundingClientRect());
+		}
+		const motion = { duration, reduced, photos, months };
+		const width = containerWidth;
+		const scrollRegion = grid?.closest('.main-content');
+		const scrollTop = scrollRegion?.scrollTop ?? 0;
+		filterMotion = motion;
+		stopMoving();
+		update();
+
+		void tick().then(() => {
+			if (filterMotion !== motion || !grid?.isConnected) return;
+			filterMotion = undefined;
+			const viewport = (scrollRegion ?? grid).getBoundingClientRect();
+			const scrollDelta = (scrollRegion?.scrollTop ?? 0) - scrollTop;
+			if (prefersReducedMotion.current || reduced || width !== containerWidth) return;
+			for (const [key, { node, box, row }] of visiblePhotos()) {
+				const origin = photos.get(key);
+				if (!origin || node.inert || node.closest('section[inert]') || !node.animate) continue;
+				const x = origin.box.left - box.left;
+				const y = origin.box.top - box.top - scrollDelta;
+				const scaleX = origin.box.width / box.width;
+				const scaleY = origin.box.height / box.height;
+				if (
+					Math.abs(x) < 0.5 &&
+					Math.abs(y) < 0.5 &&
+					Math.abs(scaleX - 1) < 0.005 &&
+					Math.abs(scaleY - 1) < 0.005
+				)
+					continue;
+				const frames: Keyframe[] = [
+					{ transform: `translate(${x}px,${y}px) scale(${scaleX},${scaleY})` }
+				];
+				if (origin.row !== row && Math.abs(y) >= 0.5) {
+					frames.push(
+						{
+							transform: `translate(${viewport.right - box.left}px,${y}px) scale(${scaleX},${scaleY})`,
+							offset: 0.5
+						},
+						{ transform: `translateX(${viewport.left - box.right}px)`, offset: 0.5 }
+					);
+				}
+				frames.push({ transform: 'none' });
+				// The photo button retains its own transform for the existing LiquidGlass tilt.
+				node.dataset.albumMoving = '';
+				const animation = node.animate(frames, { duration, easing: 'ease-in-out' });
+				moving.set(node, animation);
+				const finish = () => {
+					if (moving.get(node) !== animation) return;
+					delete node.dataset.albumMoving;
+					moving.delete(node);
+				};
+				void animation.finished.then(finish, finish);
+			}
+		});
+	}
+
+	$effect(() => {
+		void containerWidth;
+		stopMoving();
+	});
+
+	$effect(() => {
+		if (prefersReducedMotion.current) stopMoving();
+	});
 </script>
 
-<div class="space-y-8">
+<svelte:window onresize={stopMoving} />
+
+<div bind:this={grid} class="relative flex flex-col gap-8">
 	{#if yearGroups.length === 0}
 		<StatusState
 			icon={SearchX}
@@ -151,7 +333,13 @@
 		{#each yearGroups as yearGroup, yearIdx (yearGroup.year)}
 			{#each yearGroup.months as month, monthIdx (month.month)}
 				{@const monthId = `${month.year}-${String(month.month).padStart(2, '0')}`}
-				<section id="month-{monthId}" class="scroll-mt-20">
+				{@const layout = getMonthLayout(month.photos, containerWidth)}
+				<section
+					id="month-{monthId}"
+					class="min-w-0 scroll-mt-20"
+					in:enterMonth|global
+					out:exitMonth|global
+				>
 					<h2 class="mb-4 flex items-center gap-2 text-lg font-semibold text-foreground">
 						<span>{getMonthLabelLocal(month.year, month.month)}</span>
 						<span class="text-sm font-normal text-muted-foreground">
@@ -161,90 +349,100 @@
 						</span>
 					</h2>
 
-					<div class="flex flex-col" style="gap: {GAP}px;" bind:clientWidth={containerWidth}>
-						{#each getRows(month.photos, containerWidth) as row (row.photos
-							.map((photo) => photo.path)
-							.join('|'))}
-							<div class="flex" style="height: {row.height}px; gap: {GAP}px;">
-								{#each row.photos as photo (photo.path)}
-									{@const origIdx = month.photos.findIndex((p) => p.path === photo.path)}
-									<LiquidGlass
-										tag="button"
-										contentCorners
-										opaque={true}
-										tilt
-										flat
-										showLighting={false}
-										showGloss={false}
-										class="shrink-0 cursor-pointer !p-0"
-										style="width: {getPhotoWidth(photo, row.height)}px; height: {row.height}px;"
-										data-album-photo={photo.path}
-										onclick={(event: MouseEvent) =>
-											handlePhotoClick(event, photo, yearIdx, monthIdx, origIdx)}
+					<div
+						class="relative"
+						style:height={`${layout.height}px`}
+						bind:clientWidth={containerWidth}
+					>
+						{#each layout.cells as cell, origIdx (cell.photo.path)}
+							{@const photo = cell.photo}
+							<div
+								class="absolute origin-top-left"
+								style:left={`${cell.left}px`}
+								style:top={`${cell.top}px`}
+								style:width={`${cell.width}px`}
+								style:height={`${cell.height}px`}
+								data-album-cell={photo.path}
+								data-album-row={`${monthId}:${cell.row}`}
+								in:enterPhoto|global
+								out:exitPhoto|global
+							>
+								<LiquidGlass
+									tag="button"
+									contentCorners
+									opaque={true}
+									tilt
+									flat
+									showLighting={false}
+									showGloss={false}
+									class="shrink-0 cursor-pointer !p-0"
+									style="width: {cell.width}px; height: {cell.height}px;"
+									data-album-photo={photo.path}
+									onclick={(event: MouseEvent) =>
+										handlePhotoClick(event, photo, yearIdx, monthIdx, origIdx)}
+								>
+									<LazyImage
+										src={getThumbnailSrc(photo)}
+										srcset={getThumbnailSrcset(photo)}
+										sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
+										alt={photo.alt || photo.description || photo.filename}
+										fit="cover"
+										fill
+										class="h-full w-full"
+									/>
+
+									<!-- 悬浮信息层：button 内部只能使用 phrasing content，统一使用 span -->
+									<span
+										class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
 									>
-										<LazyImage
-											src={getThumbnailSrc(photo)}
-											srcset={getThumbnailSrcset(photo)}
-											sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-											alt={photo.alt || photo.description || photo.filename}
-											fit="cover"
-											fill
-											class="h-full w-full"
-										/>
-
-										<!-- 悬浮信息层：button 内部只能使用 phrasing content，统一使用 span -->
-										<span
-											class="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-										>
-											<span class="flex flex-col items-start p-3">
-												<!-- 设备名称 -->
-												{#if photo.model || photo.make}
-													<span class="truncate text-xs font-medium text-white/90">
-														{formatDeviceName(photo.make, photo.model)}
-													</span>
-												{/if}
-
-												<!-- 设备 logo -->
-												{#if photo.model || photo.make}
-													<span class="mt-0.5 flex items-center gap-1 text-white">
-														<BrandIcon make={photo.make} model={photo.model} size="size-3.5" />
-													</span>
-												{/if}
-
-												<!-- 拍摄参数 -->
-												<span
-													class="mt-1 flex items-center gap-2 font-mono text-[11px] text-white/90"
-												>
-													{#if photo.focalLengthIn35mm}
-														<span>{formatFocalLength(photo.focalLengthIn35mm)}</span>
-													{/if}
-													{#if photo.aperture}
-														<span>ƒ/{formatAperture(photo.aperture).slice(2)}</span>
-													{/if}
-													{#if photo.exposureTime}
-														<span>{formatExposureTime(photo.exposureTime)}</span>
-													{/if}
-													{#if photo.iso}
-														<span>ISO {photo.iso}</span>
-													{/if}
+										<span class="flex flex-col items-start p-3">
+											<!-- 设备名称 -->
+											{#if photo.model || photo.make}
+												<span class="truncate text-xs font-medium text-white/90">
+													{formatDeviceName(photo.make, photo.model)}
 												</span>
+											{/if}
 
-												<!-- 经纬度 -->
-												{#if photo.gps}
-													<span class="mt-1 font-mono text-[11px] text-white/90">
-														{formatDMS(photo.gps.latitude, true)}
-														{formatDMS(photo.gps.longitude, false)}
-													</span>
+											<!-- 设备 logo -->
+											{#if photo.model || photo.make}
+												<span class="mt-0.5 flex items-center gap-1 text-white">
+													<BrandIcon make={photo.make} model={photo.model} size="size-3.5" />
+												</span>
+											{/if}
+
+											<!-- 拍摄参数 -->
+											<span
+												class="mt-1 flex items-center gap-2 font-mono text-[11px] text-white/90"
+											>
+												{#if photo.focalLengthIn35mm}
+													<span>{formatFocalLength(photo.focalLengthIn35mm)}</span>
 												{/if}
+												{#if photo.aperture}
+													<span>ƒ/{formatAperture(photo.aperture).slice(2)}</span>
+												{/if}
+												{#if photo.exposureTime}
+													<span>{formatExposureTime(photo.exposureTime)}</span>
+												{/if}
+												{#if photo.iso}
+													<span>ISO {photo.iso}</span>
+												{/if}
+											</span>
 
-												<!-- 日期时间 -->
+											<!-- 经纬度 -->
+											{#if photo.gps}
 												<span class="mt-1 font-mono text-[11px] text-white/90">
-													{formatCompactAlbumDateTime(photo.date, Temporal.Now.timeZoneId())}
+													{formatDMS(photo.gps.latitude, true)}
+													{formatDMS(photo.gps.longitude, false)}
 												</span>
+											{/if}
+
+											<!-- 日期时间 -->
+											<span class="mt-1 font-mono text-[11px] text-white/90">
+												{formatCompactAlbumDateTime(photo.date, Temporal.Now.timeZoneId())}
 											</span>
 										</span>
-									</LiquidGlass>
-								{/each}
+									</span>
+								</LiquidGlass>
 							</div>
 						{/each}
 					</div>
@@ -253,3 +451,9 @@
 		{/each}
 	{/if}
 </div>
+
+<style>
+	:global([data-album-moving]) {
+		z-index: 1;
+	}
+</style>

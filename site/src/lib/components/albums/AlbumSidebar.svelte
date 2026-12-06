@@ -24,6 +24,8 @@
 	import { isApple, isXiaomi, hasLeica } from '$lib/utils/domain/exif';
 	import { SiApple, SiXiaomi, SiLeica } from '@icons-pack/svelte-simple-icons';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { tick } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 
 	interface Props {
 		yearGroups: YearGroup[];
@@ -55,6 +57,15 @@
 		return `${year}-${String(month).padStart(2, '0')}`;
 	}
 
+	function scrollToMonth(monthId: string) {
+		void tick().then(() => {
+			document.getElementById(`month-${monthId}`)?.scrollIntoView({
+				behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
+				block: 'start'
+			});
+		});
+	}
+
 	/** 当前年份的设备列表（按模型名分组，按照片数降序） */
 	let devices = $derived.by(() => {
 		const deviceMap = new SvelteMap<string, Photo[]>();
@@ -82,9 +93,7 @@
 					label: getMonthLabel(month.year, month.month, $locale),
 					onClick: () => {
 						onSelectMonth?.(monthId);
-						document
-							.getElementById(`month-${monthId}`)
-							?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+						scrollToMonth(monthId);
 					},
 					isActive: activeMonthId === monthId
 				});
@@ -115,9 +124,7 @@
 						label: `${getMonthLabel(year, month, $locale)} (${monthPhotos.length})`,
 						onClick: () => {
 							onSelectDevice?.(device, deviceMonthId);
-							document
-								.getElementById(`month-${monthId}`)
-								?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+							scrollToMonth(monthId);
 						},
 						isActive: activeDeviceMonth === deviceMonthId
 					};

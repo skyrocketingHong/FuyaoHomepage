@@ -48,6 +48,15 @@
 	let activeDevice = $state('');
 	let activeDeviceMonth = $state('');
 	let filterDevice = $state('');
+	let albumGrid = $state<ReturnType<typeof AlbumGrid>>();
+
+	function setDeviceFilter(device: string) {
+		if (filterDevice === device) return;
+		const update = () => (filterDevice = device);
+		const keyboard = document.activeElement?.matches(':focus-visible') ?? false;
+		if (albumGrid) albumGrid.changeFilter(update, keyboard);
+		else update();
+	}
 
 	// 从 load 函数初始化月份
 	$effect.pre(() => {
@@ -108,11 +117,11 @@
 	function handleSelectDevice(device: string, monthId?: string) {
 		activeDevice = device;
 		activeDeviceMonth = monthId || '';
-		filterDevice = device;
+		setDeviceFilter(device);
 		sidebarState.setFilter(device, () => {
 			activeDevice = '';
 			activeDeviceMonth = '';
-			filterDevice = '';
+			setDeviceFilter('');
 			sidebarState.clearFilter();
 		});
 	}
@@ -127,7 +136,7 @@
 		activeMonthId = monthId;
 		activeDevice = '';
 		activeDeviceMonth = '';
-		filterDevice = '';
+		setDeviceFilter('');
 		sidebarState.setFilter(monthId, () => clearMonthFilter());
 		pushState(resolve(getMonthUrl(data.currentYear, monthId)), {});
 	}
@@ -394,7 +403,7 @@
 			activeMonthId = '';
 			activeDevice = '';
 			activeDeviceMonth = '';
-			filterDevice = '';
+			setDeviceFilter('');
 			replaceState(resolve(getYearUrl(data.currentYear)), {});
 		};
 	});
@@ -447,5 +456,5 @@
 		layout="viewport"
 	/>
 {:else}
-	<AlbumGrid yearGroups={filteredYearGroups} onPhotoClick={openLightbox} />
+	<AlbumGrid bind:this={albumGrid} yearGroups={filteredYearGroups} onPhotoClick={openLightbox} />
 {/if}
