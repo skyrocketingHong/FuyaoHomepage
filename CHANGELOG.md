@@ -4,6 +4,19 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.2.7 (2026-12-06)
+
+### Changed
+
+- Connect blog search and article entry points with shared titles, and retain visible cards when filtering by category or tag.
+- Keep photo positions continuous during album filtering. Connect the lightbox to thumbnails when opening or closing and support swipe-down dismissal.
+- Animate sidebar groups, the mobile dock and header, friend categories, and payment cards between their existing layouts.
+- Connect footprint list modes, map detail titles, place suggestions, and background details to their original controls.
+
+### Fixed
+
+- Keep album history and keyboard focus consistent during interrupted transitions and asynchronous result updates.
+
 ## 27.2.6 (2026-12-05)
 
 ### Changed

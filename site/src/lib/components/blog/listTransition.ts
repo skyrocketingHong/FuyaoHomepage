@@ -62,7 +62,12 @@ export function registerBlogListTransition() {
 		visited.add(destination);
 
 		const root = document.documentElement;
-		const start = getStartViewTransition();
+		const start =
+			typeof KeyframeEffect !== 'undefined' &&
+			'pseudoElement' in KeyframeEffect.prototype &&
+			CSS.supports('view-transition-class: blog-list-card')
+				? getStartViewTransition()
+				: null;
 		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const duration = request?.keyboard ? 180 : matchMedia('(width < 768px)').matches ? 420 : 280;
 		const direction =
@@ -173,7 +178,8 @@ export function registerBlogListTransition() {
 									} as KeyframeAnimationOptions
 								);
 							} catch {
-								// Browsers without animatable pseudo-elements keep the native shared transition.
+								transition.skipTransition();
+								break;
 							}
 						}
 					},
