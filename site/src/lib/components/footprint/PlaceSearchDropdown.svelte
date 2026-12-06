@@ -31,6 +31,7 @@
 	let searchResults = $state<PlaceSearchResult[]>([]);
 	let placeSearchInstance: Awaited<ReturnType<typeof initPlaceSearch>>['placeSearch'] | null = null;
 	let input = $state<HTMLInputElement>();
+	let menu = $state<HTMLDivElement>();
 	let highlighted = $state.raw<HTMLElement | null>(null);
 	let listSettled = $state(false);
 	let duration = $state(350);
@@ -79,8 +80,12 @@
 		try {
 			const results = await searchPlaces(placeSearchInstance, query);
 			if (request === current && searchQuery === query) {
+				const focused = document.activeElement;
+				const hadFocus = focused instanceof HTMLElement && menu?.contains(focused);
+				const key = hadFocus ? focused.dataset.poiResult : undefined;
 				highlighted = null;
 				searchResults = results;
+				if (key && !rows.some(({ id }) => id === key)) input?.focus({ preventScroll: true });
 			}
 		} finally {
 			if (request === current) isSearching = false;
@@ -128,6 +133,7 @@
 	<!-- 搜索结果下拉 -->
 	{#if searchResults.length > 0}
 		<div
+			bind:this={menu}
 			class="content-corners absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
 			transition:anchoredPanel={{ anchor: inputEdge(), duration, fromRadius: 0.5 }}
 			onintroend={() => (listSettled = true)}
@@ -152,6 +158,7 @@
 				{#each rows as { id, result } (id)}
 					<button
 						type="button"
+						data-poi-result={id}
 						data-selection-option
 						class="relative w-full border-b border-zinc-100 px-4 py-2 text-left text-sm last:border-0 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-700"
 						animate:flip={{

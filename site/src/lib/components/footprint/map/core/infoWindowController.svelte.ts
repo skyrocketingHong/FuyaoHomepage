@@ -44,12 +44,12 @@ export class MapInfoWindowController {
 		try {
 			if (!this.component) {
 				const container = document.createElement('div');
-				const controller = this;
+				const currentPlaces = () => this.places;
 				this.component = mount(MapInfoWindow, {
 					target: container,
 					props: {
 						get places() {
-							return controller.places;
+							return currentPlaces();
 						},
 						onSelect: this.onSelect
 					}

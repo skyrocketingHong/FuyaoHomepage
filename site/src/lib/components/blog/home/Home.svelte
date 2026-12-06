@@ -9,7 +9,6 @@
 	 * @prop activeCategory - 当前选中的分类
 	 * @prop categories - 分类映射列表
 	 */
-	import { resolve } from '$app/paths';
 	import { t, locale } from '$lib/i18n/store';
 	import type { BlogPost } from '$lib/utils/domain/blog';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
@@ -104,7 +103,7 @@
 					class="inline-flex size-11 items-center justify-center rounded-full text-(--newsroom-secondary) transition-colors hover:bg-(--newsroom-interactive) hover:text-(--newsroom-foreground) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link)"
 					onclick={(event) => {
 						void navigateBlogFilter(
-							resolve(getBlogListUrl(activeCategory)),
+							getBlogListUrl(activeCategory),
 							{ keepFocus: true, noScroll: true },
 							-1,
 							event.detail === 0

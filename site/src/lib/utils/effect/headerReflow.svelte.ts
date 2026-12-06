@@ -1,13 +1,17 @@
 import { onMount, tick } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
 
-function routeOwnsGeometry() {
+function routeOwnsGeometry(capturedByRoute: boolean) {
 	const root = document.documentElement;
-	return Boolean(
-		root.dataset.mainNavigationMotion ||
-		root.dataset.blogSearchMotion ||
-		root.dataset.blogArticleTransition === 'active' ||
-		root.hasAttribute('data-blog-list-motion')
+	return (
+		root.hasAttribute('data-background-detail-motion') ||
+		(capturedByRoute &&
+			Boolean(
+				root.dataset.mainNavigationMotion ||
+				root.dataset.blogSearchMotion ||
+				root.dataset.blogArticleTransition === 'active' ||
+				root.hasAttribute('data-blog-list-motion')
+			))
 	);
 }
 
@@ -45,7 +49,7 @@ export function animateHeaderReflow(
 			previous === next ||
 			!node.animate ||
 			!matchMedia('(width < 1024px)').matches ||
-			(capturedByRoute && routeOwnsGeometry())
+			routeOwnsGeometry(capturedByRoute)
 		)
 			return;
 
@@ -63,7 +67,7 @@ export function animateHeaderReflow(
 				current !== revision ||
 				!node.isConnected ||
 				window.innerWidth !== width ||
-				(capturedByRoute && routeOwnsGeometry())
+				routeOwnsGeometry(capturedByRoute)
 			)
 				return;
 			if (prefersReducedMotion.current) {

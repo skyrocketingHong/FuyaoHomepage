@@ -1,5 +1,6 @@
 /** Tracks matching articles across category and tag navigation. */
 import { goto, onNavigate } from '$app/navigation';
+import { resolve } from '$app/paths';
 import { page } from '$app/state';
 import { tick } from 'svelte';
 import type { OnNavigate } from '@sveltejs/kit';
@@ -10,14 +11,19 @@ const visited = new Set<string>();
 const path = (url: URL) => url.pathname + url.search;
 
 export function navigateBlogFilter(
-	to: string,
+	to: `/blog/${string}/`,
 	options?: Parameters<typeof goto>[1],
 	direction = 1,
 	keyboard = document.activeElement?.matches(':focus-visible') ?? false
 ) {
-	const request = { from: path(page.url), to: path(new URL(to, page.url)), direction, keyboard };
+	const request = {
+		from: path(page.url),
+		to: path(new URL(resolve(to), page.url)),
+		direction,
+		keyboard
+	};
 	requested = request;
-	return goto(to, options).finally(() => {
+	return goto(resolve(to), options).finally(() => {
 		if (requested === request) requested = undefined;
 	});
 }

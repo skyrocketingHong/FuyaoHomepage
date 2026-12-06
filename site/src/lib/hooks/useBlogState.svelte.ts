@@ -120,7 +120,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 	function selectCategory(slug: string) {
 		const from = categoryList.findIndex((category) => category.slug === activeCategory);
 		const to = categoryList.findIndex((category) => category.slug === slug);
-		void navigateBlogFilter(resolve(getBlogListUrl(slug)), undefined, to < from ? -1 : 1);
+		void navigateBlogFilter(getBlogListUrl(slug), undefined, to < from ? -1 : 1);
 	}
 
 	// 设置初始数据

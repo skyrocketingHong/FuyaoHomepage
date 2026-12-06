@@ -23,7 +23,8 @@
 		formatDMS
 	} from '$lib/utils/domain/exif';
 	import { publicContentPaths } from '$lib/config/public';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 
@@ -164,11 +165,11 @@
 
 	let grid: HTMLDivElement;
 	let filterMotion: FilterMotion | undefined;
-	const moving = new Map<HTMLElement, Animation>();
+	const moving = new SvelteMap<HTMLElement, Animation>();
 
 	function visiblePhotos() {
 		const viewport = grid?.closest('.main-content')?.getBoundingClientRect();
-		const photos = new Map<string, PhotoFrame & { node: HTMLElement }>();
+		const photos = new SvelteMap<string, PhotoFrame & { node: HTMLElement }>();
 		if (!viewport) return photos;
 		for (const node of grid.querySelectorAll<HTMLElement>('[data-album-cell]')) {
 			const box = node.getBoundingClientRect();
@@ -182,11 +183,13 @@
 	}
 
 	function stopMoving() {
-		for (const [node, animation] of moving) {
-			delete node.dataset.albumMoving;
-			animation.cancel();
-		}
-		moving.clear();
+		untrack(() => {
+			for (const [node, animation] of moving) {
+				delete node.dataset.albumMoving;
+				animation.cancel();
+			}
+			moving.clear();
+		});
 	}
 
 	function enterPhoto(node: HTMLElement) {
@@ -245,7 +248,7 @@
 					? 300
 					: 200;
 		const photos = visiblePhotos();
-		const months = new Map<HTMLElement, DOMRect>();
+		const months = new SvelteMap<HTMLElement, DOMRect>();
 		for (const { node } of photos.values()) {
 			const section = node.closest('section');
 			if (section && !months.has(section)) months.set(section, section.getBoundingClientRect());

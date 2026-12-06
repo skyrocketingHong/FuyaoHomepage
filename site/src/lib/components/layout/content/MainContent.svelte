@@ -260,7 +260,7 @@
 		opening: boolean
 	) {
 		const root = document.documentElement;
-		const names = new Map<HTMLElement | SVGElement, string>();
+		const names = new SvelteMap<HTMLElement | SVGElement, string>();
 		function name(element: HTMLElement | SVGElement | null | undefined, value: string) {
 			if (!element || names.has(element)) return;
 			names.set(element, element.style.viewTransitionName);
@@ -279,13 +279,12 @@
 		};
 		clearSearchMotion = clear;
 		root.dataset.blogSearchMotion = opening ? 'open' : 'close';
+		const keyboard = opening
+			? source.matches(':focus-visible')
+			: document.activeElement?.matches('.blog-search-return:focus-visible');
 		root.style.setProperty(
 			'--blog-search-duration',
-			navigation.type === 'goto' && source.matches(':focus-visible')
-				? '240ms'
-				: matchMedia('(width < 768px)').matches
-					? '480ms'
-					: '320ms'
+			keyboard ? '240ms' : matchMedia('(width < 768px)').matches ? '480ms' : '320ms'
 		);
 		name(source, 'blog-search-field');
 		name(source.querySelector('svg'), 'blog-search-icon');

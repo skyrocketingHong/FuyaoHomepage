@@ -144,6 +144,7 @@
 	// 灯箱内部沿用浅路由：照片状态与 URL 一起提交。
 	let focusTrigger: HTMLButtonElement | undefined;
 	let photoTransition: { skip: () => void; frame: () => DOMRect | undefined } | undefined;
+	let historyRevision = 0;
 
 	function getThumbnail(photo: Photo | undefined) {
 		return photo
@@ -169,9 +170,10 @@
 		opening: boolean,
 		keyboard: boolean,
 		update: () => void,
-		velocity = 0
+		velocity = 0,
+		heldFrame?: DOMRect
 	) {
-		const interrupted = photoTransition?.frame();
+		const interrupted = heldFrame ?? photoTransition?.frame();
 		photoTransition?.skip();
 		const source = opening
 			? thumbnail
@@ -377,11 +379,14 @@
 
 	// 浏览器前进/后退
 	async function handlePopstate() {
+		const revision = ++historyRevision;
+		const frame = photoTransition?.frame();
+		photoTransition?.skip();
 		const path = location.pathname;
 		const albumRoot = resolve('/albums').replace(/\/$/, '');
 		if (path !== albumRoot && !path.startsWith(`${albumRoot}/`)) return;
 		await tick();
-		if (location.pathname !== path) return;
+		if (revision !== historyRevision || location.pathname !== path) return;
 		const state = page.state;
 		if (state?.photoId) {
 			const index = filteredPhotos.findIndex((p) => p.filename === state.photoId);
@@ -406,10 +411,17 @@
 			}
 		} else if (lightboxState.isOpen) {
 			const photo = lightboxState.photos[lightboxState.currentIndex];
-			runPhotoTransition(getThumbnail(photo), false, false, () => {
-				lightboxState.close();
-				restoreAlbumFocus(photo);
-			});
+			runPhotoTransition(
+				getThumbnail(photo),
+				false,
+				false,
+				() => {
+					lightboxState.close();
+					restoreAlbumFocus(photo);
+				},
+				0,
+				frame
+			);
 		}
 	}
 

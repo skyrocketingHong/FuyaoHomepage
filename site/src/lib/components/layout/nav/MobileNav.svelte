@@ -39,11 +39,11 @@
 	let lastList: boolean | undefined;
 	let revision = 0;
 	let duration = $state(420);
-	const motions = new Set<Animation>();
+	let motions: Animation[] = [];
 
 	function stopMotion() {
 		for (const motion of motions) motion.cancel();
-		motions.clear();
+		motions = [];
 	}
 
 	$effect.pre(() => {
@@ -78,11 +78,9 @@
 					duration,
 					easing: 'ease-in-out'
 				});
-				motions.add(animation);
-				void animation.finished.then(
-					() => motions.delete(animation),
-					() => motions.delete(animation)
-				);
+				motions.push(animation);
+				const finish = () => (motions = motions.filter((motion) => motion !== animation));
+				void animation.finished.then(finish, finish);
 			}
 		});
 	});
@@ -172,6 +170,8 @@
 						duration: prefersReducedMotion.current ? 150 : duration / 2
 					}}
 					out:fade={{ duration: prefersReducedMotion.current ? 150 : duration * 0.3 }}
+					onintrostart={(event) => (event.currentTarget.inert = false)}
+					onoutrostart={(event) => (event.currentTarget.inert = true)}
 				>
 					<span
 						aria-hidden="true"

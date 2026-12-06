@@ -16,8 +16,20 @@ export function rememberBackgroundDetailTrigger(
 }
 
 function showing(element: HTMLElement | undefined | null): element is HTMLElement {
-	return Boolean(
-		element?.isConnected && element.getClientRects().length && !element.closest('[inert]')
+	if (!element?.isConnected || element.closest('[inert]')) return false;
+	const box = element.getBoundingClientRect();
+	const viewport = window.visualViewport;
+	const left = viewport?.offsetLeft ?? 0;
+	const top = viewport?.offsetTop ?? 0;
+	const right = left + (viewport?.width ?? window.innerWidth);
+	const bottom = top + (viewport?.height ?? window.innerHeight);
+	return (
+		box.width > 0 &&
+		box.height > 0 &&
+		box.right > left &&
+		box.left < right &&
+		box.bottom > top &&
+		box.top < bottom
 	);
 }
 
