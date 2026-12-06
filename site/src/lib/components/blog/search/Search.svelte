@@ -12,8 +12,6 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Search as SearchIcon, SearchX, Loader2, FileText } from 'lucide-svelte';
 	import { t, locale } from '$lib/i18n/store';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import { getPostUrl } from '$lib/utils/domain/blog';
@@ -21,8 +19,11 @@
 	import { headerState } from '$lib/stores/app.svelte';
 	import BackButton from '../viewer/BackButton.svelte';
 	import { BlogSearch } from '$lib/stores/search.svelte';
+	import { openBlogArticle, registerBlogArticleTransition } from '../articleTransition';
 
 	let { onClose } = $props<{ onClose: () => void }>();
+
+	registerBlogArticleTransition();
 
 	const search = new BlogSearch();
 	const desktop = new MediaQuery('(min-width: 768px)');
@@ -61,12 +62,12 @@
 		}
 	});
 
-	function goToPost(post: BlogPost) {
+	function getResultArticle(post: BlogPost) {
 		const postObj = {
 			...post,
 			category: post.categories?.[0] || 'Uncategorized'
 		};
-		goto(resolve(getPostUrl(postObj, postObj.category)));
+		return getPostUrl(postObj, postObj.category);
 	}
 </script>
 
@@ -127,8 +128,10 @@
 				class="relative {search.results.length > 0 ? 'border-t border-(--newsroom-border)' : ''}"
 			>
 				{#each search.results as post, index (post)}
+					{@const article = getResultArticle(post)}
 					<button
 						type="button"
+						data-blog-card={article}
 						class="group flex w-full flex-col gap-2 border-b border-(--newsroom-border) px-1 py-5 text-left transition-colors hover:bg-(--newsroom-interactive) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link) md:px-4 md:py-6"
 						animate:flip={{
 							duration: prefersReducedMotion.current ? 0 : moveDuration,
@@ -139,12 +142,13 @@
 							delay: prefersReducedMotion.current ? 0 : moveDuration / 2 + Math.min(index, 3) * 25
 						}}
 						out:fade={{ duration: prefersReducedMotion.current ? 150 : moveDuration * 0.3 }}
-						onclick={() => goToPost(post)}
+						onclick={(event) => void openBlogArticle(article, article, undefined, event)}
 					>
 						<div
 							class="flex w-full flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
 						>
 							<h3
+								data-blog-title
 								class="line-clamp-2 text-[19px] leading-[25px] font-semibold text-balance text-(--newsroom-foreground) transition-colors group-hover:text-(--newsroom-link) md:text-[21px] md:leading-[26px]"
 							>
 								{post.title}

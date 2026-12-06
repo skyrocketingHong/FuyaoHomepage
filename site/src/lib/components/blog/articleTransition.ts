@@ -13,7 +13,7 @@ export interface BlogArticleOrigin {
 	list: string;
 	article: string;
 	card: string;
-	count: number;
+	count?: number;
 	scrollTop: number;
 }
 
@@ -34,7 +34,7 @@ const mainContent = () => document.querySelector<HTMLElement>('.main-content');
 export function openBlogArticle(
 	to: `/blog/${string}/`,
 	key: string,
-	count: number,
+	count: number | undefined,
 	event: MouseEvent
 ) {
 	const card = event.currentTarget;
@@ -63,7 +63,7 @@ export function returnFromBlogArticle(to: `/blog/${string}/`, event?: MouseEvent
 }
 
 export function restoredBlogArticleCount() {
-	return browser && restoring && restoring.list === address(page.url) ? restoring.count : 24;
+	return browser && restoring?.list === address(page.url) ? (restoring.count ?? 24) : 24;
 }
 
 function findCard(origin: BlogArticleOrigin) {
