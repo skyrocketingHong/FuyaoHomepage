@@ -27,11 +27,68 @@
 	import { t, locale } from '$lib/i18n/store';
 	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
 	import { Menu } from 'lucide-svelte';
+	import { tick } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 
 	let activeHref = $derived(
 		navItems.find((item) => isActiveRoute(page.url.pathname, item.href))?.href
 	);
+	let grid = $state<HTMLDivElement>();
+	let hasList = $derived(Boolean(sidebarState.listComponent));
+	let lastList: boolean | undefined;
+	let revision = 0;
+	let duration = $state(420);
+	const motions = new Set<Animation>();
+
+	function stopMotion() {
+		for (const motion of motions) motion.cancel();
+		motions.clear();
+	}
+
+	$effect.pre(() => {
+		const layout = grid;
+		const next = hasList;
+		const reduced = prefersReducedMotion.current;
+		if (reduced) stopMotion();
+		if (!layout) return;
+		const previous = lastList;
+		lastList = next;
+		if (previous === undefined || next === previous) return;
+		const current = ++revision;
+		duration = document.activeElement?.matches(':focus-visible') ? 200 : 420;
+		const returnFocus = !next && layout.querySelector('[data-nav-drawer]:focus-within');
+		const width = layout.getBoundingClientRect().width;
+		const positions =
+			reduced || !width
+				? []
+				: Array.from(layout.querySelectorAll<HTMLElement>('[data-nav-label-motion]')).map(
+						(node) => ({ node, left: node.getBoundingClientRect().left })
+					);
+		stopMotion();
+		void tick().then(() => {
+			if (current !== revision || !layout.isConnected) return;
+			if (returnFocus)
+				layout.querySelector<HTMLElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+			if (prefersReducedMotion.current || width !== layout.getBoundingClientRect().width) return;
+			for (const { node, left } of positions) {
+				const dx = left - node.getBoundingClientRect().left;
+				if (!node.animate || Math.abs(dx) < 0.5) continue;
+				const animation = node.animate([{ translate: `${dx}px` }, { translate: 'none' }], {
+					duration,
+					easing: 'ease-in-out'
+				});
+				motions.add(animation);
+				void animation.finished.then(
+					() => motions.delete(animation),
+					() => motions.delete(animation)
+				);
+			}
+		});
+	});
 </script>
+
+<svelte:window onresize={stopMotion} />
 
 <nav class="h-full w-full p-0">
 	<LiquidGlass
@@ -44,15 +101,18 @@
 		class="mobile-dock-capsule pointer-events-auto h-[var(--mobile-nav-height)] w-full rounded-[var(--mobile-dock-capsule-radius)] !p-0 shadow-none"
 	>
 		<div
+			bind:this={grid}
+			data-nav-list-present={hasList}
 			class="relative grid h-full w-full items-center p-0"
 			style="grid-template-columns: repeat({navItems.length +
 				(sidebarState.listComponent ? 1 : 0)}, minmax(0, 1fr))"
+			style:--nav-list-cell={`${100 / (navItems.length + 1)}%`}
 		>
 			<span
 				aria-hidden="true"
 				class="mobile-nav-indicator mobile-nav-shared-indicator absolute"
 				use:selectionIndicator={{
-					key: activeHref,
+					key: `${activeHref}:${hasList}`,
 					insetProperty: '--mobile-nav-indicator-inset',
 					duration: 420,
 					keyboardDuration: 200
@@ -80,6 +140,7 @@
 					{/if}
 
 					<span
+						data-nav-label-motion
 						class="z-content pointer-events-none relative flex max-w-full min-w-0 flex-col items-center gap-[2px] transition-transform duration-200 motion-safe:group-active:scale-[0.97]"
 					>
 						<item.icon class="z-content size-[22px] shrink-0" strokeWidth={active ? 2.25 : 2} />
@@ -96,6 +157,7 @@
 			{#if sidebarState.listComponent}
 				<button
 					type="button"
+					data-nav-drawer
 					onclick={(event) =>
 						sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
 					class="mobile-nav-item group relative flex h-full w-full max-w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-[2px] rounded-[20px] text-[color-mix(in_oklab,var(--foreground)_62%,transparent)] transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60 {sidebarState.isMobileDrawerOpen
@@ -105,6 +167,11 @@
 					aria-label={$t('nav.list')}
 					aria-haspopup="dialog"
 					aria-expanded={sidebarState.isMobileDrawerOpen}
+					in:fade={{
+						delay: prefersReducedMotion.current ? 0 : duration / 2,
+						duration: prefersReducedMotion.current ? 150 : duration / 2
+					}}
+					out:fade={{ duration: prefersReducedMotion.current ? 150 : duration * 0.3 }}
 				>
 					<span
 						aria-hidden="true"
@@ -126,3 +193,12 @@
 		</div>
 	</LiquidGlass>
 </nav>
+
+<style>
+	[data-nav-list-present='false'] [data-nav-drawer] {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: var(--nav-list-cell);
+		pointer-events: none;
+	}
+</style>
