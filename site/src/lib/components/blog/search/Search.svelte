@@ -36,14 +36,15 @@
 		backBtnId = headerState.setLeft(
 			BackButton,
 			{
-				onclick: onClose
+				onclick: onClose,
+				class: 'blog-search-return'
 			},
 			'blog-search-back'
 		);
 
 		$effect(() => {
 			if (!search.loading && inputEl) {
-				inputEl.focus();
+				inputEl.focus({ preventScroll: true });
 			}
 		});
 	});
@@ -85,6 +86,7 @@
 	class="mx-auto flex min-h-[60vh] max-w-[980px] flex-col font-newsroom text-(--newsroom-foreground) [font-optical-sizing:auto]"
 >
 	<div
+		data-blog-search-field
 		class="flex min-h-14 items-center gap-3 rounded-full bg-(--newsroom-interactive) px-5 transition-colors focus-within:bg-(--newsroom-card) focus-within:outline-2 focus-within:outline-(--newsroom-link)"
 	>
 		<SearchIcon class="shrink-0 text-(--newsroom-secondary)" size={20} />

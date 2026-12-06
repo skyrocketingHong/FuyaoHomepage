@@ -30,6 +30,8 @@
 	import { isActiveRoute } from '$lib/utils/domain/nav';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import type { OnNavigate } from '@sveltejs/kit';
 
 	let {
 		children,
@@ -60,6 +62,9 @@
 	let contentRef = $state<HTMLElement>();
 	let routeFade = $state(300);
 	let activeTransition: ViewTransition | undefined;
+	let searchOrigin: string | undefined;
+	let searchFocus: (() => void) | undefined;
+	let clearSearchMotion: (() => void) | undefined;
 	let mainNavigation:
 		| {
 				path: string;
@@ -129,6 +134,8 @@
 	onNavigate((navigation) => {
 		activeTransition?.skipTransition();
 		activeTransition = undefined;
+		clearSearchMotion?.();
+		searchFocus = undefined;
 		delete document.documentElement.dataset.mainNavigationMotion;
 		document.documentElement.style.removeProperty('--main-navigation-duration');
 		mainNavigation = undefined;
@@ -137,6 +144,31 @@
 		const from = navigation.from?.url;
 		const to = navigation.to?.url;
 		if (!from || !to || to.hash || from.pathname === to.pathname) return;
+		const searchPath = resolve('/blog/search/');
+		const address = (url: URL) => url.pathname + url.search;
+		const searchTrigger = '.blog-search-trigger';
+		const searchField = '[data-blog-search-field]';
+		const openingSearch = to.pathname === searchPath && from.pathname.startsWith(resolve('/blog/'));
+		const closingSearch =
+			from.pathname === searchPath &&
+			navigation.type === 'popstate' &&
+			address(to) === searchOrigin;
+		if (openingSearch || closingSearch) {
+			const source = visibleSearchElement(openingSearch ? searchTrigger : searchField);
+			if (openingSearch) searchOrigin = source ? address(from) : undefined;
+			if (source) {
+				const destination = openingSearch ? searchField : searchTrigger;
+				searchFocus = () => {
+					const target = visibleSearchElement(destination);
+					(openingSearch ? target?.querySelector('input') : target)?.focus({ preventScroll: true });
+				};
+				routeFade = prefersReducedMotion.current ? 150 : 0;
+				if (!prefersReducedMotion.current && typeof document.startViewTransition === 'function') {
+					return transitionBlogSearch(navigation, source, destination, openingSearch);
+				}
+			}
+			return;
+		}
 
 		const fromIndex = navItems.findIndex((item) => isActiveRoute(from.pathname, item.href));
 		const toIndex = navItems.findIndex((item) => isActiveRoute(to.pathname, item.href));
@@ -199,6 +231,77 @@
 		});
 	});
 
+	function visibleSearchElement(selector: string) {
+		return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(
+			(element) => element.getClientRects().length > 0 && !element.closest('[inert]')
+		);
+	}
+
+	function transitionBlogSearch(
+		navigation: OnNavigate,
+		source: HTMLElement,
+		destination: string,
+		opening: boolean
+	) {
+		const root = document.documentElement;
+		const names = new Map<HTMLElement | SVGElement, string>();
+		function name(element: HTMLElement | SVGElement | null | undefined, value: string) {
+			if (!element || names.has(element)) return;
+			names.set(element, element.style.viewTransitionName);
+			element.style.viewTransitionName = value;
+		}
+		function clearNames() {
+			for (const [element, prior] of names) element.style.viewTransitionName = prior;
+			names.clear();
+		}
+		const clear = () => {
+			if (clearSearchMotion !== clear) return;
+			clearNames();
+			delete root.dataset.blogSearchMotion;
+			root.style.removeProperty('--blog-search-duration');
+			clearSearchMotion = undefined;
+		};
+		clearSearchMotion = clear;
+		root.dataset.blogSearchMotion = opening ? 'open' : 'close';
+		root.style.setProperty(
+			'--blog-search-duration',
+			navigation.type === 'goto' && source.matches(':focus-visible')
+				? '240ms'
+				: matchMedia('(width < 768px)').matches
+					? '480ms'
+					: '320ms'
+		);
+		name(source, 'blog-search-field');
+		name(source.querySelector('svg'), 'blog-search-icon');
+		if (!opening) name(visibleSearchElement('.blog-search-return'), 'blog-search-return');
+
+		return new Promise<void>((resume) => {
+			try {
+				const transition = document.startViewTransition(async () => {
+					resume();
+					await navigation.complete;
+					await tick();
+					if (clearSearchMotion !== clear) return;
+					clearNames();
+					const target = visibleSearchElement(destination);
+					if (!target) {
+						transition.skipTransition();
+						return;
+					}
+					name(target, 'blog-search-field');
+					name(target.querySelector('svg'), 'blog-search-icon');
+					if (opening) name(visibleSearchElement('.blog-search-return'), 'blog-search-return');
+				});
+				activeTransition = transition;
+				void transition.ready.catch(() => {});
+				void transition.finished.then(clear, clear);
+			} catch {
+				clear();
+				resume();
+			}
+		});
+	}
+
 	function focusMainNavigation() {
 		if (!mainNavigation || mainNavigation.path !== pathname) return;
 		const { surface, returnHref } = mainNavigation;
@@ -247,6 +350,8 @@
 		}
 		updateHeaderObscured();
 		focusMainNavigation();
+		searchFocus?.();
+		searchFocus = undefined;
 	});
 </script>
 

@@ -15,6 +15,7 @@
 <HeaderActionButton
 	{bare}
 	{onclick}
+	class="blog-search-trigger"
 	title={$t('blog.search.title')}
 	crossfadeKey="blog-search-button"
 >

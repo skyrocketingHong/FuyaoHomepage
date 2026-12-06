@@ -10,10 +10,18 @@
 	import { ChevronLeft } from 'lucide-svelte';
 	import { t } from '$lib/i18n/store';
 
-	let { onclick } = $props<{ onclick: (event: MouseEvent) => void }>();
+	let { onclick, class: className } = $props<{
+		onclick: (event: MouseEvent) => void;
+		class?: string;
+	}>();
 </script>
 
-<HeaderActionButton {onclick} title={$t('blog.back_to_list')} crossfadeKey="blog-back-button">
+<HeaderActionButton
+	{onclick}
+	title={$t('blog.back_to_list')}
+	crossfadeKey="blog-back-button"
+	class={className}
+>
 	{#snippet text()}
 		{$t('blog.back_to_list')}
 	{/snippet}
