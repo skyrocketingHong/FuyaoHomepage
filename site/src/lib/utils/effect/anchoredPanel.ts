@@ -29,16 +29,14 @@ interface PanelTransition {
 	layout?: HTMLElement;
 }
 
-/** Projects the same panel between its trigger and its layout frame. */
-export function anchoredPanel(
+/** Measures the two endpoints once so Svelte transitions and pointer-driven panels share geometry. */
+export function measurePanelFrames(
 	node: HTMLElement,
-	{ anchor, duration, fromRadius = 0, layout = node }: PanelTransition
-): TransitionConfig {
-	if (prefersReducedPanelMotion() || !anchor?.width || !anchor.height) {
-		return fade(node, { duration: REDUCED_DURATION });
-	}
+	{ anchor, fromRadius = 0, layout = node }: Omit<PanelTransition, 'duration'>
+) {
+	if (!anchor?.width || !anchor.height) return;
 	const target = layout.getBoundingClientRect();
-	if (!target.width || !target.height) return { duration: 0 };
+	if (!target.width || !target.height) return;
 	const x = anchor.left - target.left;
 	const y = anchor.top - target.top;
 	const scaleX = anchor.width / target.width;
@@ -50,13 +48,32 @@ export function anchoredPanel(
 		style.borderBottomRightRadius,
 		style.borderBottomLeftRadius
 	].map((radius) => parseFloat(radius) || 0);
+	return (t: number, u = 1 - t) => {
+		const horizontal = cornerRadii.map((r) => `${r * t + (fromRadius * u) / scaleX}px`);
+		const vertical = cornerRadii.map((r) => `${r * t + (fromRadius * u) / scaleY}px`);
+		return {
+			transform: `translate(${x * u}px,${y * u}px) scale(${t + scaleX * u},${t + scaleY * u})`,
+			borderRadius: `${horizontal.join(' ')} / ${vertical.join(' ')}`
+		};
+	};
+}
+
+/** Projects the same panel between its trigger and its layout frame. */
+export function anchoredPanel(
+	node: HTMLElement,
+	{ duration, ...geometry }: PanelTransition
+): TransitionConfig {
+	if (prefersReducedPanelMotion() || !geometry.anchor?.width || !geometry.anchor.height) {
+		return fade(node, { duration: REDUCED_DURATION });
+	}
+	const frame = measurePanelFrames(node, geometry);
+	if (!frame) return { duration: 0 };
 	return {
 		duration,
 		easing: panelEase,
 		css: (t, u) => {
-			const horizontal = cornerRadii.map((r) => `${r * t + (fromRadius * u) / scaleX}px`);
-			const vertical = cornerRadii.map((r) => `${r * t + (fromRadius * u) / scaleY}px`);
-			return `transform-origin:0 0;transform:translate(${x * u}px,${y * u}px) scale(${t + scaleX * u},${t + scaleY * u});border-radius:${horizontal.join(' ')} / ${vertical.join(' ')};`;
+			const { transform, borderRadius } = frame(t, u);
+			return `transform-origin:0 0;transform:${transform};border-radius:${borderRadius};`;
 		}
 	};
 }
