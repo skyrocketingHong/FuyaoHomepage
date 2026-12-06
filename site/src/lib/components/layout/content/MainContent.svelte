@@ -33,6 +33,7 @@
 	import { resolve } from '$app/paths';
 	import type { OnNavigate } from '@sveltejs/kit';
 	import { registerBlogListTransition } from '$lib/components/blog/listTransition';
+	import { animateHeaderReflow } from '$lib/utils/effect/headerReflow.svelte';
 
 	registerBlogListTransition();
 
@@ -63,6 +64,18 @@
 	let hasScrollBottom = $state(false);
 	let scrollRef = $state<HTMLElement>();
 	let contentRef = $state<HTMLElement>();
+	animateHeaderReflow(
+		() => isHeaderExtended,
+		() => contentRef,
+		(node, presented) => {
+			const top = scrollRef ? parseFloat(getComputedStyle(scrollRef).paddingTop) : 0;
+			const transform = presented ? getComputedStyle(node).transform : 'none';
+			return top + (transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).f);
+		},
+		(before, after) =>
+			Math.abs(before - after) < 0.5 ? undefined : `translateY(${before - after}px)`,
+		true
+	);
 	let routeFade = $state(300);
 	let activeTransition: ViewTransition | undefined;
 	let searchOrigin: string | undefined;
@@ -361,8 +374,7 @@
 <ScrollContainer
 	class={cn(
 		// 两者的基础样式 (使用响应式前缀区分)
-		// 仅过渡布局 padding (Header 扩展时顶部间距变化)，不使用 transition-all
-		'main-content relative flex w-full flex-col transition-[padding] duration-300 ease-in-out',
+		'main-content relative flex w-full flex-col',
 		// 移动端特定: 100dvh, padding. 针对扩展头部动态调整顶部 padding.
 		// 顶部内边距统一为 Header 高度 + Header-Content 间距 token，页面不得再单独补间距
 		'h-[100dvh] px-[var(--content-inline-inset)]',

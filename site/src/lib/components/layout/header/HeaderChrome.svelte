@@ -22,11 +22,20 @@
 	import { headerState } from '$lib/stores/app.svelte';
 	import { cn } from '$lib/utils/index';
 	import { untrack } from 'svelte';
+	import { animateHeaderReflow } from '$lib/utils/effect/headerReflow.svelte';
 
 	let { visible = true, class: className = '' } = $props<{ visible?: boolean; class?: string }>();
 
 	// 与 MainContent 的扩展头部判定保持一致：存在中间组件 (CategoryNav) 时移动端为双行
 	let isHeaderExtended = $derived(!!headerState.middle.component);
+	let chrome = $state<HTMLDivElement>();
+	animateHeaderReflow(
+		() => isHeaderExtended,
+		() => chrome,
+		(node, presented) => (presented ? node.getBoundingClientRect().height : node.offsetHeight),
+		(before, after) =>
+			after > 0 && Math.abs(before - after) >= 0.5 ? `scaleY(${before / after})` : undefined
+	);
 
 	// 隐藏后延迟卸载 LiquidGlass liveBackdrop：先完成淡出过渡，再停止实时模糊合成
 	let rendered = $state(untrack(() => visible));
@@ -46,8 +55,9 @@
 </script>
 
 <div
+	bind:this={chrome}
 	class={cn(
-		'header-chrome z-controls pointer-events-none absolute inset-x-0 top-0 transition-[height,opacity] duration-200',
+		'header-chrome z-controls pointer-events-none absolute inset-x-0 top-0 origin-top transition-opacity duration-200',
 		isHeaderExtended
 			? 'h-[calc(var(--header-height-extended)+var(--header-content-gap))] lg:h-16'
 			: 'h-[calc(var(--header-height)+var(--header-content-gap))] lg:h-16',
