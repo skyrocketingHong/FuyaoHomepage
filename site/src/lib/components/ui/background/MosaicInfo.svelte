@@ -13,6 +13,7 @@
 	import { backgroundInfoState } from '$lib/stores/backgroundInfo.svelte';
 	import { locale, t } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import { rememberBackgroundDetailTrigger } from '$lib/components/layout/background/backgroundDetailTransition';
 	import { SiMtr } from '@icons-pack/svelte-simple-icons';
 
 	let { size = 'md' } = $props<{
@@ -30,7 +31,9 @@
 {#if station}
 	<button
 		type="button"
-		onclick={() => {
+		data-background-info-trigger="mosaic"
+		onclick={(event) => {
+			rememberBackgroundDetailTrigger(event, 'mosaic');
 			backgroundInfoState.returnUrl = `${window.location.pathname}${window.location.search}`;
 			void goto(resolve('/background/mtr/'));
 		}}
@@ -49,12 +52,14 @@
 		>
 			<span class="flex min-w-0 items-center gap-1.5">
 				<span
+					data-background-info-label="zh"
 					class="shrink-0 {zhClass}"
 					style="font-family: 'MTRSong', 'Noto Serif TC', 'PingFang TC', serif; letter-spacing: 0.1em;"
 				>
 					{station.nameZh}
 				</span>
 				<span
+					data-background-info-label="en"
 					class="{size === 'sm' ? 'min-w-0 truncate' : 'shrink-0'} {enClass}"
 					style="font-family: 'Helvetica Neue Medium', 'Helvetica Neue', Arial, sans-serif;"
 				>

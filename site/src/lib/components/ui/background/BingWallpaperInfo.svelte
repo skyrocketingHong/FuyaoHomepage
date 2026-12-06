@@ -16,6 +16,7 @@
 	import { t, locale } from '$lib/i18n/store';
 	import { backgroundInfoState } from '$lib/stores/backgroundInfo.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import { rememberBackgroundDetailTrigger } from '$lib/components/layout/background/backgroundDetailTransition';
 
 	let { size = 'md' } = $props<{
 		size?: 'sm' | 'md';
@@ -29,7 +30,9 @@
 
 <button
 	type="button"
-	onclick={() => {
+	data-background-info-trigger="bing"
+	onclick={(event) => {
+		rememberBackgroundDetailTrigger(event, 'bing');
 		backgroundInfoState.returnUrl = `${window.location.pathname}${window.location.search}`;
 		void goto(resolve('/background/wallpaper/'));
 	}}
@@ -51,6 +54,7 @@
 		/>
 	</svg>
 	<Crossfade key={$locale} inline class="min-w-0 overflow-hidden">
-		<span class="block min-w-0 truncate {textClass}">{label}</span>
+		<span data-background-info-label="bing" class="block min-w-0 truncate {textClass}">{label}</span
+		>
 	</Crossfade>
 </button>

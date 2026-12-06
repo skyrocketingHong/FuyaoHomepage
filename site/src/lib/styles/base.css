@@ -236,6 +236,105 @@
 	corner-shape: superellipse(2);
 }
 
+:root[data-background-detail-motion] {
+	view-transition-name: none;
+}
+
+:root[data-background-detail-motion]::view-transition {
+	pointer-events: none;
+}
+
+:root[data-background-detail-motion] .background-ui-shell {
+	view-transition-name: background-info-shell;
+	transition: none;
+}
+
+:root[data-background-detail-motion] [data-background-info-view] {
+	view-transition-name: background-info-detail;
+}
+
+::view-transition-group(background-info-card),
+::view-transition-group(background-info-label-bing),
+::view-transition-group(background-info-label-zh),
+::view-transition-group(background-info-label-en) {
+	z-index: 1;
+	animation-duration: var(--background-detail-duration, 360ms);
+	animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-image-pair(background-info-card) {
+	background: var(--background);
+	border-radius: 12px;
+	corner-shape: superellipse(2);
+	overflow: hidden;
+}
+
+::view-transition-group(background-info-label-bing),
+::view-transition-group(background-info-label-zh),
+::view-transition-group(background-info-label-en) {
+	z-index: 2;
+}
+
+::view-transition-old(background-info-label-bing):not(:only-child),
+::view-transition-old(background-info-label-zh):not(:only-child),
+::view-transition-old(background-info-label-en):not(:only-child) {
+	display: none;
+}
+
+::view-transition-new(background-info-label-bing):not(:only-child),
+::view-transition-new(background-info-label-zh):not(:only-child),
+::view-transition-new(background-info-label-en):not(:only-child) {
+	animation: none;
+}
+
+::view-transition-new(background-info-detail),
+:root[data-background-detail-motion='close']::view-transition-new(background-info-shell) {
+	animation: blog-search-context-enter var(--background-detail-duration, 360ms) linear both;
+}
+
+::view-transition-old(background-info-detail),
+:root[data-background-detail-motion='open']::view-transition-old(background-info-shell) {
+	animation: blog-search-context-exit var(--background-detail-duration, 360ms) linear both;
+}
+
+@media (width < 768px) {
+	:root[data-background-detail-motion='open']::view-transition-old(background-info-shell) {
+		animation-name: background-info-mobile-out;
+	}
+
+	:root[data-background-detail-motion='close']::view-transition-new(background-info-shell) {
+		animation-name: background-info-mobile-in;
+	}
+}
+
+@keyframes background-info-mobile-out {
+	0% {
+		opacity: 1;
+		scale: 1;
+		filter: brightness(1);
+	}
+	30%,
+	100% {
+		opacity: 0;
+		scale: 0.94;
+		filter: brightness(0.7);
+	}
+}
+
+@keyframes background-info-mobile-in {
+	0%,
+	50% {
+		opacity: 0;
+		scale: 0.94;
+		filter: brightness(0.7);
+	}
+	100% {
+		opacity: 1;
+		scale: 1;
+		filter: brightness(1);
+	}
+}
+
 :root[data-blog-list-motion]::view-transition {
 	pointer-events: none;
 }

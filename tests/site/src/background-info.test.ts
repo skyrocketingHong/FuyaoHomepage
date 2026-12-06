@@ -150,9 +150,12 @@ test('来源入口打开全屏信息且港铁文字按站交叉淡化', () => {
 	assert.match(layout, /backgroundInfoState\.isOpen \? 'opacity-0' : 'opacity-100'/);
 	assert.match(layout, /<BackgroundInfoOverlay \/>/);
 	assert.match(overlay, /role="dialog"/);
+	assert.match(overlay, /in:fade=\{detailFade\(240, 200\)\}/);
+	assert.match(overlay, /out:fade=\{detailFade\(180\)\}/);
+	assert.match(overlay, /hasAttribute\('data-background-detail-motion'\)[\s\S]*duration: 0/);
 	assert.match(
 		overlay,
-		/in:fade=\{\{ duration: reducedMotion \? 0 : 240, delay: reducedMotion \? 0 : 200 \}\}/
+		/duration: reducedMotion \? 150 : duration, delay: reducedMotion \? 0 : delay/
 	);
 });
 

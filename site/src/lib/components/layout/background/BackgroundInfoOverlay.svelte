@@ -103,10 +103,15 @@
 	function closeView() {
 		sidebarState.isMobileDrawerOpen = false;
 		const returnUrl = backgroundInfoState.returnUrl || '/';
-		backgroundInfoState.close();
 		if (isBackgroundInfoPath(page.url.pathname)) {
 			void goto(resolve(isBackgroundInfoPath(returnUrl) ? '/' : (returnUrl as '/')));
-		}
+		} else backgroundInfoState.close();
+	}
+
+	function detailFade(duration: number, delay = 0) {
+		return document.documentElement.hasAttribute('data-background-detail-motion')
+			? { duration: 0 }
+			: { duration: reducedMotion ? 150 : duration, delay: reducedMotion ? 0 : delay };
 	}
 
 	function updateLineTabsFade() {
@@ -213,7 +218,9 @@
 
 	onMount(() => {
 		const returnFocus =
-			document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+				? document.activeElement
+				: null;
 		const previousList = {
 			component: sidebarState.listComponent,
 			props: sidebarState.listProps,
@@ -301,13 +308,14 @@
 
 <div
 	bind:this={viewElement}
+	data-background-info-view
 	class="z-loader fixed inset-0 overflow-y-auto overscroll-contain text-foreground focus:outline-none"
 	role="dialog"
 	aria-modal="true"
 	aria-label={$t('background.title')}
 	tabindex="-1"
-	in:fade={{ duration: reducedMotion ? 0 : 240, delay: reducedMotion ? 0 : 200 }}
-	out:fade={{ duration: reducedMotion ? 0 : 180 }}
+	in:fade={detailFade(240, 200)}
+	out:fade={detailFade(180)}
 >
 	<div class="relative min-h-full w-full">
 		{#if backgroundInfoState.source === 'mosaic'}
@@ -329,7 +337,10 @@
 							tilt={false}
 						>
 							<Crossfade key={`${activeStation.name}:${$locale}`}>
-								<section class="relative px-5 pt-5 pb-6 md:px-7 md:pt-6 md:pb-7">
+								<section
+									data-background-info-card
+									class="relative px-5 pt-5 pb-6 md:px-7 md:pt-6 md:pb-7"
+								>
 									<div
 										class="absolute inset-x-0 top-0 h-1.5"
 										style:background={activeStation.isRainbow
@@ -339,10 +350,17 @@
 									<p class="text-xs font-medium text-muted-foreground">
 										{$t('background.current_station')}
 									</p>
-									<h2 class="mtr-zh mt-2 text-[clamp(3rem,7vw,5.75rem)] leading-[1.02]">
+									<h2
+										data-background-info-label="zh"
+										tabindex="-1"
+										class="mtr-zh mt-2 text-[clamp(3rem,7vw,5.75rem)] leading-[1.02] focus:outline-none"
+									>
 										{activeStation.nameZh}
 									</h2>
-									<p class="mtr-en mt-2 text-[clamp(1.4rem,3vw,2.5rem)] leading-[1.05]">
+									<p
+										data-background-info-label="en"
+										class="mtr-en mt-2 text-[clamp(1.4rem,3vw,2.5rem)] leading-[1.05]"
+									>
 										{activeStation.name}
 									</p>
 
@@ -510,8 +528,19 @@
 						{/if}
 					</LiquidGlass>
 
-					<LiquidGlass contentCorners class="rounded-[24px] p-5" tilt={false}>
-						<h2 class="text-xl font-semibold">{$t('layout.bottom_info.bing_wallpaper')}</h2>
+					<LiquidGlass
+						data-background-info-card
+						contentCorners
+						class="rounded-[24px] p-5"
+						tilt={false}
+					>
+						<h2
+							data-background-info-label="bing"
+							tabindex="-1"
+							class="text-xl font-semibold focus:outline-none"
+						>
+							{$t('layout.bottom_info.bing_wallpaper')}
+						</h2>
 						{#if imageUrl}
 							<a
 								href={imageUrl}

@@ -19,6 +19,7 @@
 	// 引入新的模块化组件
 	import BackgroundLayer from '$lib/components/layout/background/BackgroundLayer.svelte';
 	import BackgroundInfoOverlay from '$lib/components/layout/background/BackgroundInfoOverlay.svelte';
+	import { registerBackgroundDetailTransition } from '$lib/components/layout/background/backgroundDetailTransition';
 	import GlobalLoader from '$lib/components/layout/loader/GlobalLoader.svelte';
 	import {
 		hasSpaFallbackLoader,
@@ -37,6 +38,7 @@
 	import { lightboxState } from '$lib/stores/lightbox.svelte';
 
 	let { children, data } = $props();
+	registerBackgroundDetailTransition();
 
 	// 派生当前页面标题
 	let currentNavItem = $derived(
