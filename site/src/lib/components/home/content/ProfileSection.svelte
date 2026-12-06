@@ -5,7 +5,7 @@
 	 * 在 Hero 区域展示个人头像、姓名、职业、年龄及个性签名。
 	 * 使用 LiquidGlass、Avatar 和 TextEffect 组件。
 	 */
-	import { Quote } from 'lucide-svelte';
+	import Quote from 'lucide-svelte/icons/quote';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Avatar from '$lib/components/ui/display/Avatar.svelte';
 	import TextEffect from '$lib/components/ui/effect/TextEffect.svelte';

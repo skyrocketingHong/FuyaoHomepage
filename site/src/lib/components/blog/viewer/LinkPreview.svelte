@@ -8,7 +8,7 @@
 	 */
 	import { onMount } from 'svelte';
 	import { fetchLinkMetadata, type LinkMetadata } from '$lib/utils/network/urlMetadata';
-	import { ExternalLink } from 'lucide-svelte';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';
 
 	let { url } = $props<{ url: string }>();

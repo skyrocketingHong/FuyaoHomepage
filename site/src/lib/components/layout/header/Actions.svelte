@@ -14,7 +14,9 @@
 	import ActionGroup from '$lib/components/layout/header/ActionGroup.svelte';
 	import BackgroundSwitcher from '$lib/components/layout/header/BackgroundSwitcher.svelte';
 
-	import { Moon, Sun, Monitor } from 'lucide-svelte';
+	import Moon from 'lucide-svelte/icons/moon';
+	import Sun from 'lucide-svelte/icons/sun';
+	import Monitor from 'lucide-svelte/icons/monitor';
 	import { themeState } from '$lib/stores/app.svelte';
 	import { locale, t } from '$lib/i18n/store';
 

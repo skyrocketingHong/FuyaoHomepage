@@ -17,7 +17,8 @@
 	import type { FootprintIndices, City, Attraction, BasePlace } from '$lib/utils/domain/footprints';
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { groupByYear } from '$lib/utils/datetime/date';
-	import { Calendar, MapPin } from 'lucide-svelte';
+	import Calendar from 'lucide-svelte/icons/calendar';
+	import MapPin from 'lucide-svelte/icons/map-pin';
 	import { t } from '$lib/i18n/store';
 
 	let { indices, onSelect } = $props<{

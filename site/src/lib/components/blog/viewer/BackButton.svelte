@@ -7,7 +7,7 @@
 	 * @prop onclick - 点击回调
 	 */
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
-	import { ChevronLeft } from 'lucide-svelte';
+	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
 	import { t } from '$lib/i18n/store';
 
 	let { onclick, class: className } = $props<{

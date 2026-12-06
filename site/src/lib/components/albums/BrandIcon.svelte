@@ -9,8 +9,10 @@
 	 * @prop model - 相机型号（用于 Leica 识别）
 	 * @prop size - 图标尺寸（默认 'size-4'）
 	 */
-	import { Camera } from 'lucide-svelte';
-	import { SiApple, SiXiaomi, SiLeica } from '@icons-pack/svelte-simple-icons';
+	import Camera from 'lucide-svelte/icons/camera';
+	import SiApple from '@icons-pack/svelte-simple-icons/icons/SiApple';
+	import SiXiaomi from '@icons-pack/svelte-simple-icons/icons/SiXiaomi';
+	import SiLeica from '@icons-pack/svelte-simple-icons/icons/SiLeica';
 	import { isApple, isXiaomi, hasLeica } from '$lib/utils/domain/exif';
 
 	interface Props {

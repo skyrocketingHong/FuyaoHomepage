@@ -21,7 +21,8 @@
 	import { t, locale } from '$lib/i18n/store';
 	import type { CopyrightData } from '$lib/components/footprint/map/types';
 	import { fade } from 'svelte/transition';
-	import { MapPinned, RotateCcw } from 'lucide-svelte';
+	import MapPinned from 'lucide-svelte/icons/map-pinned';
+	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { publicConfig } from '$lib/config/public';

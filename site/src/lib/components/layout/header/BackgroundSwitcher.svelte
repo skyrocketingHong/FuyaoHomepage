@@ -10,7 +10,9 @@
 	 */
 	import SegmentedControl from '$lib/components/ui/display/SegmentedControl.svelte';
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
-	import { LayoutGrid, Image, Waves } from 'lucide-svelte';
+	import LayoutGrid from 'lucide-svelte/icons/layout-grid';
+	import Image from 'lucide-svelte/icons/image';
+	import Waves from 'lucide-svelte/icons/waves';
 	import { backgroundState, type UserBackgroundMode } from '$lib/stores/app.svelte';
 	import { t } from '$lib/i18n/store';
 

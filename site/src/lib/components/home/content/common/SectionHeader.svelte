@@ -9,7 +9,7 @@
 	 */
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
-	import { SiGithub } from '@icons-pack/svelte-simple-icons';
+	import SiGithub from '@icons-pack/svelte-simple-icons/icons/SiGithub';
 	import { t, locale } from '$lib/i18n/store';
 
 	/** 语义化图标变体：时间胶囊 / 社交链接 / 访问统计 / 编程统计 / 最新文章 / 开源项目 */

@@ -11,7 +11,9 @@
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import { loadYaml } from '$lib/utils/network/loading';
 	import { t, locale } from '$lib/i18n/store';
-	import { CircleAlert, LoaderCircle, WalletCards } from 'lucide-svelte';
+	import CircleAlert from 'lucide-svelte/icons/circle-alert';
+	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
+	import WalletCards from 'lucide-svelte/icons/wallet-cards';
 
 	interface Payment {
 		name: string;

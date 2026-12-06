@@ -9,7 +9,7 @@
 	 * @prop alignment - 信息行对齐方式，默认左对齐。
 	 */
 	import { t } from '$lib/i18n/store';
-	import { SiGithub } from '@icons-pack/svelte-simple-icons';
+	import SiGithub from '@icons-pack/svelte-simple-icons/icons/SiGithub';
 	import { repoConfig, seoConfig } from '$lib/config/index';
 	import { publicConfig } from '$lib/config/public';
 	import { Temporal } from '$lib/utils/datetime/temporal';

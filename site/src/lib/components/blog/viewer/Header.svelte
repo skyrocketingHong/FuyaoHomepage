@@ -17,7 +17,7 @@
 	import { getPostDate } from '$lib/utils/datetime/post-date';
 	import { Temporal } from '$lib/utils/datetime/temporal';
 	import { t, locale } from '$lib/i18n/store';
-	import { Link as LinkIcon } from 'lucide-svelte';
+	import LinkIcon from 'lucide-svelte/icons/link';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import CategoryBadge from '../common/CategoryBadge.svelte';
 	import { getBlogListUrl } from '$lib/utils/domain/blog';

@@ -4,7 +4,7 @@
 	 *
 	 * 提供足迹页面的头部操作入口，包括打开数据生成器模态框的按钮。
 	 */
-	import { Plus } from 'lucide-svelte';
+	import Plus from 'lucide-svelte/icons/plus';
 	import { t } from '$lib/i18n/store';
 	import GeneratorModal from './GeneratorModal.svelte';
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';

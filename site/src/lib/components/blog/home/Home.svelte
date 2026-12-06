@@ -12,7 +12,7 @@
 	import { t, locale } from '$lib/i18n/store';
 	import type { BlogPost } from '$lib/utils/domain/blog';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
-	import { X } from 'lucide-svelte';
+	import X from 'lucide-svelte/icons/x';
 	import PostCard from '../card/PostCard.svelte';
 	import EmptyState from './EmptyState.svelte';
 	import TagBadge from '../common/TagBadge.svelte';

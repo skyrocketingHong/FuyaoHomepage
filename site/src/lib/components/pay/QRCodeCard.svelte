@@ -16,7 +16,8 @@
 	import type { WalletPayment } from '$lib/components/pay/WalletPass.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import { t, locale } from '$lib/i18n/store';
-	import { LoaderCircle, WalletCards } from 'lucide-svelte';
+	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
+	import WalletCards from 'lucide-svelte/icons/wallet-cards';
 
 	interface PaymentConfig {
 		name: string;

@@ -26,7 +26,7 @@
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { t, locale } from '$lib/i18n/store';
 	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
-	import { Menu } from 'lucide-svelte';
+	import Menu from 'lucide-svelte/icons/menu';
 	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';

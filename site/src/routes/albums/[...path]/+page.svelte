@@ -32,7 +32,9 @@
 	import type { Photo } from '$lib/types/album';
 	import type { SidebarViewMode } from '$lib/types/sidebar';
 	import type { PageData } from './$types';
-	import { Calendar, Camera, Images } from 'lucide-svelte';
+	import Calendar from 'lucide-svelte/icons/calendar';
+	import Camera from 'lucide-svelte/icons/camera';
+	import Images from 'lucide-svelte/icons/images';
 
 	let { data }: { data: PageData } = $props();
 

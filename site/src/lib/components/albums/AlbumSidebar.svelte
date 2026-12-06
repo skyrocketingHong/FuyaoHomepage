@@ -22,7 +22,9 @@
 	import { getAlbumPhotoDate } from '$lib/utils/domain/album';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { isApple, isXiaomi, hasLeica } from '$lib/utils/domain/exif';
-	import { SiApple, SiXiaomi, SiLeica } from '@icons-pack/svelte-simple-icons';
+	import SiApple from '@icons-pack/svelte-simple-icons/icons/SiApple';
+	import SiXiaomi from '@icons-pack/svelte-simple-icons/icons/SiXiaomi';
+	import SiLeica from '@icons-pack/svelte-simple-icons/icons/SiLeica';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';

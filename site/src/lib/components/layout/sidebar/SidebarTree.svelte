@@ -9,7 +9,8 @@
 	 * @prop hideRoot - 仅渲染子项，不显示根节点行
 	 */
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { Folder, FolderOpen } from 'lucide-svelte';
+	import Folder from 'lucide-svelte/icons/folder';
+	import FolderOpen from 'lucide-svelte/icons/folder-open';
 	import SidebarItem from './Item.svelte';
 	import SidebarTree from './SidebarTree.svelte';
 	import type { SidebarItemType } from '$lib/types/sidebar';

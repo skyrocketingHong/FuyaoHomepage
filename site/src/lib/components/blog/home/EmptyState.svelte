@@ -9,7 +9,7 @@
 	import { t, locale } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
-	import { Newspaper } from 'lucide-svelte';
+	import Newspaper from 'lucide-svelte/icons/newspaper';
 
 	let { onReset } = $props<{ onReset: () => void }>();
 </script>

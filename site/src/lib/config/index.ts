@@ -1,4 +1,9 @@
-import { Home, BookOpen, MapPin, CreditCard, Users, Image } from 'lucide-svelte';
+import Home from 'lucide-svelte/icons/house';
+import BookOpen from 'lucide-svelte/icons/book-open';
+import MapPin from 'lucide-svelte/icons/map-pin';
+import CreditCard from 'lucide-svelte/icons/credit-card';
+import Users from 'lucide-svelte/icons/users';
+import Image from 'lucide-svelte/icons/image';
 import type { ComponentType } from 'svelte';
 import type { Pathname } from '$app/types';
 import { publicConfig } from './public';

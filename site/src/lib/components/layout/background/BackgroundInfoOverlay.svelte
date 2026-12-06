@@ -11,8 +11,12 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Check, ExternalLink, ImageOff, MapPin, X } from 'lucide-svelte';
-	import { SiMtr } from '@icons-pack/svelte-simple-icons';
+	import Check from 'lucide-svelte/icons/check';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import ImageOff from 'lucide-svelte/icons/image-off';
+	import MapPin from 'lucide-svelte/icons/map-pin';
+	import X from 'lucide-svelte/icons/x';
+	import SiMtr from '@icons-pack/svelte-simple-icons/icons/SiMtr';
 	import { backgroundInfoState, isBackgroundInfoPath } from '$lib/stores/backgroundInfo.svelte';
 	import { mosaicState } from '$lib/stores/mosaic.svelte';
 	import { sidebarState, themeState } from '$lib/stores/app.svelte';

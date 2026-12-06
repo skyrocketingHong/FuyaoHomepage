@@ -9,19 +9,17 @@
  * const url = getPostUrl(post, activeCategory);
  * ```
  */
-import {
-	Code,
-	Cpu,
-	FileText,
-	Coffee,
-	Newspaper,
-	BookOpen,
-	Hash,
-	Zap,
-	Globe,
-	Sparkles,
-	PenTool
-} from 'lucide-svelte';
+import Code from 'lucide-svelte/icons/code';
+import Cpu from 'lucide-svelte/icons/cpu';
+import FileText from 'lucide-svelte/icons/file-text';
+import Coffee from 'lucide-svelte/icons/coffee';
+import Newspaper from 'lucide-svelte/icons/newspaper';
+import BookOpen from 'lucide-svelte/icons/book-open';
+import Hash from 'lucide-svelte/icons/hash';
+import Zap from 'lucide-svelte/icons/zap';
+import Globe from 'lucide-svelte/icons/globe';
+import Sparkles from 'lucide-svelte/icons/sparkles';
+import PenTool from 'lucide-svelte/icons/pen-tool';
 import { t } from '$lib/i18n/store';
 import { groupByYear } from '$lib/utils/datetime/date';
 import { get } from 'svelte/store';

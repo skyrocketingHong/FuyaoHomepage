@@ -6,7 +6,9 @@
 	 * 左侧展示数字概览，右侧展示迷你折线图。
 	 */
 	import { onMount } from 'svelte';
-	import { Eye, Users, Globe } from 'lucide-svelte';
+	import Eye from 'lucide-svelte/icons/eye';
+	import Users from 'lucide-svelte/icons/users';
+	import Globe from 'lucide-svelte/icons/globe';
 	import SectionHeader from '$lib/components/home/content/common/SectionHeader.svelte';
 	import ContentCard from '$lib/components/home/content/common/ContentCard.svelte';
 	import { t, locale } from '$lib/i18n/store';

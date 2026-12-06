@@ -13,7 +13,7 @@
 	import HeaderActions from '$lib/components/layout/header/Actions.svelte';
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
-	import { Menu } from 'lucide-svelte';
+	import Menu from 'lucide-svelte/icons/menu';
 	import { seoConfig } from '$lib/config/index';
 	import { sidebarState, headerState } from '$lib/stores/app.svelte';
 	import { t } from '$lib/i18n/store';

@@ -12,7 +12,8 @@
 	import { fade } from 'svelte/transition';
 	import { cubicInOut } from 'svelte/easing';
 	import { t } from '$lib/i18n/store';
-	import { Search, Loader2 } from 'lucide-svelte';
+	import Search from 'lucide-svelte/icons/search';
+	import Loader2 from 'lucide-svelte/icons/loader-circle';
 	import { initPlaceSearch, searchPlaces, type PlaceSearchResult } from './map/core/placeSearch';
 	import {
 		anchoredPanel,

@@ -5,8 +5,11 @@
 	 * 异步加载并展示站长的社交媒体联系方式。
 	 * 数据来源于 /data/social-links.yaml。
 	 */
-	import { SiGithub, SiTelegram, SiQq, SiX } from '@icons-pack/svelte-simple-icons';
-	import { Mail } from 'lucide-svelte';
+	import SiGithub from '@icons-pack/svelte-simple-icons/icons/SiGithub';
+	import SiTelegram from '@icons-pack/svelte-simple-icons/icons/SiTelegram';
+	import SiQq from '@icons-pack/svelte-simple-icons/icons/SiQq';
+	import SiX from '@icons-pack/svelte-simple-icons/icons/SiX';
+	import Mail from 'lucide-svelte/icons/mail';
 	import SectionHeader from '$lib/components/home/content/common/SectionHeader.svelte';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Skeleton from '$lib/components/ui/feedback/Skeleton.svelte';

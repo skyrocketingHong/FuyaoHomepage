@@ -8,7 +8,8 @@
 	 * @prop direction - 排列方向，影响移动端固定行布局。
 	 * @prop alignment - 信息行对齐方式，默认左对齐。
 	 */
-	import { SiBetterstack, SiAlibabacloud } from '@icons-pack/svelte-simple-icons';
+	import SiBetterstack from '@icons-pack/svelte-simple-icons/icons/SiBetterstack';
+	import SiAlibabacloud from '@icons-pack/svelte-simple-icons/icons/SiAlibabacloud';
 	import { t, locale } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 

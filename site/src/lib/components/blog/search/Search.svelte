@@ -10,7 +10,10 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { Search as SearchIcon, SearchX, Loader2, FileText } from 'lucide-svelte';
+	import SearchIcon from 'lucide-svelte/icons/search';
+	import SearchX from 'lucide-svelte/icons/search-x';
+	import Loader2 from 'lucide-svelte/icons/loader-circle';
+	import FileText from 'lucide-svelte/icons/file-text';
 	import { t, locale } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';

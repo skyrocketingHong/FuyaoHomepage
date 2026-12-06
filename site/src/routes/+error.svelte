@@ -9,7 +9,10 @@
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
-	import { FileQuestion, AlertCircle, ServerCrash, Home } from 'lucide-svelte';
+	import FileQuestion from 'lucide-svelte/icons/file-question-mark';
+	import AlertCircle from 'lucide-svelte/icons/circle-alert';
+	import ServerCrash from 'lucide-svelte/icons/server-crash';
+	import Home from 'lucide-svelte/icons/house';
 
 	// 根据状态码选择图标
 	const getIcon = (status: number) => {

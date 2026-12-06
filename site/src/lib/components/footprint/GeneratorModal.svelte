@@ -7,7 +7,9 @@
 	 * @prop onClose - 关闭模态框回调
 	 */
 	import { t } from '$lib/i18n/store';
-	import { X, Copy, Check } from 'lucide-svelte';
+	import X from 'lucide-svelte/icons/x';
+	import Copy from 'lucide-svelte/icons/copy';
+	import Check from 'lucide-svelte/icons/check';
 	import PlaceSearchDropdown from './PlaceSearchDropdown.svelte';
 	import { generatePlaceYaml, type PlaceGeneratorInput } from '$lib/utils/domain/footprintYaml';
 	import type { PlaceSearchResult } from './map/core/placeSearch';

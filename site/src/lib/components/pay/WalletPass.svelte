@@ -41,8 +41,12 @@
 	import PassCard from '$lib/components/pay/pass/PassCard.svelte';
 	import PassContentArea from '$lib/components/pay/pass/PassContentArea.svelte';
 	import PassIdentityBar from '$lib/components/pay/pass/PassIdentityBar.svelte';
-	import { CircleAlert, ExternalLink } from 'lucide-svelte';
-	import { SiAlipay, SiWechat, SiQq, SiContactlesspayment } from '@icons-pack/svelte-simple-icons';
+	import CircleAlert from 'lucide-svelte/icons/circle-alert';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import SiAlipay from '@icons-pack/svelte-simple-icons/icons/SiAlipay';
+	import SiWechat from '@icons-pack/svelte-simple-icons/icons/SiWechat';
+	import SiQq from '@icons-pack/svelte-simple-icons/icons/SiQq';
+	import SiContactlesspayment from '@icons-pack/svelte-simple-icons/icons/SiContactlesspayment';
 	import { t, locale } from '$lib/i18n/store';
 
 	interface Props {

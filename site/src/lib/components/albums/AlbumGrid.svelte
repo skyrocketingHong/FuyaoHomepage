@@ -11,7 +11,7 @@
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 	import BrandIcon from './BrandIcon.svelte';
 	import { locale, t } from '$lib/i18n/store';
-	import { SearchX } from 'lucide-svelte';
+	import SearchX from 'lucide-svelte/icons/search-x';
 	import { getMonthLabel } from '$lib/utils/datetime/date';
 	import { Temporal } from '$lib/utils/datetime/temporal';
 	import { formatCompactAlbumDateTime } from '$lib/utils/domain/album';

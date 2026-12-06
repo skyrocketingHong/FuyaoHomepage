@@ -14,7 +14,10 @@
 	import PassCard from '$lib/components/pay/pass/PassCard.svelte';
 	import PassContentArea from '$lib/components/pay/pass/PassContentArea.svelte';
 	import PassIdentityBar from '$lib/components/pay/pass/PassIdentityBar.svelte';
-	import { BookOpenText, HandHeart, LockKeyhole, ServerCog } from 'lucide-svelte';
+	import BookOpenText from 'lucide-svelte/icons/book-open-text';
+	import HandHeart from 'lucide-svelte/icons/hand-heart';
+	import LockKeyhole from 'lucide-svelte/icons/lock-keyhole';
+	import ServerCog from 'lucide-svelte/icons/server-cog';
 	import { t, locale } from '$lib/i18n/store';
 
 	interface Props {

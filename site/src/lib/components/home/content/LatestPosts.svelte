@@ -7,7 +7,7 @@
 	 * 点击可跳转到文章详情页。
 	 */
 	import { onMount } from 'svelte';
-	import { ArrowRight } from 'lucide-svelte';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
 	import SectionHeader from '$lib/components/home/content/common/SectionHeader.svelte';
 	import ContentCard from '$lib/components/home/content/common/ContentCard.svelte';
 	import Skeleton from '$lib/components/ui/feedback/Skeleton.svelte';

@@ -6,7 +6,9 @@
 	 * 支持自动加载状态、骨架屏占位及响应式网格布局。
 	 */
 	import { onMount } from 'svelte';
-	import { Star, GitFork, ArrowRight } from 'lucide-svelte';
+	import Star from 'lucide-svelte/icons/star';
+	import GitFork from 'lucide-svelte/icons/git-fork';
+	import ArrowRight from 'lucide-svelte/icons/arrow-right';
 	import SectionHeader from '$lib/components/home/content/common/SectionHeader.svelte';
 	import ContentCard from '$lib/components/home/content/common/ContentCard.svelte';
 

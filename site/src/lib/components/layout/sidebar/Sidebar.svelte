@@ -23,7 +23,7 @@
 	import { tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import SegmentedControl from '$lib/components/ui/display/SegmentedControl.svelte';
-	import { X } from 'lucide-svelte';
+	import X from 'lucide-svelte/icons/x';
 
 	let { showNavigation = true } = $props<{ showNavigation?: boolean }>();
 

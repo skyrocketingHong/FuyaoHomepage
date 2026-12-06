@@ -17,25 +17,23 @@
 	import { fade } from 'svelte/transition';
 	import type { Photo } from '$lib/types/album';
 
-	import {
-		X,
-		ChevronLeft,
-		ChevronRight,
-		MapPin,
-		Aperture,
-		Gauge,
-		ExternalLink,
-		Sun,
-		Focus,
-		Droplets,
-		Zap,
-		Frame,
-		Blend,
-		Layers,
-		Mountain,
-		Copy,
-		Check
-	} from 'lucide-svelte';
+	import X from 'lucide-svelte/icons/x';
+	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
+	import ChevronRight from 'lucide-svelte/icons/chevron-right';
+	import MapPin from 'lucide-svelte/icons/map-pin';
+	import Aperture from 'lucide-svelte/icons/aperture';
+	import Gauge from 'lucide-svelte/icons/gauge';
+	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import Sun from 'lucide-svelte/icons/sun';
+	import Focus from 'lucide-svelte/icons/focus';
+	import Droplets from 'lucide-svelte/icons/droplets';
+	import Zap from 'lucide-svelte/icons/zap';
+	import Frame from 'lucide-svelte/icons/frame';
+	import Blend from 'lucide-svelte/icons/blend';
+	import Layers from 'lucide-svelte/icons/layers';
+	import Mountain from 'lucide-svelte/icons/mountain';
+	import Copy from 'lucide-svelte/icons/copy';
+	import Check from 'lucide-svelte/icons/check';
 	import FadeEdge from '$lib/components/ui/effect/FadeEdge.svelte';
 	import Marquee from '$lib/components/ui/display/Marquee.svelte';
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';

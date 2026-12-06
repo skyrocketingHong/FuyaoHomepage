@@ -28,7 +28,8 @@
 		onSelect: (post: BlogPost, event: MouseEvent) => void;
 	}>();
 
-	import { Calendar, Tag } from 'lucide-svelte';
+	import Calendar from 'lucide-svelte/icons/calendar';
+	import Tag from 'lucide-svelte/icons/tag';
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { onMount, untrack } from 'svelte';
 

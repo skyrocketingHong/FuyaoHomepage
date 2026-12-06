@@ -14,7 +14,7 @@
 	import { locale, t } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { rememberBackgroundDetailTrigger } from '$lib/components/layout/background/backgroundDetailTransition';
-	import { SiMtr } from '@icons-pack/svelte-simple-icons';
+	import SiMtr from '@icons-pack/svelte-simple-icons/icons/SiMtr';
 
 	let { size = 'md' } = $props<{
 		size?: 'sm' | 'md';

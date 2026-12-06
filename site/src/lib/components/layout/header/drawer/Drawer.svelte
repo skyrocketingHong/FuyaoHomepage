@@ -7,7 +7,7 @@
 	import { onMount, untrack } from 'svelte';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import { sidebarState } from '$lib/stores/app.svelte';
-	import { X } from 'lucide-svelte';
+	import X from 'lucide-svelte/icons/x';
 	import { t, locale } from '$lib/i18n/store'; // 添加翻译导入
 	import ScrollContainer from '$lib/components/ui/layout/ScrollContainer.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';

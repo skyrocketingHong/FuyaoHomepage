@@ -6,7 +6,7 @@
 	 */
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import Avatar from '$lib/components/ui/display/Avatar.svelte';
-	import { SiGithub } from '@icons-pack/svelte-simple-icons';
+	import SiGithub from '@icons-pack/svelte-simple-icons/icons/SiGithub';
 	import { t, locale } from '$lib/i18n/store';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { seoConfig, repoConfig, profileConfig } from '$lib/config/index';

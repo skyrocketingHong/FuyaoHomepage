@@ -6,7 +6,7 @@
 	 * @prop bare - 是否以分段胶囊内透明按钮渲染 (默认 false)
 	 */
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
-	import { Search } from 'lucide-svelte';
+	import Search from 'lucide-svelte/icons/search';
 	import { t } from '$lib/i18n/store';
 
 	let { onclick, bare = false } = $props<{ onclick: () => void; bare?: boolean }>();
