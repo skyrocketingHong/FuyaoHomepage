@@ -17,7 +17,7 @@ class LightboxState {
 	preview = $state<{ path: string; url: string }>();
 
 	/** 关闭回调（由页面组件注册） */
-	onClose: (() => void) | null = null;
+	onClose: ((velocity?: number, keyboard?: boolean) => void) | null = null;
 	/** 导航回调（由页面组件注册） */
 	onNavigate: ((index: number) => void) | null = null;
 

@@ -143,7 +143,7 @@
 
 	// 灯箱内部沿用浅路由：照片状态与 URL 一起提交。
 	let focusTrigger: HTMLButtonElement | undefined;
-	let photoTransition: { skip: () => void } | undefined;
+	let photoTransition: { skip: () => void; frame: () => DOMRect | undefined } | undefined;
 
 	function getThumbnail(photo: Photo | undefined) {
 		return photo
@@ -168,8 +168,10 @@
 		thumbnail: HTMLButtonElement | null,
 		opening: boolean,
 		keyboard: boolean,
-		update: () => void
+		update: () => void,
+		velocity = 0
 	) {
+		const interrupted = photoTransition?.frame();
 		photoTransition?.skip();
 		const source = opening
 			? thumbnail
@@ -186,6 +188,32 @@
 		}
 
 		const root = document.documentElement;
+		const bounds = source.getBoundingClientRect();
+		root.style.setProperty(
+			'--album-photo-radius-from',
+			getComputedStyle(source).borderTopLeftRadius
+		);
+		const origin = interrupted && bounds.width > 0 && bounds.height > 0 ? interrupted : undefined;
+		const oldTransform = source.style.transform;
+		const oldOrigin = source.style.transformOrigin;
+		if (origin) {
+			source.style.transformOrigin = '0 0';
+			source.style.transform = `translate(${origin.left - bounds.left}px,${origin.top - bounds.top}px) scale(${origin.width / bounds.width},${origin.height / bounds.height})`;
+		}
+		let projectionApplied = Boolean(origin);
+		const resetFrame = () => {
+			if (!projectionApplied) return;
+			projectionApplied = false;
+			source.style.transform = oldTransform;
+			source.style.transformOrigin = oldOrigin;
+		};
+		if (velocity) {
+			const distance = thumbnail.getBoundingClientRect().top - (origin ?? bounds).top;
+			if (Math.abs(distance) > 1) {
+				const control = Math.max(-0.5, Math.min(1, (0.32 * 540 * velocity) / distance));
+				root.style.setProperty('--album-photo-ease', `cubic-bezier(.32,${control},0,1)`);
+			}
+		}
 		const frameName = 'album-photo-frame';
 		const classes = [
 			'album-photo-transition',
@@ -198,17 +226,26 @@
 		const clean = () => {
 			if (!active) return;
 			active = false;
+			resetFrame();
 			source.style.removeProperty('view-transition-name');
 			target?.style.removeProperty('view-transition-name');
 			root.classList.remove(...classes);
+			root.style.removeProperty('--album-photo-ease');
+			root.style.removeProperty('--album-photo-radius-from');
+			root.style.removeProperty('--album-photo-radius-to');
+			window.removeEventListener('resize', stop);
+			preference.removeEventListener('change', stop);
 			photoTransition = undefined;
 		};
+		const preference = matchMedia('(prefers-reduced-motion: reduce)');
+		const stop = () => transition.skipTransition();
 
 		source.style.viewTransitionName = frameName;
 		root.classList.add(...classes);
 		try {
 			transition = document.startViewTransition(async () => {
 				if (!active) return;
+				resetFrame();
 				source.style.removeProperty('view-transition-name');
 				update();
 				await tick();
@@ -216,8 +253,13 @@
 				target = opening
 					? document.querySelector<HTMLElement>('.photo-lightbox-stage [data-current-photo]')
 					: thumbnail;
-				if (target?.isConnected) target.style.viewTransitionName = frameName;
-				else transition.skipTransition();
+				if (target?.isConnected) {
+					target.style.viewTransitionName = frameName;
+					root.style.setProperty(
+						'--album-photo-radius-to',
+						getComputedStyle(target).borderTopLeftRadius
+					);
+				} else transition.skipTransition();
 			});
 		} catch {
 			clean();
@@ -225,11 +267,26 @@
 			return;
 		}
 		photoTransition = {
+			frame: () => {
+				try {
+					const style = getComputedStyle(root, `::view-transition-group(${frameName})`);
+					const matrix = new DOMMatrixReadOnly(style.transform);
+					const width = parseFloat(style.width) * matrix.a;
+					const height = parseFloat(style.height) * matrix.d;
+					return width > 0 && height > 0
+						? new DOMRect(matrix.e, matrix.f, width, height)
+						: undefined;
+				} catch {
+					return undefined;
+				}
+			},
 			skip: () => {
 				clean();
 				transition.skipTransition();
 			}
 		};
+		window.addEventListener('resize', stop);
+		preference.addEventListener('change', stop);
 		void transition.ready.catch(() => {});
 		void transition.finished.then(clean, clean);
 	}
@@ -243,14 +300,18 @@
 		focusTrigger = trigger;
 		const image = trigger.querySelector('img');
 		const previewUrl = image?.naturalWidth ? image.currentSrc || image.src : undefined;
-		const returnUrl = page.url.pathname + page.url.search;
+		const returnUrl = location.pathname + location.search;
 		const photos = filteredPhotos;
 
 		runPhotoTransition(previewUrl ? trigger : null, true, keyboard, () => {
 			lightboxState.returnUrl = returnUrl;
 			lightboxState.pageTitle = getPhotoPageTitle(photo);
 			lightboxState.open(photos, index, previewUrl);
-			replaceState(resolve(getPhotoUrl(photo)), { albumLightbox: true, photoId: photo.filename });
+			replaceState(resolve(getPhotoUrl(photo)), {
+				albumLightbox: true,
+				photoId: photo.filename,
+				albumReturnUrl: returnUrl
+			});
 		});
 	}
 
@@ -265,17 +326,22 @@
 		});
 	}
 
-	function closeLightbox() {
+	function closeLightbox(velocity = 0, keyboard = false) {
 		if (!lightboxState.isOpen) return;
 		const photo = lightboxState.photos[lightboxState.currentIndex];
 		const returnUrl = lightboxState.returnUrl || getYearUrl(data.currentYear);
-		const keyboard = document.activeElement?.matches(':focus-visible') ?? false;
 
-		runPhotoTransition(getThumbnail(photo), false, keyboard, () => {
-			lightboxState.close();
-			replaceState(resolve(returnUrl as `/albums/${string}/`), {});
-			restoreAlbumFocus(photo);
-		});
+		runPhotoTransition(
+			getThumbnail(photo),
+			false,
+			keyboard,
+			() => {
+				lightboxState.close();
+				replaceState(resolve(returnUrl as `/albums/${string}/`), {});
+				restoreAlbumFocus(photo);
+			},
+			velocity
+		);
 	}
 
 	function handleLightboxNavigate(index: number) {
@@ -284,7 +350,11 @@
 		const photo = lightboxState.photos[index];
 		if (photo) {
 			lightboxState.pageTitle = getPhotoPageTitle(photo);
-			replaceState(resolve(getPhotoUrl(photo)), { albumLightbox: true, photoId: photo.filename });
+			replaceState(resolve(getPhotoUrl(photo)), {
+				albumLightbox: true,
+				photoId: photo.filename,
+				albumReturnUrl: lightboxState.returnUrl
+			});
 		}
 	}
 
@@ -306,23 +376,40 @@
 	});
 
 	// 浏览器前进/后退
-	function handlePopstate(e: PopStateEvent) {
-		photoTransition?.skip();
-		const state = e.state as { photoId?: string } | null;
+	async function handlePopstate() {
+		const path = location.pathname;
+		const albumRoot = resolve('/albums').replace(/\/$/, '');
+		if (path !== albumRoot && !path.startsWith(`${albumRoot}/`)) return;
+		await tick();
+		if (location.pathname !== path) return;
+		const state = page.state;
 		if (state?.photoId) {
 			const index = filteredPhotos.findIndex((p) => p.filename === state.photoId);
 			if (index >= 0) {
 				if (!lightboxState.isOpen) {
-					lightboxState.returnUrl = getYearUrl(data.currentYear);
-					lightboxState.open(filteredPhotos, index);
+					const photo = filteredPhotos[index];
+					if (!photo || path !== resolve(getPhotoUrl(photo))) return;
+					const thumbnail = getThumbnail(photo);
+					const image = thumbnail?.querySelector('img');
+					const preview = image?.naturalWidth ? image.currentSrc || image.src : undefined;
+					runPhotoTransition(preview ? thumbnail : null, true, false, () => {
+						focusTrigger = thumbnail ?? undefined;
+						lightboxState.returnUrl = state.albumReturnUrl || getYearUrl(data.currentYear);
+						lightboxState.open(filteredPhotos, index, preview);
+						lightboxState.pageTitle = getPhotoPageTitle(photo);
+					});
 				} else {
+					if (path !== resolve(getPhotoUrl(filteredPhotos[index]))) return;
 					lightboxState.navigate(index);
+					lightboxState.pageTitle = getPhotoPageTitle(filteredPhotos[index]);
 				}
 			}
 		} else if (lightboxState.isOpen) {
 			const photo = lightboxState.photos[lightboxState.currentIndex];
-			lightboxState.close();
-			restoreAlbumFocus(photo);
+			runPhotoTransition(getThumbnail(photo), false, false, () => {
+				lightboxState.close();
+				restoreAlbumFocus(photo);
+			});
 		}
 	}
 
@@ -340,7 +427,8 @@
 				lightboxState.pageTitle = getPhotoPageTitle(photo);
 				replaceState(resolve(page.url.pathname as `/albums/${string}/`), {
 					albumLightbox: true,
-					photoId
+					photoId,
+					albumReturnUrl: lightboxState.returnUrl
 				});
 			}
 		}

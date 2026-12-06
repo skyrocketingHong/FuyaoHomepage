@@ -232,6 +232,10 @@
 	view-transition-name: none;
 }
 
+:root.album-photo-transition::view-transition-image-pair(album-photo-frame) {
+	corner-shape: superellipse(2);
+}
+
 :root[data-blog-list-motion]::view-transition {
 	pointer-events: none;
 }

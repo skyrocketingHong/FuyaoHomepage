@@ -13,6 +13,7 @@ declare global {
 		}
 		interface PageState {
 			albumLightbox?: boolean;
+			albumReturnUrl?: string;
 			photoId?: string;
 			blogArticleOrigin?: BlogArticleOrigin;
 		}

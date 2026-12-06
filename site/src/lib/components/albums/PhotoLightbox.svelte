@@ -61,7 +61,7 @@
 		photos: Photo[];
 		currentIndex: number;
 		preview?: { path: string; url: string };
-		onClose: () => void;
+		onClose: (velocity?: number, keyboard?: boolean) => void;
 		onNavigate?: (index: number) => void;
 	}
 
@@ -113,7 +113,7 @@
 		if (!dialog || dialog.inert || e.defaultPrevented) return;
 		switch (e.key) {
 			case 'Escape':
-				onClose();
+				onClose(0, true);
 				break;
 			case 'Tab': {
 				const controls = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
@@ -191,6 +191,7 @@
 	let motionOrigin = $state(untrack(() => currentIndex));
 	let trackAnimation: Animation | undefined;
 	let detailAnimation: Animation | undefined;
+	let dismissAnimation: Animation | undefined;
 	let lastIndex = untrack(() => currentIndex);
 	let lastWidth = 0;
 	let releaseVelocity = 0;
@@ -202,12 +203,16 @@
 		x: number;
 		y: number;
 		lastX: number;
+		lastY: number;
 		time: number;
 		velocity: number;
 		origin: number;
 		frame: HTMLElement | null;
 		scale: number;
-		horizontal: boolean;
+		axis?: 'x' | 'y';
+		verticalOffset: number;
+		verticalStart: number;
+		verticalLimit: number;
 	}
 
 	let swipe: Swipe | undefined;
@@ -227,7 +232,13 @@
 
 	$effect(() => {
 		const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-		const update = () => (reducedMotion = media.matches);
+		const update = () => {
+			reducedMotion = media.matches;
+			if (!reducedMotion) return;
+			dismissAnimation?.cancel();
+			swipe?.frame?.style.removeProperty('transform');
+			swipe?.frame?.style.removeProperty('scale');
+		};
 		update();
 		media.addEventListener('change', update);
 		return () => media.removeEventListener('change', update);
@@ -296,6 +307,7 @@
 
 			if (swipe) {
 				swipe.frame?.style.removeProperty('scale');
+				swipe.frame?.style.removeProperty('transform');
 				swipe = undefined;
 			}
 
@@ -323,12 +335,15 @@
 			x: event.clientX,
 			y: event.clientY,
 			lastX: event.clientX,
+			lastY: event.clientY,
 			time: event.timeStamp,
 			velocity: 0,
 			origin: 0,
 			frame: null,
 			scale: 1,
-			horizontal: false
+			verticalOffset: 0,
+			verticalStart: 0,
+			verticalLimit: 0
 		};
 	}
 
@@ -337,26 +352,59 @@
 		const element = track;
 		if (!active || active.pointerId !== event.pointerId || !element) return;
 		const dx = event.clientX - active.x;
-		if (!active.horizontal) {
-			if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - active.y)) return;
-			active.horizontal = true;
+		const dy = event.clientY - active.y;
+		if (!active.axis) {
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+			if (Math.abs(dy) > Math.abs(dx) && dy < 0) return;
+			active.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 			suppressClick = true;
 			photoViewport?.setPointerCapture(event.pointerId);
 			active.origin = readOffset(element, -currentIndex * trackWidth);
 			active.frame = element.querySelector<HTMLElement>('[data-current-photo]');
+			if (active.axis === 'y' && active.frame) {
+				if (dismissAnimation?.playState === 'running') {
+					const transform = getComputedStyle(active.frame).transform;
+					active.verticalStart = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).f;
+					dismissAnimation.cancel();
+				}
+				const bounds = active.frame.getBoundingClientRect();
+				const viewport = window.visualViewport;
+				const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+				active.verticalLimit = Math.max(0, bottom - bounds.bottom + bounds.height * 0.09 - 16);
+			}
 			if (!reducedMotion) {
 				element.style.transform = translate(active.origin);
 				trackAnimation?.cancel();
 				trackAnimation = undefined;
-				moving = true;
+				moving = active.axis === 'x';
 			}
 		}
 
 		const dt = event.timeStamp - active.time;
-		if (dt > 0) active.velocity = (event.clientX - active.lastX) / dt;
+		if (dt > 0) {
+			active.velocity =
+				active.axis === 'x'
+					? (event.clientX - active.lastX) / dt
+					: (event.clientY - active.lastY) / dt;
+		}
 		active.lastX = event.clientX;
+		active.lastY = event.clientY;
 		active.time = event.timeStamp;
 		if (reducedMotion) return;
+		if (active.axis === 'y') {
+			const boundary = Math.min(active.verticalLimit, 32);
+			const linear = active.verticalLimit - boundary;
+			const pull = Math.max(0, active.verticalStart + dy);
+			const offset =
+				boundary && pull > linear
+					? linear + boundary * (1 - Math.exp(-(pull - linear) / boundary))
+					: Math.min(pull, linear);
+			active.verticalOffset = offset;
+			active.scale = 1 - 0.18 * Math.min(1, offset / 96);
+			active.frame?.style.setProperty('transform', `translateY(${offset}px)`);
+			active.frame?.style.setProperty('scale', String(active.scale));
+			return;
+		}
 
 		const proposed = active.origin + dx;
 		const first = Math.max(0, currentIndex - 1);
@@ -373,17 +421,42 @@
 		const active = swipe;
 		if (!active || event.pointerId !== active.pointerId) return;
 		swipe = undefined;
-		if (!active.horizontal || !track) return;
+		if (!active.axis || !track) return;
 		const dx = event.clientX - active.x;
 		const velocity = event.timeStamp - active.time > 80 ? 0 : active.velocity;
+		const cancelled = event.type === 'pointercancel' || event.type === 'lostpointercapture';
+		if (active.axis === 'y') {
+			const distance = event.clientY - active.y;
+			if (!cancelled && distance > 12 && distance + (reducedMotion ? 0 : velocity * 100) > 96) {
+				onClose(reducedMotion ? 0 : velocity);
+				return;
+			}
+			const frame = active.frame;
+			frame?.style.removeProperty('transform');
+			frame?.style.removeProperty('scale');
+			dismissAnimation?.cancel();
+			if (!reducedMotion && active.verticalOffset) {
+				dismissAnimation = frame?.animate(
+					[
+						{ transform: `translateY(${active.verticalOffset}px)`, scale: active.scale },
+						{ transform: 'none', scale: 1 }
+					],
+					{ duration: 260, easing: PHOTO_EASING }
+				);
+			}
+			settleTrack(
+				readOffset(track, -currentIndex * trackWidth),
+				-currentIndex * trackWidth,
+				reducedMotion ? 0 : 260
+			);
+			return;
+		}
 		const projected = reducedMotion
 			? dx
 			: active.origin + currentIndex * trackWidth + dx + 150 * velocity;
 		const threshold = reducedMotion ? 50 : trackWidth / 2;
 		const step = projected > threshold ? -1 : projected < -threshold ? 1 : 0;
 		const next = Math.max(0, Math.min(photos.length - 1, currentIndex + step));
-		const cancelled = event.type === 'pointercancel' || event.type === 'lostpointercapture';
-
 		active.frame?.style.removeProperty('scale');
 		if (!reducedMotion && active.scale < 1) {
 			active.frame?.animate?.([{ scale: active.scale }, { scale: 1 }], {
@@ -401,7 +474,7 @@
 	}
 
 	function handlePhotoClick(event: MouseEvent) {
-		if (!suppressClick || event.detail === 0) onClose();
+		if (!suppressClick || event.detail === 0) onClose(0, event.detail === 0);
 		suppressClick = false;
 	}
 
@@ -415,6 +488,7 @@
 	onDestroy(() => {
 		trackAnimation?.cancel();
 		detailAnimation?.cancel();
+		dismissAnimation?.cancel();
 		clearTimeout(copyTimeout);
 	});
 
@@ -498,7 +572,7 @@
 		dialog.inert = true;
 		dialog.style.pointerEvents = 'none';
 	}}
-	onclick={onClose}
+	onclick={(event) => onClose(0, event.detail === 0)}
 	role="dialog"
 	tabindex="-1"
 	aria-modal="true"
@@ -529,7 +603,7 @@
 		contentLayout="center"
 		onclick={(e: MouseEvent) => {
 			e.stopPropagation();
-			onClose();
+			onClose(0, e.detail === 0);
 		}}
 		class="lightbox-close absolute top-4 right-4 z-10 inline-flex min-h-11 !w-auto min-w-11 rounded-full !p-0 text-white transition-all hover:bg-white/20"
 		tilt={false}
@@ -827,6 +901,12 @@
 	.photo-viewport {
 		touch-action: pan-y pinch-zoom;
 	}
+	@media (max-width: 767px) {
+		.photo-viewport {
+			touch-action: pinch-zoom;
+			touch-action: pan-down pinch-zoom;
+		}
+	}
 
 	.photo-track {
 		transform: translate3d(var(--photo-offset), 0, 0);
@@ -887,7 +967,7 @@
 	:global(:root.album-photo-transition::view-transition-group(album-photo-frame)) {
 		z-index: 1;
 		animation-duration: var(--album-photo-duration);
-		animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+		animation-timing-function: var(--album-photo-ease, cubic-bezier(0.32, 0.72, 0, 1));
 	}
 
 	:global(:root.album-photo-transition::view-transition-old(album-photo-frame)),
@@ -895,6 +975,49 @@
 		height: 100%;
 		object-fit: contain;
 		mix-blend-mode: normal;
+	}
+
+	:global(:root.album-photo-transition::view-transition-image-pair(album-photo-frame)) {
+		overflow: hidden;
+		animation: album-photo-frame-radius var(--album-photo-duration)
+			var(--album-photo-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+	}
+
+	:global(:root.album-photo-transition::view-transition-old(album-photo-frame)) {
+		animation: album-photo-frame-out var(--album-photo-duration) step-end both;
+	}
+
+	:global(:root.album-photo-transition::view-transition-new(album-photo-frame)) {
+		animation: album-photo-frame-in var(--album-photo-duration) step-end both;
+	}
+
+	@keyframes -global-album-photo-frame-radius {
+		from {
+			border-radius: var(--album-photo-radius-from, 12px);
+		}
+		to {
+			border-radius: var(--album-photo-radius-to, 12px);
+		}
+	}
+
+	@keyframes -global-album-photo-frame-out {
+		0% {
+			opacity: 1;
+		}
+		55%,
+		100% {
+			opacity: 0;
+		}
+	}
+
+	@keyframes -global-album-photo-frame-in {
+		0% {
+			opacity: 0;
+		}
+		55%,
+		100% {
+			opacity: 1;
+		}
 	}
 
 	:global(:root.album-photo-transition .lightbox-close) {

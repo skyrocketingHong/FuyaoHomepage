@@ -143,8 +143,8 @@
 		};
 	});
 
-	function handleLightboxClose() {
-		if (lightboxState.onClose) lightboxState.onClose();
+	function handleLightboxClose(velocity?: number, keyboard?: boolean) {
+		if (lightboxState.onClose) lightboxState.onClose(velocity, keyboard);
 		else lightboxState.close();
 	}
 
