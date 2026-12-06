@@ -25,7 +25,7 @@
 	} = $props<{
 		posts: BlogPost[];
 		activeCategory?: string;
-		onSelect: (post: BlogPost) => void;
+		onSelect: (post: BlogPost, event: MouseEvent) => void;
 	}>();
 
 	import { Calendar, Tag } from 'lucide-svelte';
@@ -101,7 +101,8 @@
 		return groupedPosts.map(([year, groupPosts]) => {
 			const items: SidebarItemType[] = groupPosts.map((post) => ({
 				label: post.title,
-				onClick: () => onSelect(post),
+				onClick: (event) => onSelect(post, event),
+				blogArticleKey: `sidebar:${post.file ?? post.slug}`,
 				isActive: page.url.pathname.includes(post.slug),
 				component: Marquee,
 				componentProps: { text: post.title }

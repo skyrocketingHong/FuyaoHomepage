@@ -42,6 +42,7 @@ import { navigateBlogFilter } from '$lib/components/blog/listTransition';
 import { getBlogPageKind } from '$lib/config/index';
 import { findBlogPostForPath, getBlogPostCategories } from '$lib/utils/domain/blogRoute';
 import {
+	openBlogArticle,
 	registerBlogArticleTransition,
 	returnFromBlogArticle
 } from '$lib/components/blog/articleTransition';
@@ -184,15 +185,13 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 	}
 
 	// 选择文章
-	function selectPost(post: BlogPost) {
-		selectedPost = post;
-		void goto(resolve(getPostUrl({ ...post, category: post.category ?? '' }, activeCategory)), {
+	function selectPost(post: BlogPost, event: MouseEvent) {
+		const url = getPostUrl({ ...post, category: post.category ?? '' }, activeCategory);
+		void openBlogArticle(url, `sidebar:${post.file ?? post.slug}`, undefined, event, {
 			keepFocus: true,
 			noScroll: true,
-			replaceState: false
+			commit: () => sidebarState.closeMobileDrawer()
 		});
-
-		sidebarState.closeMobileDrawer();
 	}
 
 	// 关闭文章
@@ -253,7 +252,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 				sidebarState.updateList(sidebarListId, {
 					posts: posts,
 					activeCategory: activeCategory,
-					onSelect: (post: BlogPost) => selectPost(post)
+					onSelect: selectPost
 				});
 			} else {
 				sidebarListId = sidebarState.setList(
@@ -261,7 +260,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 					{
 						posts: posts,
 						activeCategory: activeCategory,
-						onSelect: (post: BlogPost) => selectPost(post)
+						onSelect: selectPost
 					},
 					'nav.list',
 					BLOG_MODES as SidebarViewMode[]

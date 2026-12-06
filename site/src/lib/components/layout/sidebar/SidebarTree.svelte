@@ -191,6 +191,8 @@
 				icon={item.icon}
 				href={item.href}
 				onclick={item.onClick}
+				data-blog-card={item.blogArticleKey}
+				data-blog-sidebar-card={item.blogArticleKey ? '' : undefined}
 				isActive={item.isActive}
 				class={item.class}
 			>
@@ -206,6 +208,8 @@
 				icon={item.icon}
 				href={item.href}
 				onclick={item.onClick}
+				data-blog-card={item.blogArticleKey}
+				data-blog-sidebar-card={item.blogArticleKey ? '' : undefined}
 				isActive={item.isActive}
 				class={item.class}
 			/>

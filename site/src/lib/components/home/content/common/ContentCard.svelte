@@ -20,6 +20,9 @@
 		tag?: string;
 		/** 链接地址 (当 tag 为 'a' 时使用) */
 		href?: string;
+		'data-blog-card'?: string;
+		'data-blog-card-url'?: string;
+		'data-blog-article-link'?: string;
 		/** 链接打开方式 */
 		target?: string;
 		/** 点击事件处理 */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { registerBlogArticleTransition } from '$lib/components/blog/articleTransition';
 	/**
 	 * 最新博客文章组件
 	 *
@@ -49,6 +50,7 @@
 	onMount(() => {
 		fetchPosts();
 	});
+	registerBlogArticleTransition();
 </script>
 
 <div class="pt-4">
@@ -77,9 +79,13 @@
 			{/each}
 		{:else}
 			{#each posts as post (post.slug)}
+				{@const article = `/blog/${post.categories[0]}/${post.slug}/`}
 				<ContentCard
 					tag="a"
 					href="/blog/{post.categories[0]}/{post.slug}"
+					data-blog-card={article}
+					data-blog-card-url={article}
+					data-blog-article-link=""
 					class="group block transition-all duration-300"
 					tilt={true}
 					opaque={true}
@@ -89,7 +95,10 @@
 							<!-- 上部：标题和描述 -->
 							<div>
 								<div class="flex items-start justify-between gap-2">
-									<h3 class="min-w-0 flex-1 pr-2 text-base font-semibold text-foreground">
+									<h3
+										data-blog-title
+										class="min-w-0 flex-1 pr-2 text-base font-semibold text-foreground"
+									>
 										<Marquee text={post.title} class="w-full" />
 									</h3>
 									<span

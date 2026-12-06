@@ -18,11 +18,12 @@ export interface BlogArticleOrigin {
 }
 
 let pendingOpen:
-	| { origin: BlogArticleOrigin; card: HTMLButtonElement; keyboard: boolean }
+	| { origin: BlogArticleOrigin; card: HTMLElement; keyboard: boolean; commit?: () => void }
 	| undefined;
 let pendingClose: { to: string; keyboard: boolean } | undefined;
 let restoring: BlogArticleOrigin | undefined;
 let lastReturn: BlogArticleOrigin | undefined;
+let linkOrigin: BlogArticleOrigin | undefined;
 let activeTransition: ViewTransition | undefined;
 let activeNavigation: OnNavigate | undefined;
 let releaseTransition: (() => void) | undefined;
@@ -35,7 +36,8 @@ export function openBlogArticle(
 	to: `/blog/${string}/`,
 	key: string,
 	count: number | undefined,
-	event: MouseEvent
+	event: MouseEvent,
+	options?: { keepFocus?: boolean; noScroll?: boolean; commit?: () => void }
 ) {
 	const card = event.currentTarget;
 	if (!(card instanceof HTMLButtonElement)) return goto(resolve(to));
@@ -47,9 +49,13 @@ export function openBlogArticle(
 		count,
 		scrollTop: mainContent()?.scrollTop ?? 0
 	};
-	const request = { origin, card, keyboard: event.detail === 0 };
+	const request = { origin, card, keyboard: event.detail === 0, commit: options?.commit };
 	pendingOpen = request;
-	return goto(resolve(to), { state: { blogArticleOrigin: origin } }).finally(() => {
+	return goto(resolve(to), {
+		keepFocus: options?.keepFocus,
+		noScroll: options?.noScroll,
+		state: { blogArticleOrigin: origin }
+	}).finally(() => {
 		if (pendingOpen === request) pendingOpen = undefined;
 	});
 }
@@ -67,7 +73,7 @@ export function restoredBlogArticleCount() {
 }
 
 function findCard(origin: BlogArticleOrigin) {
-	return Array.from(document.querySelectorAll<HTMLButtonElement>('[data-blog-card]')).find(
+	return Array.from(document.querySelectorAll<HTMLElement>('[data-blog-card]')).find(
 		(card) => card.dataset.blogCard === origin.card && !card.closest('[inert]')
 	);
 }
@@ -78,7 +84,10 @@ function articleHeading() {
 
 function isVisible(element: HTMLElement | null | undefined) {
 	const rect = element?.getBoundingClientRect();
-	const viewport = mainContent()?.getBoundingClientRect();
+	const viewport =
+		element
+			?.closest('.main-content, .drawer-panel, [data-blog-sidebar-card]')
+			?.getBoundingClientRect() ?? document.documentElement.getBoundingClientRect();
 	return !!(
 		rect &&
 		viewport &&
@@ -127,11 +136,29 @@ export function registerBlogArticleTransition() {
 		if (!from || !to || to.url.hash) return;
 		const fromAddress = address(from.url);
 		const toAddress = address(to.url);
-		const previous = page.state.blogArticleOrigin;
+		const link =
+			navigation.type === 'link' && navigation.event.target instanceof Element
+				? navigation.event.target.closest<HTMLAnchorElement>('[data-blog-article-link]')
+				: null;
+		const key = link?.dataset.blogCard;
+		const linked =
+			link && key
+				? {
+						origin: {
+							list: fromAddress,
+							article: toAddress,
+							card: key,
+							scrollTop: mainContent()?.scrollTop ?? 0
+						},
+						card: link,
+						keyboard: navigation.type === 'link' && navigation.event.detail === 0
+					}
+				: undefined;
+		const previous = page.state.blogArticleOrigin ?? linkOrigin;
 		const opening =
 			pendingOpen?.origin.list === fromAddress && pendingOpen.origin.article === toAddress
 				? pendingOpen
-				: undefined;
+				: linked;
 		const returning =
 			previous?.article === fromAddress &&
 			previous.list === toAddress &&
@@ -143,11 +170,16 @@ export function registerBlogArticleTransition() {
 			lastReturn.article === toAddress;
 		const origin = opening?.origin ?? (returning ? previous : replaying ? lastReturn : undefined);
 		if (!origin) return;
+		if (linked) linkOrigin = linked.origin;
+		else if (returning) linkOrigin = undefined;
+		const commit = opening && 'commit' in opening ? opening.commit : undefined;
 
 		const oldArticle = document.querySelector<HTMLElement>('[data-blog-article]');
 		const oldCard = opening?.card ?? (replaying ? findCard(origin) : undefined);
 		const oldSurface = returning ? oldArticle : oldCard;
-		const oldHeading = oldSurface?.querySelector<HTMLElement>('[data-blog-title]');
+		const oldHeading = oldSurface?.querySelector<HTMLElement>(
+			oldSurface.hasAttribute('data-blog-sidebar-card') ? '[role="group"]' : '[data-blog-title]'
+		);
 		const oldCover = loadedCover(oldSurface);
 		const root = document.documentElement;
 		const reduced = prefersReducedMotion.current;
@@ -192,7 +224,10 @@ export function registerBlogArticleTransition() {
 				cleanup();
 			});
 		};
-		if (!start || !oldHeading) return finishWithoutTransition;
+		if (!start || !oldHeading) {
+			commit?.();
+			return finishWithoutTransition;
+		}
 
 		const removeNames = [setTransitionName(oldHeading, 'blog-article-title')];
 		if (oldCover && Number(getComputedStyle(oldCover).opacity) >= 0.95) {
@@ -201,10 +236,15 @@ export function registerBlogArticleTransition() {
 		return new Promise<void | (() => void)>((resume) => {
 			try {
 				const transition = start(async () => {
+					commit?.();
 					resume();
 					await navigation.complete;
 					const destination = await focusDestination();
-					const title = destination?.querySelector<HTMLElement>('[data-blog-title]');
+					const title = destination?.querySelector<HTMLElement>(
+						destination.hasAttribute('data-blog-sidebar-card')
+							? '[role="group"]'
+							: '[data-blog-title]'
+					);
 					if (!title || !isVisible(title)) {
 						transition.skipTransition();
 						return;
@@ -231,6 +271,7 @@ export function registerBlogArticleTransition() {
 				void transition.ready.catch(() => {});
 				void transition.finished.then(finish, finish);
 			} catch {
+				commit?.();
 				for (const remove of removeNames) remove();
 				root.dataset.blogArticleTransition = 'instant';
 				resume(finishWithoutTransition);

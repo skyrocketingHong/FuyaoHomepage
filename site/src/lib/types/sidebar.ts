@@ -30,7 +30,9 @@ export interface SidebarItemType {
 	/** 链接地址 */
 	href?: Pathname;
 	/** 点击回调 */
-	onClick?: () => void;
+	onClick?: (event: MouseEvent) => void;
+	/** 文章来源标识，用于和阅读器标题匹配。 */
+	blogArticleKey?: string;
 	/** 是否处于激活状态 */
 	isActive?: boolean;
 	/** 自定义 CSS 类名 */

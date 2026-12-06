@@ -42,7 +42,7 @@
 		color?: string;
 		icon?: ComponentType;
 		href?: Pathname;
-		onclick?: () => void;
+		onclick?: (event: MouseEvent) => void;
 		isActive?: boolean;
 		children?: Snippet;
 		class?: string;
