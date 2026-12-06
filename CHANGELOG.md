@@ -4,6 +4,12 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.2.8 (2026-12-06)
+
+### Fixed
+
+- Import icons individually to reduce CPU time and peak memory during static builds on small servers.
+
 ## 27.2.7 (2026-12-06)
 
 ### Changed
