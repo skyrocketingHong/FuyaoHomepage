@@ -64,6 +64,7 @@
 
 		<div
 			id={panelId}
+			data-payment-details
 			class="pass-card__details grid min-h-0 min-w-0"
 			inert={!selected}
 			aria-hidden={!selected}

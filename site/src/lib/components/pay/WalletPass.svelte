@@ -48,7 +48,7 @@
 	interface Props {
 		payment: WalletPayment;
 		selected?: boolean;
-		onselect?: () => void;
+		onselect?: (event: MouseEvent) => void;
 	}
 
 	let { payment, selected = false, onselect }: Props = $props();

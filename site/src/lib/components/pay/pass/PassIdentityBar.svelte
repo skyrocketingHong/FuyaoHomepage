@@ -28,7 +28,7 @@
 		selected?: boolean;
 		controlsId?: string;
 		label?: string;
-		onselect?: () => void;
+		onselect?: (event: MouseEvent) => void;
 		iconSurface?: string;
 	}
 

@@ -19,7 +19,7 @@
 
 	interface Props {
 		selected?: boolean;
-		onselect?: () => void;
+		onselect?: (event: MouseEvent) => void;
 	}
 
 	let { selected = false, onselect }: Props = $props();

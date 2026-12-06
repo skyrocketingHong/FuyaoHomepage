@@ -9,7 +9,7 @@
 	 *
 	 * @prop payments - 按业务优先级排列的支付方式配置数组。
 	 */
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import QRCode from 'qrcode';
 	import PaymentIntro from '$lib/components/pay/PaymentIntro.svelte';
 	import WalletPass from '$lib/components/pay/WalletPass.svelte';
@@ -67,7 +67,11 @@
 	let stackElement = $state<HTMLDivElement>();
 	let dockRulerElement = $state<HTMLSpanElement>();
 	let underlapRulerElement = $state<HTMLSpanElement>();
-	let measuredLayout = $state<PaymentLayout | null>(null);
+	let layoutMeasurement = $state.raw<{
+		width: number;
+		height: number;
+		tokens: PaymentLayoutTokens;
+	}>();
 
 	let visualPayments = $derived(
 		processedPayments.toReversed?.() ?? [...processedPayments].reverse()
@@ -79,6 +83,17 @@
 		const paymentIndex = visualPayments.findIndex((payment) => payment.id === expandedPassId);
 		return paymentIndex >= 0 ? paymentIndex : introVisualIndex;
 	});
+	let measuredLayout = $derived(
+		layoutMeasurement
+			? calculateLayout(
+					layoutMeasurement.width,
+					layoutMeasurement.height,
+					visualCardCount,
+					activeVisualIndex,
+					layoutMeasurement.tokens
+				)
+			: null
+	);
 	let stackStyle = $derived.by(() => {
 		if (!measuredLayout) return '';
 		return [
@@ -234,14 +249,151 @@
 		};
 	}
 
+	let motionRevision = 0;
+	let motions: { node: HTMLElement; animation: Animation }[] = [];
+
+	function cancelMotion() {
+		motionRevision += 1;
+		for (const { animation } of motions) animation.cancel();
+		motions = [];
+	}
+
+	function animate(
+		node: HTMLElement,
+		frames: Keyframe[],
+		duration: number,
+		easing = 'ease-in-out'
+	) {
+		const animation = node.animate(frames, { duration, easing, fill: 'both' });
+		motions.push({ node, animation });
+		void animation.finished.then(
+			() => animation.cancel(),
+			() => {}
+		);
+	}
+
+	function readRelativeRect(node: Element, card: DOMRect) {
+		const box = node.getBoundingClientRect();
+		return { x: box.left - card.left, y: box.top - card.top, width: box.width, height: box.height };
+	}
+
+	async function animateSelection(event: MouseEvent, select: () => void) {
+		const stack = stackElement;
+		if (event.currentTarget instanceof HTMLElement)
+			event.currentTarget.focus({ preventScroll: true });
+		if (!stack || typeof stack.animate !== 'function') {
+			select();
+			return;
+		}
+
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const mobile = matchMedia('(width < 768px)').matches;
+		const duration = reduced ? 150 : event.detail === 0 ? (mobile ? 350 : 220) : mobile ? 450 : 300;
+		const previous = Array.from(
+			stack.querySelectorAll<HTMLElement>('.wallet-stack-item'),
+			(node) => {
+				const box = node.getBoundingClientRect();
+				const details = node.querySelector<HTMLElement>('[data-payment-details]');
+				const open = details ? !details.inert : false;
+				const fading =
+					details &&
+					motions.some(
+						(motion) => motion.node === details && motion.animation.playState !== 'idle'
+					);
+				const opacity = details && (open || fading) ? Number(getComputedStyle(details).opacity) : 0;
+				const areas =
+					reduced || !details
+						? []
+						: Array.from(
+								details.querySelectorAll<HTMLElement>(
+									'.payment-pass__qr-zone, .pass-action:not(a), .pass-action--link > *'
+								),
+								(area) => ({ area, rect: readRelativeRect(area, box) })
+							);
+				return { node, top: box.top, details, open, opacity, areas };
+			}
+		);
+		cancelMotion();
+		const revision = motionRevision;
+		select();
+		await tick();
+		if (revision !== motionRevision || !stack.isConnected) return;
+
+		for (const { node, top, details, open, opacity, areas } of previous) {
+			if (!node.isConnected) continue;
+			const box = node.getBoundingClientRect();
+			// Read the local detail rectangles before the card's inverse translation is applied.
+			const areaPositions = areas
+				.filter(({ area }) => area.isConnected)
+				.map(({ area, rect }) => ({ area, rect, next: readRelativeRect(area, box) }));
+			const offset = top - box.top;
+			if (!reduced && Math.abs(offset) > 0.5) {
+				const transform = getComputedStyle(node).transform;
+				animate(
+					node,
+					[
+						{ transform: `translateY(${offset}px) ${transform === 'none' ? '' : transform}` },
+						{ transform }
+					],
+					duration
+				);
+			}
+			if (!details) continue;
+			const selected = !details.inert;
+			if (!selected && !open && opacity === 0) continue;
+
+			if (reduced) {
+				animate(details, [{ opacity }, { opacity: selected ? 1 : 0 }], duration, 'ease-out');
+				continue;
+			}
+			const frames = selected
+				? [{ opacity }, { opacity, offset: opacity ? 0 : 0.5 }, { opacity: 1 }]
+				: [{ opacity }, { opacity: 0, offset: 0.3 }, { opacity: 0 }];
+			animate(details, frames, duration, 'linear');
+
+			for (const { area, rect, next } of areaPositions) {
+				if (!rect.width || !rect.height) continue;
+				if (!next.width || !next.height) continue;
+				const x = rect.x - next.x;
+				const y = rect.y - next.y;
+				const scaleX = rect.width / next.width;
+				const scaleY = rect.height / next.height;
+				if (
+					Math.abs(x) < 0.5 &&
+					Math.abs(y) < 0.5 &&
+					Math.abs(scaleX - 1) < 0.01 &&
+					Math.abs(scaleY - 1) < 0.01
+				)
+					continue;
+				animate(
+					area,
+					[
+						{
+							transform: `translate(${x}px,${y}px) scale(${scaleX},${scaleY})`,
+							transformOrigin: '0 0'
+						},
+						{ transform: 'none', transformOrigin: '0 0' }
+					],
+					duration,
+					'cubic-bezier(.32,.72,0,1)'
+				);
+			}
+		}
+	}
+
 	/** 展开未选中的支付卡片；再次选择当前卡片时恢复默认堆叠。 */
-	function togglePaymentPass(paymentId: string) {
-		expandedPassId = expandedPassId === paymentId ? null : paymentId;
+	function togglePaymentPass(event: MouseEvent, paymentId: string) {
+		void animateSelection(event, () => {
+			expandedPassId = expandedPassId === paymentId ? null : paymentId;
+		});
 	}
 
 	/** “支持本站”代表默认状态，重复选择默认状态不会触发状态更新。 */
-	function restoreDefaultStack() {
-		if (expandedPassId !== null) expandedPassId = null;
+	function restoreDefaultStack(event: MouseEvent) {
+		if (expandedPassId === null) return;
+		void animateSelection(event, () => {
+			if (expandedPassId !== null) expandedPassId = null;
+		});
 	}
 
 	/** 将固定视觉层级和当前 Y 轴目标映射为卡片局部 CSS 变量。 */
@@ -258,22 +410,19 @@
 		const element = stackElement;
 		const dockRuler = dockRulerElement;
 		const underlapRuler = underlapRulerElement;
-		const count = visualCardCount;
-		const selectedIndex = activeVisualIndex;
-		if (!element || !dockRuler || !underlapRuler || count === 0) return;
+		if (!element || !dockRuler || !underlapRuler) return;
 
 		const updateLayout = () => {
 			const { width, height } = element.getBoundingClientRect();
 			if (width <= 0 || height <= 0) return;
 			const dockHeight = dockRuler.getBoundingClientRect().height;
 			const cardUnderlapHeight = underlapRuler.getBoundingClientRect().height;
-			measuredLayout = calculateLayout(
+			cancelMotion();
+			layoutMeasurement = {
 				width,
 				height,
-				count,
-				selectedIndex,
-				readLayoutTokens(element, dockHeight, cardUnderlapHeight)
-			);
+				tokens: readLayoutTokens(element, dockHeight, cardUnderlapHeight)
+			};
 		};
 
 		updateLayout();
@@ -286,6 +435,8 @@
 
 	onMount(() => {
 		let active = true;
+		const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+		motionPreference.addEventListener('change', cancelMotion);
 
 		async function processPayments() {
 			if (payments.length === 0) {
@@ -336,6 +487,8 @@
 		void processPayments();
 		return () => {
 			active = false;
+			motionPreference.removeEventListener('change', cancelMotion);
+			cancelMotion();
 		};
 	});
 </script>
@@ -381,7 +534,7 @@
 				<WalletPass
 					{payment}
 					selected={expandedPassId === payment.id}
-					onselect={() => togglePaymentPass(payment.id)}
+					onselect={(event) => togglePaymentPass(event, payment.id)}
 				/>
 			</div>
 		{/each}
@@ -428,14 +581,5 @@
 		height: var(--payment-card-visual-height);
 		transform: translate3d(0, var(--payment-card-translate-y), 0);
 		z-index: var(--payment-card-z-index);
-		transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-		will-change: transform;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.wallet-stack-item {
-			transition-duration: 0ms;
-			will-change: auto;
-		}
 	}
 </style>
