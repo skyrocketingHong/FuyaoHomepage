@@ -1,0 +1,15 @@
+{
+	"detector": {
+		"ignoreRules": [],
+		"ignoreFiles": [],
+		"ignoreValues": [
+			{
+				"rule": "overused-font",
+				"value": "helvetica",
+				"files": ["site/src/lib/components/ui/background/MosaicInfo.svelte"],
+				"createdAt": "2026-12-06T05:37:02.864Z",
+				"reason": "Agent: the MTR station-name treatment has used the bundled Helvetica Neue Medium since 35c6b835; the transition change only adds shared-element identifiers to that typography."
+			}
+		]
+	}
+}
