@@ -9,56 +9,40 @@
 <h1 align="center">Fuyao Homepage</h1>
 
 <p align="center">
+  A static personal homepage and content site built with SvelteKit, Svelte 5, and TypeScript.
+</p>
+
+<p align="center">
   <a href="https://github.com/skyrocketingHong/FuyaoHomepage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/skyrocketingHong/FuyaoHomepage/ci.yml?branch=main&amp;label=CI" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&amp;logoColor=white" alt="Svelte 5">
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodedotjs&amp;logoColor=white" alt="Node.js 22 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0 license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-blue" alt="AGPL-3.0-only license"></a>
 </p>
 
-Fuyao Homepage is a static personal homepage and content site built with SvelteKit, Svelte 5, and TypeScript. It combines a profile dashboard, blog, travel footprint, photo albums, friend links, and a support page with responsive navigation, bilingual content, Markdown processing, external production data, and rollback-safe static deployment.
+Fuyao Homepage is a static personal website with six sections: home, blog, travel footprint, photo albums, friend links, and support. It supports English and Simplified Chinese, light and dark themes, and separate desktop and mobile layouts.
 
-The public repository contains source code, baseline public assets, configuration samples, and demonstration content. Real site configuration, articles, travel data, albums, and server-side secrets can remain outside the repository, so development and continuous integration never depend on personal production data.
+This repository only holds the source code, sample configs, and demo content, so you can run or build it locally without any personal data. The site works on its own as plain static files and also serves as the first theme (`fuyao-homepage`) for [FuyaoManager](https://github.com/skyrocketingHong/FuyaoManager).
 
-## Highlights
+## Features
 
-- Provides six primary destinations: home, blog, footprint, albums, friends, and support, with layouts optimized separately for desktop and mobile.
-- Uses Svelte 5 Runes, TypeScript, and Tailwind CSS 4, with complete light and dark theme support.
-- Includes English and Simplified Chinese interfaces with crossfade transitions during locale changes.
-- Offers flowing gradients, Hong Kong MTR mosaics, Bing daily wallpapers, and solid backgrounds with layered image-failure fallbacks.
-- Uses a Liquid Glass component system and a shared WebGL compositor, falling back to CSS or static materials when required.
-- Generates blog listings, categories, tags, full-text search, RSS, Sitemap, and static article pages from Markdown, with GFM, math, syntax highlighting, and table-of-contents support.
-- Organizes albums from EXIF metadata, generates responsive WebP thumbnails and yearly indexes, and serves originals and thumbnails through stable external media paths.
-- Displays travel footprints with AMap, including city and place lists, place search, and YAML generation tools.
-- Displays analytics and coding activity through public proxy endpoints without exposing API tokens to the browser.
-- Manages site settings and content paths with versioned YAML schemas; production builds reject placeholders, unknown fields, out-of-root paths, and secret fields.
-- Isolates source, production content, and generated files through read-only build-input snapshots, preventing builds from modifying authoritative content.
-- Includes privacy audits, automated tests, immutable releases, health checks, atomic switching, and failure rollback.
-
-## Technology
-
-| Area               | Main technologies                                                   |
-| :----------------- | :------------------------------------------------------------------ |
-| Application        | SvelteKit, Svelte 5, Vite                                           |
-| Languages          | TypeScript, JavaScript                                              |
-| Styling and UI     | Tailwind CSS 4, Tailwind Variants, Lucide, Simple Icons             |
-| Content processing | Unified, Remark, Rehype, Gray Matter, KaTeX, Highlight.js           |
-| Search             | Fuse.js                                                             |
-| Image processing   | Sharp, Exifr                                                        |
-| Configuration      | YAML, versioned schemas, build-time allowlist validation            |
-| Output             | `adapter-static`, prerendered pages, external album media           |
-| Quality            | Svelte Check, ESLint, Prettier, Node.js Test Runner, GitHub Actions |
+- **Six pages**: Home profile, Markdown blog, travel footprint map, photo albums, friend links, and support page, with navigation tailored for desktop and mobile.
+- **Themes, languages, and backgrounds**: Light and dark themes, English and Simplified Chinese with smooth transitions, plus four background modes (flowing gradient, Hong Kong MTR mosaic, Bing daily wallpaper, and solid color).
+- **Liquid Glass UI**: Translucent glass surfaces driven by a shared WebGL2 blur compositor, falling back to CSS `backdrop-filter` or static surfaces when unsupported.
+- **Markdown blog**: Generates post lists, categories, tags, full-text search, table of contents, syntax highlighting, KaTeX math, RSS, and Sitemap from Markdown files.
+- **Photo albums**: Reads photo EXIF metadata, generates WebP thumbnails and yearly indexes, and serves originals and thumbnails from a separate media path.
+- **Travel footprint**: Displays visited cities and places on AMap with list views, place search, and YAML data helpers.
+- **Optional external stats**: Shows GitHub repositories, visitor stats, and WakaTime coding activity through public proxy URLs so API tokens never reach the browser.
+- **Code and content separation**: Production configs, articles, albums, and favicons stay outside the repository and are validated before the static site is built.
 
 ## Requirements
 
-Development and demonstration builds require:
-
-- Node.js 22 or later
-- npm, with dependency versions locked by `package-lock.json`
-- A browser with WebGL2, CSS Mask, and modern `backdrop-filter` support; unsupported effects degrade to fallback materials
-
-Production deployments may use Linux, systemd, and Caddy. The static build itself does not require a database or a build process running on the web server.
+- Node.js 22 or later and npm
+- A modern browser with WebGL2, CSS Mask, and `backdrop-filter` support (effects degrade gracefully on older browsers)
+- Any static file host for deployment (no database or server runtime required; optional Linux systemd and Caddy templates are included)
 
 ## Quick Start
+
+Run all commands from the repository root:
 
 ```bash
 git clone https://github.com/skyrocketingHong/FuyaoHomepage.git
@@ -67,223 +51,113 @@ npm ci
 npm run dev
 ```
 
-Run these commands from the repository root. The root npm workspace forwards site commands to `site/` and maintains the only dependency lockfile.
+The dev server boots with the sample configs in `site/config/` and demo content in `site/fixtures/content/`. Open the local URL shown by Vite.
 
-The development server uses the public samples in `site/config/*.example.yaml` and `site/fixtures/content/`. Open the local URL printed by Vite; no production configuration or personal content is required.
-
-Create and preview a demonstration build:
+To build and preview the demo site locally:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The output is written to `site/build/`. `npm run build` uses public fixtures and is suitable for local verification and CI; it does not validate production configuration.
+Static files are written to `site/build/`.
 
-## Configuration and Content
+## Configuration and Deployment
 
-### Development and CI
+Development and CI run on the built-in sample configs and demo content. Do not put personal data into `site/config/*.example.yaml` or `site/fixtures/content/`.
 
-Development uses versioned public inputs from the repository:
+To build your own site, keep your real files outside the repository and point three environment variables at them:
 
-```text
-site/config/
-├── site.example.yaml       # Public site-configuration sample
-└── content.example.yaml    # Content-path mapping sample
+| Variable             | Contents                                         |
+| :------------------- | :----------------------------------------------- |
+| `FUYAO_CONFIG_ROOT`  | Directory holding `site.yaml` and `content.yaml` |
+| `FUYAO_CONTENT_ROOT` | Directory holding posts, YAML data, and albums   |
+| `FUYAO_FAVICON_ROOT` | Directory holding site favicons                  |
 
-site/fixtures/content/
-├── posts/                  # Demonstration articles
-├── data/                   # Footprint, friend, payment, and social data
-└── albums/                 # Demonstration metadata and empty media directories
-```
+Then run `npm run build:production`. Everything in `site.yaml` is sent to the browser, so keep API tokens, passwords, and private keys out of it and put services such as Cloudflare or WakaTime behind your own proxy.
 
-These files support development, tests, and CI. Do not replace them with real production data.
-
-### Production
-
-Production builds require at least three external input directories:
-
-| Variable             | Contents                                            |
-| :------------------- | :-------------------------------------------------- |
-| `FUYAO_CONFIG_ROOT`  | Directory containing `site.yaml` and `content.yaml` |
-| `FUYAO_CONTENT_ROOT` | Persistent root for articles, data, and albums      |
-| `FUYAO_FAVICON_ROOT` | Production favicon directory                        |
-
-The deployment templates use `/srv/fuyao` as an example root, including `/srv/fuyao/shared/config/`. This path is neither generated automatically nor required by SvelteKit. When using another location, update every relevant `FUYAO_*` variable and the systemd and Caddy templates.
-
-Every `VITE_*` value is browser-visible. Fuyao Homepage does not store secrets in `VITE_*` variables. Tokens for services such as Cloudflare and WakaTime belong in a separate proxy or secret-management system; `site.yaml` contains only public proxy URLs with no embedded credentials.
-
-See [CONFIGURATION.md](./CONFIGURATION.md) for the complete schema, paths, secret boundaries, and production-build workflow.
+The build outputs static files to `site/build/` that can be served by any static host. For full config schemas, photo import, Caddy and systemd templates, low-memory content publishing, rollback, and FuyaoManager integration, see [CONFIGURATION.md](./CONFIGURATION.md).
 
 ## Commands
 
-| Command                    | Purpose                                                        |
-| :------------------------- | :------------------------------------------------------------- |
-| `npm run dev`              | Start the development server with public samples and fixtures  |
-| `npm run check`            | Run Svelte and TypeScript static checks                        |
-| `npm test`                 | Run the Node.js automated test suite                           |
-| `npm run lint`             | Check Prettier formatting and ESLint rules                     |
-| `npm run format`           | Format project files                                           |
-| `npm run build`            | Build and validate the public demonstration site               |
-| `npm run build:production` | Build from external production inputs and scan the result      |
-| `npm run preview`          | Preview an existing static build locally                       |
-| `npm run gen-blog`         | Prepare development content and regenerate blog indexes        |
-| `npm run gen-album:import` | Import photos and generate thumbnails and album metadata       |
-| `npm run gen-album:public` | Generate public album metadata with GPS removed                |
-| `npm run watch:content`    | Watch production article and album directories                 |
-| `npm run audit:privacy`    | Audit current and staged files for privacy and secret exposure |
-| `npm run audit:history`    | Audit the complete Git history                                 |
-| `npm run version:show`     | Show the version, Build Train, and build identifier            |
+| Command                    | Purpose                                                |
+| :------------------------- | :----------------------------------------------------- |
+| `npm run dev`              | Start the local dev server with demo data              |
+| `npm run build`            | Build and verify the demo site                         |
+| `npm run build:production` | Build from external production inputs and check output |
+| `npm run preview`          | Preview the built static site locally                  |
+| `npm run check`            | Run Svelte and TypeScript type checks                  |
+| `npm run lint`             | Check formatting with Prettier and lint with ESLint    |
+| `npm run format`           | Format files with Prettier                             |
+| `npm test`                 | Run the Node.js test suite                             |
+| `npm run gen-album:import` | Import photos and generate thumbnails and metadata     |
+| `npm run audit:privacy`    | Scan working and staged files for leaked secrets       |
 
-## Build and Verification
+Before pushing changes, run the same checks as CI: `npm run audit:privacy`, `npm run contracts:check`, `npm run check`, `npm run lint`, `npm test`, and `npm run build`.
 
-Run the following checks before submitting changes:
+## Tech Stack
 
-```bash
-npm run audit:privacy
-npm run contracts:check
-npm run check
-npm run lint
-npm test
-npm run build
+| Area               | Tools                                                                                |
+| :----------------- | :----------------------------------------------------------------------------------- |
+| Framework          | SvelteKit, Svelte 5, Vite                                                            |
+| Language           | TypeScript                                                                           |
+| Styling and icons  | Tailwind CSS 4, Lucide, Simple Icons                                                 |
+| Content and search | Unified, Remark, Rehype, Gray Matter, KaTeX, Highlight.js, Fuse.js                   |
+| Images             | Sharp, Exifr                                                                         |
+| Output and tooling | `@sveltejs/adapter-static`, AJV, Svelte Check, ESLint, Prettier, Node.js Test Runner |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Source["Public source (site/)"] --> Prep["prepare-build-inputs"]
+  External["External inputs (config, content, favicon)"] --> Prep
+  Prep --> Snapshot["Read-only snapshot (site/.fuyao/)"]
+  Snapshot --> Build["SvelteKit static build"]
+  Build --> Output["Static output (site/build/)"]
+  Media["External album media"] -. "Served directly" .-> Caddy["/media/albums/*"]
 ```
 
-GitHub Actions runs the same checks for pushes to `main` and for pull requests. The build validates blog indexes, Sitemap, RSS, favicons, album metadata, public file permissions, and final artifacts. It fails if secrets or server-only absolute paths are present.
+Source code and personal content stay separate. Each build assembles a read-only input snapshot under `site/.fuyao/` before running SvelteKit, so building never modifies your original content directory, and rolling back a release never touches your posts or photos. When used inside [FuyaoManager](https://github.com/skyrocketingHong/FuyaoManager), the platform drives builds through the shared theme contracts in `contracts/theme/`.
 
-Build from production inputs with:
-
-```bash
-export FUYAO_CONFIG_ROOT=/path/to/config
-export FUYAO_CONTENT_ROOT=/path/to/content
-export FUYAO_FAVICON_ROOT=/path/to/favicon
-export FUYAO_DEPLOY_LOCK="$PWD/site/.fuyao/production-build.lock"
-npm run build:production
-```
-
-`build:production` prepares and validates production inputs before running the static build and final artifact scan. To validate only the inputs, run `npm run inputs:prepare:production`. Production mode never falls back to demonstration data when an input is missing.
-
-## Architecture and Data Flow
+## Project Structure
 
 ```text
-Public source             External production inputs
-     │          ┌────────────┼─────────────┐
-     │       site.yaml    content/      favicon/
-     │          └────────────┼─────────────┘
-     └───────────────┐       │
-                     ▼       ▼
-             prepare-build-inputs
-                     │
-        Read-only site/.fuyao/ input snapshot
-                     │
-          ┌──────────┴──────────┐
-          ▼                     ▼
-     Blog/album indexes    SvelteKit prerender
-          └──────────┬──────────┘
-                     ▼
-                  site/build/
-                     │
-        Immutable release + optional health check
-                     │
-                     ▼
-             Atomic current switch
-
-External album originals and thumbnails ─── Caddy /media/albums/*
-```
-
-Configuration, content, and secrets remain in persistent storage such as `shared/`; every static build produces an independent release. A code rollback only switches `current` and does not delete or restore persistent content.
-
-Rounded content surfaces use G3 continuous corners through `corner-shape: superellipse(2)`, with `border-radius` as the browser fallback. An inset surface derives only its adjacent corners from the outer radius and actual inset. Full-bleed layers share the outer clip. Buttons, inputs, tabs, and other controls keep their own outlines.
-
-## Deployment Automation
-
-The repository includes the following production scripts and templates:
-
-- `site/scripts/deploy.ts` acquires the deployment lock, reads or clones source, validates production inputs, builds an independent release, switches `current`, and performs an optional health check.
-- `site/scripts/deploy-content.ts` creates a low-memory content release from the active application release, replaces mutable public content, performs health checks, and atomically switches `current` without running Vite.
-- `site/scripts/prepare-content-release.ts` validates and assembles articles, attachments, data YAML, album metadata, favicons, RSS, and Sitemap; album events first import photos and regenerate thumbnails and EXIF indexes.
-- `site/scripts/watch-content.ts` recursively watches articles and attachments, persistent `images/` and `wp-content/`, album originals, data YAML, and favicons, then coalesces rapid file events.
-- `deploy/systemd/` contains deployment and content-watcher service templates.
-- `deploy/caddy/` contains routing templates for static releases and external album media.
-
-The provided watcher uses `content-only` mode by default. It reuses the current application bundles through hard links, publishes mutable content as an independent release, and avoids Vite and SvelteKit prerendering on memory-constrained hosts. Content releases use the existing `200.html` fallback for blog routes; a later full code release restores prerendered article HTML. Mutable resources use browser and CDN `no-store` headers, the Service Worker adds a cache-bypass query to persistent media, and open pages check `release.json` every 30 seconds and reload after a release change.
-
-Roll out this feature with one full code release first so the active application contains the SPA fallback, mutable-resource Service Worker rules, and release polling. After that bootstrap release, ordinary content changes use only the content watcher and do not require another Vite build.
-
-Adapt the templates to the actual server paths, service accounts, domain, and secret-management method before installation. See [CONFIGURATION.md](./CONFIGURATION.md) for the full workflow, variable reference, Caddy mapping, and rollback procedure.
-
-## Project Layout
-
-```text
-├── contracts/theme/        # Theme contracts copied from FuyaoManager
-├── deploy/                 # systemd and Caddy deployment templates
-├── scripts/                # Repository tools for syncing and checking theme contracts
-├── site/                   # Site npm workspace and registered theme root
-│   ├── config/             # Public YAML configuration samples
-│   ├── fixtures/content/   # Demo posts, site data, and albums for development and CI
-│   ├── scripts/            # Site build, content processing, and deployment scripts
-│   │   └── verify-build.ts # Static build output checks
-│   ├── src/lib/            # Components, configuration loaders, styles, and translations
+├── contracts/theme/        # Theme contracts synced from FuyaoManager
+├── deploy/                 # Optional systemd and Caddy templates
+├── scripts/                # Contract sync and verification scripts
+├── site/                   # Main SvelteKit workspace and theme root
+│   ├── config/             # Sample YAML configs for development
+│   ├── fixtures/content/   # Demo posts, site data, and albums
+│   ├── scripts/            # Build, album, validation, and deploy scripts
+│   ├── src/lib/            # Components, config loaders, styles, and i18n
 │   ├── src/routes/         # SvelteKit pages and routes
-│   └── static/             # Fonts, favicons, and other static assets
+│   └── static/             # Fonts, favicons, and static assets
 └── tests/
-    ├── fixtures/           # Shared test helpers and fixtures
-    └── site/               # Mirrors the site directories under test
+    ├── fixtures/           # Shared test fixtures and helpers
+    └── site/               # Automated tests mirroring site/
 ```
 
-## Theme Role and Management Platform
+## Documentation
 
-This repository is the standalone public-site project and the first theme
-(`fuyao-homepage`, adapter `node22-sveltekit-static`) of the
-[FuyaoManager](https://github.com/skyrocketingHong/FuyaoManager) content
-management platform. The platform (management console, Go backend, theme
-registry, build/preview/publish pipeline) lives in its own repository and
-registers this project's `site/` as an external theme; this repository
-builds, tests, and serves independently of any running platform, database,
-or management API.
-
-Theme contracts are consumed through the version-controlled generated copy
-under `contracts/theme` (recorded in `contracts/theme/PROVENANCE.json`).
-Refresh it with:
-
-```bash
-node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
-npm run contracts:check   # drift check used by CI
-```
-
-Platform-driven builds inject the authoritative contracts explicitly through
-`FUYAO_THEME_CONTRACTS`; a broken or incompatible contract directory fails
-the build instead of falling back.
-
-## Data and Privacy
-
-- Production configuration, articles, footprints, friend links, payment data, and albums are excluded from the public repository by default.
-- `site.yaml` is browser-visible public configuration and must not contain tokens, passwords, private keys, or webhook secrets.
-- Public album metadata may contain EXIF GPS coordinates. Use `npm run gen-album:public` to remove coordinates before publishing a sanitized dataset.
-- `audit:privacy` checks current files, while `audit:history` checks Git history. Removing a secret from the latest commit does not invalidate earlier copies; exposed credentials must still be rotated.
-- Releases contain no links to `shared/`, and persistent content must never be deleted with a code release.
-
-## Versions and Documentation
-
-`site/version.json` is the only manually maintained source for the public site version, Build Train, and build sequence. Explicit version commands synchronize `site/package.json`, `site/theme.json`, and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version. Release changes are recorded in [CHANGELOG.md](./CHANGELOG.md).
-
-| Document                                                 | Contents                                                                           |
-| :------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| [CONFIGURATION.md](./CONFIGURATION.md)                   | Configuration schema, environment variables, content paths, builds, and deployment |
-| [CHANGELOG.md](./CHANGELOG.md)                           | Release history                                                                    |
-| [contracts/theme/README.md](./contracts/theme/README.md) | Theme-contract specification (generated copy; authority in FuyaoManager)           |
+| Document                                                 | Contents                                                                 |
+| :------------------------------------------------------- | :----------------------------------------------------------------------- |
+| [CONFIGURATION.md](./CONFIGURATION.md)                   | Config schema, environment variables, photo import, deploy, and rollback |
+| [CHANGELOG.md](./CHANGELOG.md)                           | Release history                                                          |
+| [contracts/theme/README.md](./contracts/theme/README.md) | Theme contract specification (synced copy from FuyaoManager)             |
 
 ## Acknowledgements
 
-- [imyan.ren](https://github.com/Yanren1225/imyan.ren) informed early visual and interaction design.
-- [hongkong-mtr-mosaic](https://github.com/sayidhe/hongkong-mtr-mosaic) inspired the Hong Kong MTR mosaic background.
-- [MTR-Sung](https://github.com/wobebebe/MTR-Sung) provides the MTR-inspired typeface reference.
+- [imyan.ren](https://github.com/Yanren1225/imyan.ren) for early visual and interaction inspiration.
+- [hongkong-mtr-mosaic](https://github.com/sayidhe/hongkong-mtr-mosaic) for inspiring the Hong Kong MTR mosaic background.
+- [MTR-Sung](https://github.com/wobebebe/MTR-Sung) for the MTR-inspired typeface reference.
 
 ## License
 
-Fuyao Homepage is licensed under the [GNU Affero General Public License v3.0](./LICENSE). Operators who make modified versions available over a network must comply with the corresponding-source obligations of AGPL-3.0.
+Licensed under the [GNU Affero General Public License v3.0 only](./LICENSE) (`AGPL-3.0-only`). If you run a modified version over a network, you must make the corresponding source code available under AGPL-3.0.
 
 ## AI-Assisted Development
 
-Generative AI was used to assist with coding during the development of this project.
+This project was developed with assistance from generative AI.
 
 [![Vibe PR](https://raw.githubusercontent.com/fenxer/llm-things/main/stickers/vibe-pr.svg)](https://github.com/fenxer/llm-things/blob/main/stickers/vibe-pr.svg)
