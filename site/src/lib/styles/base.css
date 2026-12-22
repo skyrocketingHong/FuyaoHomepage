@@ -49,8 +49,10 @@
 		background-clip: content-box; /* 配合 border 使用，确保内边距生效 */
 	}
 
-	::-webkit-scrollbar-thumb:hover {
-		background-color: var(--scrollbar-thumb-hover);
+	@media (hover: hover) {
+		::-webkit-scrollbar-thumb:hover {
+			background-color: var(--scrollbar-thumb-hover);
+		}
 	}
 }
 
@@ -360,6 +362,26 @@
 		translate: var(--blog-list-entry, 12px) 0;
 	}
 	100% {
+		opacity: 1;
+		translate: none;
+	}
+}
+
+/* Preflight suppresses the iOS tap rectangle. Keep a visible press even without motion. */
+@media (any-pointer: coarse) {
+	:where(a[href], button:enabled, [role='button'], summary):active,
+	[data-touch-pressed] {
+		opacity: 0.72;
+		box-shadow: none !important;
+	}
+}
+@media (hover: none) {
+	[data-lightbox-nav] {
+		opacity: 1;
+		min-width: 44px;
+		min-height: 44px;
+	}
+	.friend-link-icon {
 		opacity: 1;
 		translate: none;
 	}

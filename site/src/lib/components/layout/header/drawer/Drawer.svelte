@@ -555,8 +555,10 @@
 	.drawer-list-track:global([data-selection-ready]) :global(.sidebar-item-inactive) {
 		position: relative;
 	}
-	.drawer-list-track:global([data-selection-ready]) :global(.sidebar-item-inactive:hover) {
-		background-color: transparent;
+	@media (hover: hover) {
+		.drawer-list-track:global([data-selection-ready]) :global(.sidebar-item-inactive:hover) {
+			background-color: transparent;
+		}
 	}
 	.drawer-motion-surface {
 		opacity: 0;

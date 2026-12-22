@@ -91,11 +91,13 @@
 	{fadeSize}
 	title={isOverflowing && text ? text : undefined}
 	role="group"
-	onmouseenter={() => (isHovered = true)}
-	onmouseleave={() => (isHovered = false)}
-	ontouchstart={() => (isHovered = true)}
-	ontouchend={() => (isHovered = false)}
-	ontouchcancel={() => (isHovered = false)}
+	onpointerenter={(event: PointerEvent) => {
+		if (event.pointerType === 'mouse') isHovered = true;
+	}}
+	onpointerdown={() => (isHovered = true)}
+	onpointerup={(event: PointerEvent) => (isHovered = event.pointerType === 'mouse')}
+	onpointerleave={() => (isHovered = false)}
+	onpointercancel={() => (isHovered = false)}
 >
 	<div
 		class={cn(

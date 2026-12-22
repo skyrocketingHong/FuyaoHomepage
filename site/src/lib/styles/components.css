@@ -464,14 +464,16 @@
 	opacity: var(--glass-icon-alpha);
 }
 
-[data-glass]
-	:is(
-		.sidebar-item-inactive,
-		[data-selection-option]:not([data-selection-active]),
-		.hover\:bg-zinc-50,
-		.hover\:bg-secondary\/50
-	):hover:not(:disabled, [aria-disabled='true']) {
-	background: var(--glass-hover);
+@media (hover: hover) {
+	[data-glass]
+		:is(
+			.sidebar-item-inactive,
+			[data-selection-option]:not([data-selection-active]),
+			.hover\:bg-zinc-50,
+			.hover\:bg-secondary\/50
+		):hover:not(:disabled, [aria-disabled='true']) {
+		background: var(--glass-hover);
+	}
 }
 
 [data-glass]
@@ -493,8 +495,7 @@
 }
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-	[data-glass],
-	[data-glass]:hover {
+	[data-glass] {
 		background: var(--glass-base) !important;
 		backdrop-filter: none !important;
 		-webkit-backdrop-filter: none !important;

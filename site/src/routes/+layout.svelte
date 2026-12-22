@@ -132,6 +132,32 @@
 	let contentScrollable = $derived(getContentScrollable(page.url.pathname));
 
 	onMount(() => {
+		// iOS Safari may suppress :active without a touch listener. Pointer cancellation
+		// also clears the press when a tap becomes a scroll on other touch browsers.
+		const touches = new AbortController();
+		const options = { passive: true, capture: true, signal: touches.signal };
+		let pressed: Element | null = null;
+		function clearPress() {
+			pressed?.removeAttribute('data-touch-pressed');
+			pressed = null;
+		}
+		document.addEventListener('touchstart', () => {}, options);
+		document.addEventListener(
+			'pointerdown',
+			(event) => {
+				if (!event.isPrimary || event.pointerType === 'mouse') return;
+				clearPress();
+				if (event.target instanceof Element) {
+					pressed = event.target.closest('button:enabled,a[href],[role="button"],summary');
+					pressed?.setAttribute('data-touch-pressed', '');
+				}
+			},
+			options
+		);
+		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+			document.addEventListener(type, clearPress, options);
+		window.addEventListener('blur', clearPress, options);
+
 		let currentReleaseId = '';
 		let checking = false;
 		let stopped = false;
@@ -168,6 +194,8 @@
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 		return () => {
 			stopped = true;
+			touches.abort();
+			clearPress();
 			window.clearInterval(interval);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};

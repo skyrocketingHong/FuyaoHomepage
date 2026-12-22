@@ -328,7 +328,7 @@
 
 	function handlePointerDown(event: PointerEvent) {
 		suppressClick = false;
-		if (!isMobile || event.pointerType !== 'touch' || !event.isPrimary) return;
+		if (event.pointerType !== 'touch' || !event.isPrimary) return;
 		if ((event.target as Element).closest('button')) return;
 		swipe = {
 			pointerId: event.pointerId,
@@ -355,7 +355,7 @@
 		const dy = event.clientY - active.y;
 		if (!active.axis) {
 			if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-			if (Math.abs(dy) > Math.abs(dx) && dy < 0) return;
+			if (Math.abs(dy) > Math.abs(dx) && (dy < 0 || !isMobile || window.scrollY > 0)) return;
 			active.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 			suppressClick = true;
 			photoViewport?.setPointerCapture(event.pointerId);

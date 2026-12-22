@@ -54,7 +54,7 @@
 					</div>
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="size-4 -translate-x-2 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:text-primary group-hover:opacity-100"
+						class="friend-link-icon size-4 -translate-x-2 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:text-primary group-hover:opacity-100"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"

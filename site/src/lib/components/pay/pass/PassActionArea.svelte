@@ -67,7 +67,9 @@
 		border-top: 1px solid var(--payment-card-divider-color);
 	}
 
-	.pass-action--link:hover {
-		background: color-mix(in srgb, currentColor 8%, transparent);
+	@media (hover: hover) {
+		.pass-action--link:hover {
+			background: color-mix(in srgb, currentColor 8%, transparent);
+		}
 	}
 </style>

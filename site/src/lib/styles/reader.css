@@ -112,9 +112,11 @@
 	transition: color 160ms ease-out;
 }
 
-.markdown-body a:hover {
-	color: var(--newsroom-link);
-	text-decoration: underline;
+@media (hover: hover) {
+	.markdown-body a:hover {
+		color: var(--newsroom-link);
+		text-decoration: underline;
+	}
 }
 
 .markdown-body a:focus-visible {
@@ -403,6 +405,8 @@
 
 .markdown-body .code-wrapper {
 	all: initial;
+	/* Keep Preflight’s iOS tap highlight reset on generated copy buttons. */
+	-webkit-tap-highlight-color: transparent;
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
@@ -460,9 +464,11 @@
 		background-color 160ms ease-out;
 }
 
-.markdown-body .copy-btn:hover {
-	background-color: var(--reader-code-hover);
-	color: var(--reader-code-text);
+@media (hover: hover) {
+	.markdown-body .copy-btn:hover {
+		background-color: var(--reader-code-hover);
+		color: var(--reader-code-text);
+	}
 }
 
 .markdown-body .copy-btn:focus-visible {

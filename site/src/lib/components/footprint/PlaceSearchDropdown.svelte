@@ -173,9 +173,14 @@
 							delay: prefersReducedPanelMotion() ? 0 : duration / 2
 						}}
 						out:fade={{ duration: prefersReducedPanelMotion() ? 150 : duration * 0.3 }}
-						onpointerenter={(event) => (highlighted = event.currentTarget)}
+						onpointerenter={(event) => {
+							if (event.pointerType === 'mouse') highlighted = event.currentTarget;
+						}}
+						onpointercancel={() => (highlighted = null)}
 						onpointerleave={() => (highlighted = null)}
-						onfocus={(event) => (highlighted = event.currentTarget)}
+						onfocus={(event) => {
+							if (event.currentTarget.matches(':focus-visible')) highlighted = event.currentTarget;
+						}}
 						onblur={() => (highlighted = null)}
 						onclick={(event) => handleSelect(result, event)}
 					>
@@ -189,7 +194,9 @@
 </div>
 
 <style>
-	.poi-ready:global([data-selection-ready]) button:hover {
-		background-color: transparent;
+	@media (hover: hover) {
+		.poi-ready:global([data-selection-ready]) button:hover {
+			background-color: transparent;
+		}
 	}
 </style>

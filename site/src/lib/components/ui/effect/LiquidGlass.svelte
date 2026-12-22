@@ -64,7 +64,6 @@
 	let el: HTMLElement | undefined = $state();
 	let bounds: DOMRect | undefined = undefined;
 	let rafId: number;
-	let interactionTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let isVisible = $state(false);
 	let isInteracting = $state(false);
@@ -130,7 +129,6 @@
 			observer.disconnect();
 			transparencyQuery.removeEventListener('change', handleTransparencyChange);
 			cancelAnimationFrame(rafId);
-			clearTimeout(interactionTimer);
 		};
 	});
 
@@ -152,9 +150,8 @@
 		if (el) bounds = el.getBoundingClientRect();
 	}
 
-	function handleMouseEnter() {
-		if (!isVisible) return;
-		clearTimeout(interactionTimer);
+	function handleMouseEnter(event: PointerEvent) {
+		if (event.pointerType !== 'mouse' || !isVisible) return;
 		updateBounds();
 		isInteracting = true;
 	}
@@ -200,34 +197,8 @@
 		processInput(e.clientX, e.clientY);
 	}
 
-	function handleTouchStart(e: TouchEvent) {
-		if (!isVisible) return;
-		clearTimeout(interactionTimer);
-		updateBounds();
-		isInteracting = true;
-		if (e.touches.length > 0) {
-			processInput(e.touches[0].clientX, e.touches[0].clientY);
-		}
-	}
-
-	function handleTouchMove(e: TouchEvent) {
-		if (!isVisible) return;
-		clearTimeout(interactionTimer);
-		isInteracting = true; // 确保移动时也保持交互状态
-		if (e.touches.length > 0) {
-			processInput(e.touches[0].clientX, e.touches[0].clientY);
-		}
-	}
-
-	function handleTouchEnd() {
-		clearTimeout(interactionTimer);
-		// 触摸结束后的延迟清理，防止动画瞬间中断
-		interactionTimer = setTimeout(() => {
-			handleMouseLeave();
-		}, 1000);
-	}
-
 	function handleMouseLeave() {
+		cancelAnimationFrame(rafId);
 		isInteracting = false;
 		if (!el || !tilt) return;
 
@@ -308,12 +279,12 @@
 <svelte:element
 	this={tag}
 	bind:this={el}
-	onmouseenter={handleMouseEnter}
-	onmousemove={handleMouseMove}
-	onmouseleave={handleMouseLeave}
-	ontouchstart={handleTouchStart}
-	ontouchmove={handleTouchMove}
-	ontouchend={handleTouchEnd}
+	onpointerenter={handleMouseEnter}
+	onpointermove={(event) => {
+		if (event.pointerType === 'mouse') handleMouseMove(event);
+	}}
+	onpointerleave={handleMouseLeave}
+	onpointercancel={handleMouseLeave}
 	class={cn(
 		'liquid-glass-shell group relative isolate w-full overflow-hidden transition-[transform,box-shadow,background-color] duration-200 ease-out',
 		surfaceClass,

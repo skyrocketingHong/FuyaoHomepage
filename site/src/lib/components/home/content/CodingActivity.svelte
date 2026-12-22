@@ -314,6 +314,13 @@
 	});
 </script>
 
+<svelte:window
+	onpointerdown={(event) => {
+		if (!(event.target instanceof Element && event.target.closest('[data-chart-day]')))
+			activeDayIndex = null;
+	}}
+/>
+
 <div class="flex h-full flex-col pt-4">
 	<SectionHeader
 		icon="coding"
@@ -386,10 +393,29 @@
 						<button
 							type="button"
 							class="group/bar flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary/60"
+							data-chart-day
 							aria-label={getDayAriaLabel(day)}
-							onmouseenter={() => (activeDayIndex = index)}
-							onmouseleave={() => (activeDayIndex = null)}
-							onfocus={() => (activeDayIndex = index)}
+							onpointerenter={(event) => {
+								if (event.pointerType === 'mouse') activeDayIndex = index;
+							}}
+							onclick={(event) => {
+								if (
+									event.detail &&
+									('pointerType' in event
+										? event.pointerType !== 'mouse'
+										: !matchMedia('(hover: hover)').matches)
+								)
+									activeDayIndex = activeDayIndex === index ? null : index;
+							}}
+							onkeydown={(event) => {
+								if (event.key === 'Escape') activeDayIndex = null;
+							}}
+							onpointerleave={(event) => {
+								if (event.pointerType === 'mouse') activeDayIndex = null;
+							}}
+							onfocus={(event) => {
+								if (event.currentTarget.matches(':focus-visible')) activeDayIndex = index;
+							}}
 							onblur={() => (activeDayIndex = null)}
 						>
 							<div
@@ -413,7 +439,7 @@
 					<div
 						use:glassSurface={'overlay'}
 						role="tooltip"
-						class="content-corners absolute inset-x-0 bottom-[17px] z-20 rounded-lg bg-popover/95 px-2 py-1.5 text-[9px] leading-3 text-popover-foreground shadow-lg backdrop-blur-sm"
+						class="content-corners pointer-events-none absolute inset-x-0 bottom-[17px] z-20 rounded-lg bg-popover/95 px-2 py-1.5 text-[9px] leading-3 text-popover-foreground shadow-lg backdrop-blur-sm"
 					>
 						<div class="flex items-center justify-between gap-2 font-semibold">
 							<span>{formatDate(activeDay.date, $locale)}</span>
