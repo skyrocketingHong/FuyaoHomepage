@@ -29,9 +29,6 @@
 <LiquidGlass
 	tag="button"
 	variant="control"
-	refractive
-	blur={8}
-	refractionStrength={4}
 	contentLayout="center"
 	{onclick}
 	class="absolute top-1/2 {position === 'left'

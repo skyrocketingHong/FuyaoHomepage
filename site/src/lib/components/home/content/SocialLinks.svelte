@@ -81,7 +81,6 @@
 			<div class="grid h-full grid-cols-3 grid-rows-2 gap-2">
 				{#each socialLinks as link (link.href)}
 					<LiquidGlass
-						opaque={true}
 						tag="a"
 						role="button"
 						href={link.href}

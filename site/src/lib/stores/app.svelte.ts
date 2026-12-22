@@ -385,6 +385,20 @@ export class ThemeState {
 
 	/** 当前实际是否为暗色模式 (用于 UI 渲染判断) */
 	isDark = $state(false);
+	readonly glassTint = $state({ light: 1, dark: 1 });
+
+	setGlassTint(mode: 'light' | 'dark', value: number) {
+		if (!Number.isFinite(value)) return;
+		const scale = Math.max(0, Math.min(1.5, value));
+		this.glassTint[mode] = scale;
+		const key = 'glass-' + mode + '-tint';
+		document.documentElement.style.setProperty('--' + key, String(scale));
+		try {
+			localStorage.setItem(key, String(scale));
+		} catch {
+			// 隐私模式下仍然应用到当前页面。
+		}
+	}
 
 	private readonly systemScheme =
 		typeof window === 'undefined' ? null : window.matchMedia('(prefers-color-scheme: dark)');
@@ -393,6 +407,14 @@ export class ThemeState {
 		if (!this.systemScheme) return;
 
 		try {
+			for (const mode of ['light', 'dark'] as const) {
+				const key = 'glass-' + mode + '-tint';
+				const stored = localStorage.getItem(key);
+				if (stored && Number(stored) >= 0 && Number(stored) <= 1.5) {
+					this.glassTint[mode] = Number(stored);
+					document.documentElement.style.setProperty('--' + key, String(Number(stored)));
+				}
+			}
 			const saved = localStorage.getItem('theme');
 			if (saved === 'light' || saved === 'dark') this.preference = saved;
 		} catch {

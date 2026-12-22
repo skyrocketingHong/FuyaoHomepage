@@ -6,6 +6,7 @@
 	 *
 	 * @prop onClose - 关闭模态框回调
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { t } from '$lib/i18n/store';
 	import X from 'lucide-svelte/icons/x';
 	import Copy from 'lucide-svelte/icons/copy';
@@ -91,6 +92,7 @@
 	></div>
 	<div
 		class="content-corners pointer-events-auto relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
+		use:glassSurface={'overlay'}
 		role="dialog"
 		aria-modal="true"
 		aria-label={$t('footprint.generator.title')}
@@ -129,6 +131,7 @@
 					class="flex-1 rounded-md py-1.5 text-sm font-medium transition-all {placeType === 'city'
 						? 'bg-white shadow-sm dark:bg-zinc-700'
 						: 'text-zinc-500'}"
+					aria-pressed={placeType === 'city'}
 					onclick={() => (placeType = 'city')}
 				>
 					{$t('footprint.generator.type_city')}
@@ -137,6 +140,7 @@
 					class="flex-1 rounded-md py-1.5 text-sm font-medium transition-all {placeType === 'spot'
 						? 'bg-white shadow-sm dark:bg-zinc-700'
 						: 'text-zinc-500'}"
+					aria-pressed={placeType === 'spot'}
 					onclick={() => (placeType = 'spot')}
 				>
 					{$t('footprint.generator.type_spot')}

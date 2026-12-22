@@ -10,6 +10,8 @@
 	 *
 	 * @prop backgroundSwitchable - 是否渲染背景切换器 (默认 true)
 	 */
+	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import HeaderActionButton from '$lib/components/layout/header/ActionButton.svelte';
 	import ActionGroup from '$lib/components/layout/header/ActionGroup.svelte';
 	import BackgroundSwitcher from '$lib/components/layout/header/BackgroundSwitcher.svelte';
@@ -21,6 +23,19 @@
 	import { locale, t } from '$lib/i18n/store';
 
 	let { backgroundSwitchable = true } = $props<{ backgroundSwitchable?: boolean }>();
+
+	const hintId = $props.id();
+	let tintPanel: HTMLDivElement;
+	const tintModes = ['light', 'dark'] as const;
+	function openTint(button: HTMLButtonElement) {
+		if (!tintPanel.matches(':popover-open')) {
+			button.focus({ preventScroll: true });
+			tintPanel.showPopover();
+			tintPanel
+				.querySelectorAll('input')
+				[themeState.isDark ? 1 : 0]?.focus({ preventScroll: true });
+		}
+	}
 
 	function toggleTheme() {
 		themeState.cycle();
@@ -40,6 +55,7 @@
 	<!-- 主题切换：独立圆形按钮 -->
 	<HeaderActionButton
 		onclick={toggleTheme}
+		settings={{ open: openTint, hintId }}
 		title={$t('layout.header.toggle_theme') + ` (${themeState.preference})`}
 		crossfadeKey={themeState.preference}
 	>
@@ -53,6 +69,34 @@
 			{/if}
 		{/snippet}
 	</HeaderActionButton>
+
+	<span hidden id={hintId}>{$t('layout.header.glass_hint')}</span>
+	<div
+		bind:this={tintPanel}
+		popover="auto"
+		role="group"
+		aria-label={$t('layout.header.glass_tint')}
+		use:glassSurface={'overlay'}
+		class="content-corners fixed inset-auto top-[var(--header-height)] right-[var(--content-inline-inset)] m-0 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border-0 bg-popover p-4 text-sm text-popover-foreground"
+	>
+		<Crossfade key={$locale} class="font-semibold">{$t('layout.header.glass_tint')}</Crossfade>
+		{#each tintModes as mode (mode)}
+			<label class="mt-3 grid grid-cols-[1fr_auto] items-center gap-1">
+				<Crossfade inline key={$locale}>{$t('layout.header.theme.' + mode)}</Crossfade>
+				<span class="tabular-nums">{Math.round(themeState.glassTint[mode] * 100)}%</span>
+				<input
+					type="range"
+					min="0"
+					max="1.5"
+					step="0.01"
+					class="col-span-2 h-9 w-full accent-current"
+					value={themeState.glassTint[mode]}
+					aria-valuetext={Math.round(themeState.glassTint[mode] * 100) + '%'}
+					oninput={(event) => themeState.setGlassTint(mode, event.currentTarget.valueAsNumber)}
+				/>
+			</label>
+		{/each}
+	</div>
 
 	<!-- 语言切换：独立紧凑胶囊 -->
 	<ActionGroup class="h-11 w-11 shrink-0 md:h-9 md:w-9">

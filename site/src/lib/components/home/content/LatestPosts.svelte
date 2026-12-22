@@ -59,7 +59,7 @@
 	<div class="space-y-3">
 		{#if loading}
 			{#each Array(MAX_POSTS).keys() as index (index)}
-				<ContentCard opaque={true}>
+				<ContentCard>
 					<div class="flex h-full items-center gap-4">
 						<div class="flex h-full min-w-0 flex-1 flex-col justify-between">
 							<div class="space-y-1">
@@ -88,7 +88,6 @@
 					data-blog-article-link=""
 					class="group block transition-all duration-300"
 					tilt={true}
-					opaque={true}
 				>
 					<div class="flex h-full items-center gap-4">
 						<div class="flex h-full min-w-0 flex-1 flex-col">

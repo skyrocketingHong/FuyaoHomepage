@@ -7,6 +7,7 @@
 	 * @prop searchQuery - 搜索关键词 (双向绑定)
 	 * @prop onSelect - 选择地点时的回调
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { onDestroy, onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
@@ -135,6 +136,7 @@
 	{#if searchResults.length > 0}
 		<div
 			bind:this={menu}
+			use:glassSurface={'overlay'}
 			class="content-corners absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-800"
 			transition:anchoredPanel={{ anchor: inputEdge(), duration, fromRadius: 0.5 }}
 			onintroend={() => (listSettled = true)}

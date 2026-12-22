@@ -1,3 +1,4 @@
+import { refreshGlassBackground } from './glassScene';
 /**
  * 共享玻璃合成器 (WebGL2)
  *
@@ -207,6 +208,12 @@ class GlassCompositor {
 	 * @returns 初始化成功返回 true；WebGL2 不可用时返回 false (调用方回退 CSS)
 	 */
 	attach(canvas: HTMLCanvasElement): boolean {
+		// 原生背景滤镜与边缘折射共用一次采样，无需上传或再次模糊马赛克。
+		if (
+			CSS.supports('backdrop-filter', 'blur(1px)') ||
+			CSS.supports('-webkit-backdrop-filter', 'blur(1px)')
+		)
+			return false;
 		// prefers-reduced-transparency：关闭高成本 GPU 模糊，整体回退 CSS 路径
 		// (组件侧通过 token 媒体查询同步提高 tint 不透明度)
 		if (
@@ -318,6 +325,7 @@ class GlassCompositor {
 
 	/** 背景来源绘制了新帧后调用，标记纹理需要重新上传与模糊。 */
 	notifySourceFrame() {
+		refreshGlassBackground();
 		if (!this.active || !this.source) return;
 		this.sourceDirty = true;
 		this.scheduleRender();

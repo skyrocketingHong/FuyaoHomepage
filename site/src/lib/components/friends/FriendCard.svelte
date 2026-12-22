@@ -24,7 +24,6 @@
 
 <LiquidGlass
 	tilt
-	opaque={true}
 	contentCorners
 	class="group relative h-full overflow-hidden rounded-2xl p-0 {!isOnline ? 'opacity-60' : ''}"
 >

@@ -94,7 +94,6 @@
 <div class="pt-4">
 	<SectionHeader icon="time" titleKey="home.hero.time_capsule.title" />
 	<ContentCard
-		opaque={true}
 		class="h-[116px] cursor-pointer"
 		tilt={true}
 		onclick={toggleFormat}

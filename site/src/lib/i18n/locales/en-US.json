@@ -36,6 +36,8 @@
 			"bing_wallpaper": "Bing Daily Wallpaper"
 		},
 		"header": {
+			"glass_tint": "Glass tint",
+			"glass_hint": "Hold, right-click or press Alt + Down Arrow to adjust glass tint",
 			"toggle_theme": "Toggle Theme",
 			"switch_language": "Switch Language",
 			"theme": {

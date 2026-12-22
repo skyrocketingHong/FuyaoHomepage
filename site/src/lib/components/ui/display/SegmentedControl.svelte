@@ -6,7 +6,7 @@
 	 * 默认模式由 LiquidGlass (variant="control") 提供玻璃材质；
 	 * embedded 模式用于 Header 工具栏胶囊：外壳使用 .header-control-shell 共享材质
 	 * (主体染色来自 --glass-surface)，自行承担一次
-	 * control 级原生背景模糊，不依赖 HeaderChrome、不注册 WebGL 合成器、不使用 SVG 折射；
+	 * control 级原生背景模糊，不依赖 HeaderChrome、仅静止时允许边缘折射；
 	 * 尺寸由外壳单层 padding 控制 (桌面：外壳 36px + 四边 4px 内距 + 内部轨道 28px；
 	 * 移动端：外壳 44px + 四边 4px 内距 + 内部轨道 36px)，按钮与选中指示直接占满轨道；
 	 * 选中层为半透明浅色专用 token (--header-control-selected)，外壳 isolate 建立局部
@@ -18,6 +18,7 @@
 	 * @prop embedded - 是否使用嵌入 chrome 的静态表面模式 (默认 false)
 	 * @prop class - 外部容器样式类
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
@@ -183,6 +184,7 @@
 {#if embedded}
 	<!-- Header 工具栏胶囊：共享外壳材质，自带 control 级背景模糊，isolate 建立局部层叠上下文 -->
 	<div
+		use:glassSurface
 		class="header-control-shell pointer-events-auto isolate mx-auto box-border flex h-11 w-fit max-w-full items-center rounded-full p-1 text-foreground md:h-9 {className}"
 	>
 		{@render controlBody()}

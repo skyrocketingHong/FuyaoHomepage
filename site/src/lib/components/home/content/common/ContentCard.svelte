@@ -10,7 +10,7 @@
 	interface Props {
 		/** 额外的 CSS 类名 */
 		class?: string;
-		/** 是否不透明 (默认 true) */
+		/** 是否不透明 (默认 false) */
 		opaque?: boolean;
 		/** 是否开启倾斜效果 (默认 true) */
 		tilt?: boolean;
@@ -37,7 +37,7 @@
 
 	let {
 		class: className,
-		opaque = true,
+		opaque = false,
 		tilt = true,
 		children,
 		tag = 'div',

@@ -5,7 +5,7 @@
 	 * 用于 Header 和 HeaderActions 中的交互按钮。
 	 * 默认模式：独立圆形控件，使用 .header-control-shell 共享材质
 	 * (统一 --glass-surface 染色 + 单次 control 级原生背景模糊，见 components.css
-	 * 与 theme.css)；不注册 WebGL 合成器，不使用 SVG 折射。
+	 * 与 theme.css)；支持时追加边缘折射。
 	 * 移动端命中区域不小于 44×44px，桌面端 36×36px。
 	 * bare 模式：用于 ActionGroup 分段胶囊内部，背景透明、不单独模糊/加边框/加阴影，
 	 * 由胶囊外壳统一提供材质与边界，hover/active 仅改变内部填充。
@@ -26,11 +26,13 @@
 	 * @prop icon - 按钮图标 (Snippet)
 	 * @prop class - 额外的 CSS 类名
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
 		title: string;
+		settings?: { open: (button: HTMLButtonElement) => void; hintId: string };
 		onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 		crossfadeKey: unknown;
 		bare?: boolean;
@@ -42,6 +44,7 @@
 
 	let {
 		title,
+		settings,
 		onclick,
 		crossfadeKey,
 		bare = false,
@@ -50,6 +53,66 @@
 		icon,
 		class: className
 	}: Props = $props();
+	// 保留主操作，辅助设置通过长按、上下文菜单或键盘进入。
+	function settingsTrigger(button: HTMLButtonElement) {
+		if (!settings) return;
+		let timer: ReturnType<typeof setTimeout>;
+		let held = false;
+		const controller = new AbortController();
+		const options = { signal: controller.signal };
+		const cancel = () => clearTimeout(timer);
+		button.addEventListener(
+			'contextmenu',
+			(event) => {
+				event.preventDefault();
+				if (event.button === 0) held = true;
+				cancel();
+				settings?.open(button);
+			},
+			options
+		);
+		button.addEventListener(
+			'keydown',
+			(event) => {
+				if (event.altKey && event.key === 'ArrowDown') {
+					event.preventDefault();
+					settings?.open(button);
+				}
+			},
+			options
+		);
+		button.addEventListener(
+			'pointerdown',
+			(event) => {
+				held = false;
+				if (event.button !== 0) return;
+				cancel();
+				timer = setTimeout(() => {
+					held = true;
+					settings?.open(button);
+				}, 500);
+			},
+			options
+		);
+		for (const name of ['pointerup', 'pointercancel', 'pointerleave'])
+			button.addEventListener(name, cancel, options);
+		button.addEventListener(
+			'click',
+			(event) => {
+				if (!held || !event.detail) return;
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				held = false;
+			},
+			{ ...options, capture: true }
+		);
+		return {
+			destroy() {
+				cancel();
+				controller.abort();
+			}
+		};
+	}
 </script>
 
 {#snippet content()}
@@ -84,6 +147,10 @@
 		{onclick}
 		{title}
 		aria-label={title}
+		use:settingsTrigger
+		aria-keyshortcuts={settings ? 'Alt+ArrowDown' : undefined}
+		aria-describedby={settings?.hintId}
+		use:glassSurface
 		class="header-control-shell cursor-pointer appearance-none rounded-full text-foreground [font:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60 focus-visible:outline-solid {showText
 			? 'inline-flex h-11 items-center justify-center px-3 md:h-9'
 			: 'grid h-11 w-11 place-items-center md:h-9 md:w-9'} {className}"

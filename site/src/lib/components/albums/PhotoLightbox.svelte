@@ -37,6 +37,7 @@
 	import FadeEdge from '$lib/components/ui/effect/FadeEdge.svelte';
 	import Marquee from '$lib/components/ui/display/Marquee.svelte';
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';
+	import { refreshGlassBackground } from '$lib/utils/effect/glassScene';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import LightboxNavButton from './LightboxNavButton.svelte';
 	import BrandIcon from './BrandIcon.svelte';
@@ -279,6 +280,7 @@
 			trackAnimation = undefined;
 			animation.cancel();
 			moving = false;
+			refreshGlassBackground();
 			motionOrigin = currentIndex;
 		};
 	}
@@ -529,6 +531,7 @@
 
 	$effect(() => {
 		const requestedIndex = currentIndex;
+		refreshGlassBackground();
 		// 切换照片时重置信息面板滚动位置，不允许残留上一张照片的滚动状态
 		if (infoScrollEl) infoScrollEl.scrollTop = 0;
 		// 下一帧重新计算上下渐隐状态
@@ -595,9 +598,6 @@
 	<LiquidGlass
 		tag="button"
 		variant="control"
-		refractive
-		blur={8}
-		refractionStrength={4}
 		contentLayout="center"
 		onclick={(e: MouseEvent) => {
 			e.stopPropagation();
@@ -727,10 +727,8 @@
 							<LiquidGlass
 								tag="button"
 								variant="control"
-								refractive
-								blur={6}
-								refractionStrength={3}
 								contentLayout="center"
+								blur={6}
 								onclick={handleCopyLink}
 								class="inline-flex !w-auto rounded-full !p-0 text-white/50 transition-all hover:bg-white/20 hover:text-white"
 								tilt={false}

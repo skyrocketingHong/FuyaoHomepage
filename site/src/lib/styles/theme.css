@@ -106,7 +106,7 @@
 	--mobile-dock-capsule-edge: oklch(1 0 0 / 0.4);
 	--mobile-dock-capsule-shadow: oklch(0 0 0 / 0.18);
 	--mobile-nav-active-surface: color-mix(in srgb, var(--theme-color) 15%, transparent);
-	/* 唯一玻璃基准材质：沿用当前 Sidebar panel 的低透明度蓝灰表面。
+	/* 纯色背景的原有材质，场景玻璃使用下方 [data-glass] 令牌。
 	 * panel/card/chrome/control/liveBackdrop/Header 控件/移动底栏只共享染色，
 	 * 各自的模糊半径、圆角、边缘、阴影与合成职责保持独立。 */
 	--glass-surface-opacity: 0.18;
@@ -327,9 +327,9 @@
 }
 
 /* 降低透明度偏好：所有玻璃语义表面同步提高基准不透明度，高成本模糊由组件侧关闭 */
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
 	:root {
-		--glass-surface-opacity: 0.92;
+		--glass-surface-opacity: 1;
 		/* Header 控件与导航胶囊关闭实时模糊，保留清晰边界 */
 		--mobile-dock-capsule-edge: oklch(0.4 0.02 255 / 0.4);
 
@@ -446,4 +446,180 @@
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-theme: var(--theme-color);
+}
+
+/* 场景玻璃只在已注册的表面上解析。保留纯色路由原有的 --glass-surface。 */
+@property --glass-density {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+@property --glass-kept {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+@property --glass-floor {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0;
+}
+@property --glass-scale {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+@property --glass-thin {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0.06;
+}
+@property --glass-dense {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 0.22;
+}
+@property --glass-light {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1;
+}
+@property --glass-icon-alpha {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 0.86;
+}
+@property --glass-icon {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: black;
+}
+@property --glass-saturation-factor {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1.8;
+}
+@property --glass-brightness-factor {
+	syntax: '<number>';
+	inherits: false;
+	initial-value: 1.06;
+}
+@property --glass-base {
+	syntax: '<color>';
+	inherits: false;
+	initial-value: white;
+}
+@property --glass-ink {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: rgb(0 0 0 / 86%);
+}
+@property --glass-secondary {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: rgb(16 16 23 / 70%);
+}
+
+:root {
+	--glass-pointer-light: rgb(255 255 255 / 15%);
+	--glass-light-tint: 1;
+	--glass-dark-tint: 1;
+}
+
+[data-glass] {
+	--glass-scale: var(--glass-light-tint);
+	--glass-hover-tint: color-mix(
+		in srgb,
+		var(--glass-base) calc(min(1, var(--glass-alpha) * 1.14) * 100%),
+		transparent
+	);
+	--glass-base: white;
+	--glass-thin: 0.06;
+	--glass-dense: 0.22;
+	--glass-vivid: 1.8;
+	--glass-lift: 0.06;
+	--glass-ink: rgb(0 0 0 / 86%);
+	/* 70% 的浅灰在纯白上仍低于 4.5:1，保留透明度并降低灰阶。 */
+	--glass-secondary: rgb(16 16 23 / 70%);
+	--glass-icon: black;
+	--glass-icon-alpha: 0.86;
+	--glass-blend: multiply;
+	--glass-light: 1;
+	--glass-hover: rgb(255 255 255 / 42%);
+	--glass-selected: rgb(255 255 255 / 76%);
+	--glass-stroke: rgb(255 255 255 / 85%);
+	--glass-edge:
+		inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 95%),
+		inset -1.5px -1.5px 1px -1px rgb(255 255 255 / 55%), inset 0 0 0 0.5px rgb(255 255 255 / 30%),
+		0 0 0 0.5px rgb(0 0 0 / 6%), 0 6px 24px rgb(0 0 0 / 8%);
+	--glass-strength: min(1, var(--glass-scale));
+	--glass-alpha: min(
+		1,
+		var(--glass-scale) *
+			max(
+				var(--glass-floor, 0),
+				var(--glass-thin) + (var(--glass-dense) - var(--glass-thin)) * var(--glass-density, 1)
+			)
+	);
+	--glass-tint: color-mix(in srgb, var(--glass-base) calc(var(--glass-alpha) * 100%), transparent);
+	--glass-lens: initial;
+	--glass-saturation-factor: calc(
+		1 + (var(--glass-vivid) * var(--glass-kept, 1) - 1) * var(--glass-strength)
+	);
+	--glass-brightness-factor: calc(1 + var(--glass-lift) * var(--glass-strength));
+	--glass-filter: blur(2px) saturate(var(--glass-saturation-factor))
+		brightness(var(--glass-brightness-factor)) var(--glass-lens,);
+	--glass-inner: radial-gradient(
+		ellipse at top left,
+		rgb(255 255 255 / calc(0.3 * var(--glass-light) * var(--glass-strength))),
+		transparent 55%
+	);
+	--glass-glow:
+		inset 0 9px 18px -10px rgb(255 255 255 / calc(0.6 * var(--glass-light))),
+		inset 8px 0 16px -10px rgb(255 255 255 / calc(0.45 * var(--glass-light))),
+		inset 0 -7px 16px -10px rgb(0 0 0 / calc(0.14 * var(--glass-light)));
+	--glass-pointer-light: transparent;
+	--foreground: var(--glass-ink);
+	--card-foreground: var(--glass-ink);
+	--muted-foreground: var(--glass-secondary);
+	--bottom-info-foreground: var(--glass-secondary);
+	--header-control-selected: var(--glass-selected);
+	--mobile-nav-active-surface: var(--glass-selected);
+}
+
+[data-glass='shade'],
+[data-glass='dark'] {
+	--glass-base: rgb(16 18 22);
+	--glass-hover-tint: rgb(
+		from var(--glass-base) calc(r * 1.14) calc(g * 1.14) calc(b * 1.14) / var(--glass-alpha)
+	);
+	--glass-thin: 0.1;
+	--glass-dense: 0.3;
+	--glass-vivid: 1.7;
+	--glass-lift: -0.15;
+	--glass-ink: rgb(255 255 255 / 94%);
+	--glass-secondary: rgb(235 235 245 / 64%);
+	--glass-icon: white;
+	--glass-icon-alpha: 0.94;
+	--glass-blend: plus-lighter;
+	--glass-light: 0.26;
+	--glass-hover: rgb(255 255 255 / 9%);
+	--glass-selected: rgb(255 255 255 / 14%);
+	--glass-stroke: rgb(255 255 255 / 24%);
+	--glass-edge:
+		inset 0 1px rgb(255 255 255 / 24%), 0 0 0 0.5px rgb(0 0 0 / 24%), 0 6px 24px rgb(0 0 0 / 16%);
+}
+
+[data-glass='dark'] {
+	--glass-scale: var(--glass-dark-tint);
+	--glass-base: rgb(20 20 24);
+	--glass-thin: 0.16;
+	--glass-dense: 0.38;
+	--glass-vivid: 1.6;
+	--glass-lift: -0.2;
+	--glass-light: 0.33;
+	--glass-edge:
+		inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 32%),
+		inset -1.5px -1.5px 1px -1px rgb(255 255 255 / 18%), inset 0 0 0 0.5px rgb(255 255 255 / 10%),
+		0 0 0 0.5px rgb(0 0 0 / 36%), 0 6px 24px rgb(0 0 0 / 28%);
 }

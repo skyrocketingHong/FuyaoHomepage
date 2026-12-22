@@ -12,6 +12,7 @@
 	 * @prop class - 额外的 CSS 类名
 	 * @prop children - 分段按钮内容 (通常为多个 bare 模式的 ActionButton)
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { cn } from '$lib/utils/index';
 	import type { Snippet } from 'svelte';
 
@@ -22,6 +23,7 @@
 </script>
 
 <div
+	use:glassSurface
 	role="group"
 	class={cn(
 		'header-control-shell action-group flex h-11 shrink-0 items-center overflow-hidden rounded-full md:h-9',

@@ -178,7 +178,7 @@
 	}
 
 	/* 降低透明度偏好：关闭高成本模糊，表面不透明度由 theme.css token 侧提升 */
-	@media (prefers-reduced-transparency: reduce) {
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
 		.header-control-shell {
 			-webkit-backdrop-filter: none;
 			backdrop-filter: none;
@@ -325,5 +325,185 @@
 			opacity: 0 !important;
 			pointer-events: none !important;
 		}
+	}
+}
+
+.liquid-glass-shell {
+	-webkit-backdrop-filter: var(--glass-base-filter, none);
+	backdrop-filter: var(--glass-base-filter, none);
+}
+
+/* The main mask would cut off the backdrop at the scrolling ancestor. */
+.main-content:has([data-glass]) {
+	-webkit-mask-image: none !important;
+	mask-image: none !important;
+}
+
+[data-glass] {
+	background: var(--glass-tint);
+	-webkit-backdrop-filter: var(--glass-filter);
+	backdrop-filter: var(--glass-filter);
+	box-shadow: var(--glass-edge);
+	color: var(--glass-ink);
+	transition-property:
+		transform, opacity, box-shadow, background-color, color, --glass-scale, --glass-base,
+		--glass-ink, --glass-secondary, --glass-thin, --glass-dense, --glass-light, --glass-icon,
+		--glass-icon-alpha, --glass-saturation-factor, --glass-brightness-factor, --glass-floor,
+		--glass-density;
+	transition-duration: 200ms;
+	transition-timing-function: ease-in-out;
+}
+
+[data-glass]:is([data-interacting='true'], :active) {
+	--glass-lens: initial !important;
+}
+
+[data-glass].liquid-glass-shell {
+	box-shadow: var(--glass-edge) !important;
+}
+
+[data-glass] > .liquid-glass-tint {
+	background: var(--glass-inner);
+	box-shadow: var(--glass-glow);
+}
+
+[data-glass] > :is(.liquid-glass-edge, .liquid-glass-gloss) {
+	display: none;
+}
+
+[data-glass]:not(.liquid-glass-shell) {
+	border-color: transparent;
+	background: var(--glass-inner), var(--glass-tint);
+	box-shadow: var(--glass-glow), var(--glass-edge);
+}
+
+@media (hover: hover) {
+	[data-glass]:not(:disabled, [aria-disabled='true']):hover {
+		background-color: var(--glass-hover-tint);
+	}
+}
+
+/* Drawer content is a sibling of its old decorative panel. Use the outer
+ * shell for both, keeping the animation's temporary solid layer intact. */
+.drawer-panel[data-glass] > div > .liquid-glass-shell {
+	display: none;
+}
+
+[data-glass] .status-detail :is(.opacity-55, .opacity-75),
+[data-glass] .text-muted-foreground.opacity-75 {
+	opacity: 1;
+	color: var(--glass-secondary);
+}
+
+[data-glass] :is(.drawer-list-track, .poi-ready)[data-selection-ready] > span[aria-hidden='true'] {
+	background: var(--glass-hover);
+	box-shadow: none;
+}
+
+/* Blend ink as a group. Leave images, semantic colors and charts in source color. */
+[data-glass]
+	> :is(.z-20, button, span, div):not(
+		:has(
+			img,
+			[data-glass],
+			.text-destructive,
+			.text-red-500,
+			svg defs,
+			[data-selection-ready],
+			[aria-pressed],
+			pre
+		),
+		.liquid-glass-tint,
+		.liquid-glass-edge,
+		.liquid-glass-gloss
+	),
+[data-glass] :is(.sidebar-item-base, [data-selection-option]) > :not([data-selection-fallback]),
+[data-glass] :is(h1, h2, h3, p):not(:has(img, svg defs), [class*='text-red'], .text-destructive) {
+	mix-blend-mode: var(--glass-blend);
+}
+
+[data-glass]
+	:is(
+		.text-foreground,
+		.text-popover-foreground,
+		.mobile-nav-item,
+		.sidebar-item-base,
+		[data-selection-option],
+		.text-orange-400,
+		.text-sky-400,
+		.text-emerald-400,
+		.text-violet-400,
+		.text-zinc-700,
+		[class*='text-foreground/']
+	):not(:disabled, [aria-disabled='true']) {
+	color: var(--glass-ink);
+}
+
+[data-glass] :is([class*='text-muted-foreground'], .text-zinc-500, .sidebar-section-title) {
+	color: var(--glass-secondary);
+}
+
+[data-glass] :is(.home-profile-quote, [class*='bg-secondary/']) {
+	background-color: var(--glass-hover);
+}
+
+[data-glass]
+	svg:not(
+		:has(defs),
+		[class*='text-red'],
+		[class*='text-destructive'],
+		[class*='text-green'],
+		.text-destructive *,
+		[class*='text-red-'] *,
+		.bg-zinc-700 *,
+		[class*='opacity-'],
+		:disabled *,
+		[aria-disabled='true'] *
+	) {
+	color: var(--glass-icon);
+	opacity: var(--glass-icon-alpha);
+}
+
+[data-glass]
+	:is(
+		.sidebar-item-inactive,
+		[data-selection-option]:not([data-selection-active]),
+		.hover\:bg-zinc-50,
+		.hover\:bg-secondary\/50
+	):hover:not(:disabled, [aria-disabled='true']) {
+	background: var(--glass-hover);
+}
+
+[data-glass]
+	:is(
+		[data-selection-ready] > span[aria-hidden='true'],
+		[data-selection-fallback],
+		.sidebar-item-active:not([data-selection-option]),
+		.bg-header-control-selected,
+		[aria-pressed='true']:not([data-selection-option])
+	) {
+	background: var(--glass-selected);
+	box-shadow: inset 0 0 0 1px var(--glass-stroke);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-glass] {
+		transition: none;
+	}
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	[data-glass],
+	[data-glass]:hover {
+		background: var(--glass-base) !important;
+		backdrop-filter: none !important;
+		-webkit-backdrop-filter: none !important;
+		transition: none;
+	}
+	[data-glass] > .liquid-glass-tint {
+		display: none;
+	}
+	[data-glass] * {
+		mix-blend-mode: normal !important;
 	}
 }

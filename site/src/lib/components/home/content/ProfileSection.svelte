@@ -19,7 +19,7 @@
 </script>
 
 <!-- 个人信息与描述区域 -->
-<LiquidGlass opaque={true} contentCorners class="home-profile" tilt={true}>
+<LiquidGlass contentCorners class="home-profile" tilt={true}>
 	<div class="flex flex-col items-center gap-4 md:flex-row md:gap-8">
 		<Avatar
 			src={avatarUrl}

@@ -36,6 +36,8 @@
 			"bing_wallpaper": "Bing 每日壁纸"
 		},
 		"header": {
+			"glass_tint": "玻璃浓度",
+			"glass_hint": "长按、右键或按 Alt 加向下箭头调整玻璃浓度",
 			"toggle_theme": "切换主题",
 			"switch_language": "切换语言",
 			"theme": {

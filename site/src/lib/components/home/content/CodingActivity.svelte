@@ -6,6 +6,7 @@
 	 * 每日总时长时，日柱保持中性色，并将独立语言代理的七日分布显示为单独分段条，
 	 * 不把七日比例复制到每天。柱体可通过悬停或键盘聚焦查看日期、总时长和明细。
 	 */
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { onMount } from 'svelte';
 	import SectionHeader from '$lib/components/home/content/common/SectionHeader.svelte';
 	import ContentCard from '$lib/components/home/content/common/ContentCard.svelte';
@@ -321,7 +322,7 @@
 		rightKey="home.hero.coding_activity.past_week"
 	/>
 
-	<ContentCard class="h-[116px] shrink-0" tilt={true} opaque={true}>
+	<ContentCard class="h-[116px] shrink-0" tilt={true}>
 		{#if loading}
 			<div class="flex h-full flex-col justify-between">
 				<Skeleton class="h-4 w-24" />
@@ -410,6 +411,7 @@
 
 				{#if activeDay}
 					<div
+						use:glassSurface={'overlay'}
 						role="tooltip"
 						class="content-corners absolute inset-x-0 bottom-[17px] z-20 rounded-lg bg-popover/95 px-2 py-1.5 text-[9px] leading-3 text-popover-foreground shadow-lg backdrop-blur-sm"
 					>

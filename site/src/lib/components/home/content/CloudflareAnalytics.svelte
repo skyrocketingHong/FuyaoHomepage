@@ -123,7 +123,7 @@
 		rightKey="home.hero.analytics.past_days"
 	/>
 
-	<ContentCard class="h-[116px] shrink-0" tilt={true} opaque={true}>
+	<ContentCard class="h-[116px] shrink-0" tilt={true}>
 		{#if loading}
 			<div class="flex h-full flex-col justify-between gap-2">
 				<div class="flex justify-between gap-4 px-2">

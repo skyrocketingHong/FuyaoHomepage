@@ -8,8 +8,10 @@
 	 * - 普通背景之间继续使用 Crossfade；外观 View Transition 激活时本层时长归零；
 	 * - prefers-reduced-motion 下 Crossfade 时长归零，直接切换最终状态。
 	 */
+	import { page } from '$app/state';
+	import { watchGlassScene } from '$lib/utils/effect/glassScene';
 	import { onMount, untrack } from 'svelte';
-	import { backgroundState, sidebarState } from '$lib/stores/app.svelte';
+	import { backgroundState, sidebarState, themeState } from '$lib/stores/app.svelte';
 	import { backgroundInfoState } from '$lib/stores/backgroundInfo.svelte';
 	import {
 		appearanceTransitionState,
@@ -52,6 +54,14 @@
 	let imageUnavailable = $derived(
 		usingFallback && (!spotlightUrl || failedFallbackUrl === spotlightUrl)
 	);
+	$effect(() =>
+		watchGlassScene(
+			backgroundState.component ? 'dynamic' : mode === 'image' && imageUnavailable ? 'solid' : mode,
+			themeState.isDark,
+			page.route.id ?? 'error'
+		)
+	);
+
 	// mode 每次变化都会生成新的会话标识；重新进入 image 模式后必须等待新的 onload。
 	let imageSession = $derived.by(() => {
 		const currentMode = mode;

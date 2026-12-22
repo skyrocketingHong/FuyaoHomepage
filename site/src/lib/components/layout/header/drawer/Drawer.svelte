@@ -5,6 +5,7 @@
 	 * 在移动端点击列表按钮时从顶部弹出的抽屉，用于显示侧边栏列表内容。
 	 */
 	import { onMount, untrack } from 'svelte';
+	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import X from 'lucide-svelte/icons/x';
@@ -426,6 +427,7 @@
 		<div bind:this={panelLayout} class="absolute inset-x-0 top-0 max-h-[80vh] w-full">
 			<div
 				bind:this={panel}
+				use:glassSurface={'overlay'}
 				class="drawer-panel content-corners pointer-events-auto relative max-h-[80vh] w-full overflow-hidden rounded-b-2xl inert:pointer-events-none"
 				class:moving
 				class:dragging

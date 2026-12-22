@@ -77,7 +77,6 @@
 			loading ? 'h-[116px] border-border/50' : 'h-[116px] hover:border-purple-500/30'
 		)}
 		tilt={true}
-		opaque={true}
 	>
 		<svelte:element
 			this={loading ? 'div' : 'a'}
@@ -157,7 +156,7 @@
 
 	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 		{#if !loadingGithub && (githubError || githubData.length === 0)}
-			<ContentCard class="flex min-h-[116px] flex-col justify-center gap-3 md:col-span-2" opaque>
+			<ContentCard class="flex min-h-[116px] flex-col justify-center gap-3 md:col-span-2">
 				<Crossfade key={`${$locale}-${githubError ? 'error' : 'empty'}`}>
 					<p class="text-sm text-muted-foreground">
 						{$t(githubError ? 'home.hero.github.load_error' : 'home.hero.github.empty')}

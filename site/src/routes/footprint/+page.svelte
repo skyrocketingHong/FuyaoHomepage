@@ -220,9 +220,6 @@
 				<LiquidGlass
 					tag="button"
 					variant="control"
-					refractive
-					blur={8}
-					refractionStrength={4}
 					contentLayout="center"
 					class="inline-flex !w-auto max-w-full items-center rounded-full !p-0 text-foreground shadow-xl"
 					onclick={handleResetMap}
