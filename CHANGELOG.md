@@ -4,6 +4,25 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3 (2026-12-22)
+
+### Added
+
+- Complete the PWA install icons and preview screenshots. On HTTPS or localhost, public pages load from the network first and can fall back to a cached copy when offline, after four seconds, or on a 5xx response.
+- Collapse the mobile dock when scrolling down and expand it when scrolling up. Use the dock to open the previous or next article while reading.
+- Support swipes and navigation buttons to switch photos on touchscreen tablets.
+
+### Changed
+
+- Adapt glass cards and panels to the brightness, color, and texture of the background and adjust text contrast to the theme.
+- Require `android-chrome-512x512.png` to be at least 512 pixels wide and tall for full builds and content updates. Process only the public copy and generate a maskable icon if missing.
+
+### Fixed
+
+- Use native page scrolling on phones, correct Safari toolbar colors, and prevent hover effects from lingering after a tap.
+- Reduce layout shifts when switching languages, updating the homepage timer, retrying data requests, and loading blog search results and article images.
+- Reserve space for map attribution and keep form fields in place during location searches in the footprint generator.
+
 ## 27.2.8 (2026-12-06)
 
 ### Fixed
