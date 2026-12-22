@@ -13,6 +13,7 @@
 	import ContentCard from '$lib/components/home/content/common/ContentCard.svelte';
 
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
 	import Skeleton from '$lib/components/ui/feedback/Skeleton.svelte';
 	import { loadJsonResource } from '$lib/utils/network/jsonResource';
 	import { normalizeGithubRepos, type GithubRepo } from '$lib/utils/domain/github';
@@ -43,13 +44,15 @@
 		activeRequest = controller;
 		const version = ++requestVersion;
 		loadingGithub = true;
-		githubError = false;
 		try {
 			const repositories = await loadJsonResource<GithubRepo[]>(GITHUB_ENDPOINT, {
 				signal: controller.signal,
 				validate: normalizeGithubRepos
 			});
-			if (!disposed && version === requestVersion) githubData = repositories;
+			if (!disposed && version === requestVersion) {
+				githubData = repositories;
+				githubError = false;
+			}
 		} catch {
 			if (!disposed && !controller.signal.aborted && version === requestVersion) githubError = true;
 		} finally {
@@ -154,9 +157,15 @@
 <div class="pt-4">
 	<SectionHeader icon="github" titleKey="home.hero.github.title" />
 
-	<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-		{#if !loadingGithub && (githubError || githubData.length === 0)}
-			<ContentCard class="flex min-h-[116px] flex-col justify-center gap-3 md:col-span-2">
+	<div
+		aria-busy={loadingGithub}
+		class="grid grid-cols-1 grid-rows-[repeat(6,116px)] gap-4 md:grid-cols-2 md:grid-rows-[repeat(3,116px)]"
+	>
+		{#if githubError || (!loadingGithub && githubData.length === 0)}
+			<ContentCard
+				tilt={false}
+				class="flex min-h-[116px] flex-col justify-center gap-3 md:col-span-2"
+			>
 				<Crossfade key={`${$locale}-${githubError ? 'error' : 'empty'}`}>
 					<p class="text-sm text-muted-foreground">
 						{$t(githubError ? 'home.hero.github.load_error' : 'home.hero.github.empty')}
@@ -165,10 +174,13 @@
 						{#if githubError}
 							<button
 								type="button"
-								class="underline underline-offset-4"
-								onclick={() => void fetchGithubData()}
+								class="relative inline-grid place-items-center underline underline-offset-4"
+								aria-busy={loadingGithub}
+								aria-disabled={loadingGithub}
+								onclick={() => !loadingGithub && void fetchGithubData()}
 							>
-								{$t('home.hero.github.retry')}
+								<span class:opacity-0={loadingGithub}>{$t('home.hero.github.retry')}</span>
+								{#if loadingGithub}<LoadingSpinner size="sm" class="absolute" />{/if}
 							</button>
 						{/if}
 						<a

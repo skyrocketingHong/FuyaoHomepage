@@ -20,6 +20,7 @@
 
 	// 状态
 	let timeRunning = $state('');
+	let maxTime = $state('');
 	let useDigits = $state(false); // 是否使用阿拉伯数字格式
 	let timer: ReturnType<typeof setInterval>;
 
@@ -33,6 +34,12 @@
 		});
 		const { days, hours, minutes, seconds } = elapsed.sign < 0 ? new Temporal.Duration() : elapsed;
 
+		timeRunning = formatElapsed(days, hours, minutes, seconds);
+		// Longest hour and minute/second words keep the same marquee travel distance.
+		maxTime = formatElapsed(days, 23, 23, 23);
+	}
+
+	function formatElapsed(days: number, hours: number, minutes: number, seconds: number) {
 		if (useDigits) {
 			// 阿拉伯数字格式
 			const d = days.toString().padStart(2, '0');
@@ -41,11 +48,10 @@
 			const s = seconds.toString().padStart(2, '0');
 
 			if ($locale === 'zh-CN') {
-				timeRunning = `${d} 天\n${h} 小时 ${m} 分钟 ${s} 秒`;
+				return `${d} 天\n${h} 小时 ${m} 分钟 ${s} 秒`;
 			} else {
-				timeRunning = `${d} Day${days === 1 ? '' : 's'}\n${h} Hour${hours === 1 ? '' : 's'} ${m} Minute${minutes === 1 ? '' : 's'} ${s} Second${seconds === 1 ? '' : 's'}`;
+				return `${d} Day${days === 1 ? '' : 's'}\n${h} Hour${hours === 1 ? '' : 's'} ${m} Minute${minutes === 1 ? '' : 's'} ${s} Second${seconds === 1 ? '' : 's'}`;
 			}
-			return;
 		}
 
 		if ($locale === 'zh-CN') {
@@ -60,14 +66,14 @@
 				return converted;
 			};
 
-			timeRunning = `${format(days)}天\n${format(hours)}小时${format(minutes)}分钟${format(seconds)}秒`;
+			return `${format(days)}天\n${format(hours)}小时${format(minutes)}分钟${format(seconds)}秒`;
 		} else {
 			// 英文单词格式
 			const daysText = numberToEnglish(days) + (days === 1 ? ' Day' : ' Days');
 			const hoursText = numberToEnglish(hours) + (hours === 1 ? ' Hour' : ' Hours');
 			const minsText = numberToEnglish(minutes) + (minutes === 1 ? ' Minute' : ' Minutes');
 			const secsText = numberToEnglish(seconds) + (seconds === 1 ? ' Second' : ' Seconds');
-			timeRunning = `${daysText}\n${hoursText}, ${minsText}, ${secsText}`;
+			return `${daysText}\n${hoursText}, ${minsText}, ${secsText}`;
 		}
 	}
 
@@ -113,22 +119,13 @@
 				autoPlay={true}
 				fadeSize="1rem"
 			>
-				<div>
-					{#each timeRunning.split('\n') as line, lineIdx (lineIdx)}
-						{#if lineIdx > 0}<br />{/if}
-						{#each line.split(' ') as word, wordIdx (`${lineIdx}-${wordIdx}`)}
-							{#if wordIdx > 0}<span class="inline-block whitespace-pre">&nbsp;</span>{/if}<span
-								class="inline-block"
-								>{#each word.split('') as char, charIdx (`${lineIdx}-${wordIdx}-${charIdx}`)}
-									<Crossfade
-										key={`${lineIdx}-${wordIdx}-${charIdx}-${char}`}
-										duration={150}
-										inline
-										class="inline-grid"><span>{char}</span></Crossfade
-									>{/each}</span
-							>
-						{/each}
-					{/each}
+				<div class="grid w-full grid-cols-[minmax(0,1fr)] whitespace-pre-line tabular-nums">
+					<span aria-hidden="true" class="invisible col-start-1 row-start-1 select-none"
+						>{maxTime}</span
+					>
+					<Crossfade key={timeRunning} duration={150} class="col-start-1 row-start-1 self-start">
+						<span>{timeRunning}</span>
+					</Crossfade>
 				</div>
 			</Marquee>
 		</div>
