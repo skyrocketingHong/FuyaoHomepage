@@ -34,6 +34,8 @@
 		class?: string;
 		/** 图片宽度 */
 		width?: string | number;
+		intrinsic?: { width: number; height: number };
+		reserveRatio?: number;
 		/** 图片高度 */
 		height?: string | number;
 		/** object-fit 属性 */
@@ -61,6 +63,8 @@
 		class: className = '',
 		width,
 		height,
+		intrinsic,
+		reserveRatio,
 		fit = 'cover',
 		fill = false,
 		onload,
@@ -72,8 +76,19 @@
 	}: Props = $props();
 
 	let loaded = $state(false);
+	let natural = $state<{ src: string; ratio: number }>();
+	let ratio = $derived(
+		natural?.src === src
+			? natural.ratio
+			: intrinsic
+				? intrinsic.width / intrinsic.height
+				: reserveRatio
+	);
 
 	function handleLoad(event: Event) {
+		const image = event.currentTarget as HTMLImageElement;
+		if (reserveRatio && image.naturalHeight)
+			natural = { src, ratio: image.naturalWidth / image.naturalHeight };
 		loaded = true;
 		onload?.(event);
 	}
@@ -90,6 +105,8 @@
 		fill ? 'absolute inset-0 h-full w-full' : '',
 		className
 	)}
+	class:reserved-image={!!reserveRatio}
+	style:aspect-ratio={ratio}
 	style:width={width ? (typeof width === 'number' ? `${width}px` : width) : undefined}
 	style:height={height ? (typeof height === 'number' ? `${height}px` : height) : undefined}
 >
@@ -109,6 +126,8 @@
 			<source srcset={source.srcset} media={source.media} sizes={source.sizes} type={source.type} />
 		{/each}
 		<img
+			width={intrinsic?.width}
+			height={intrinsic?.height}
 			{src}
 			{srcset}
 			{sizes}
@@ -132,3 +151,20 @@
 		/>
 	</picture>
 </div>
+
+<style>
+	.reserved-image picture {
+		display: block;
+		position: absolute;
+		inset: 0;
+	}
+	.reserved-image img {
+		height: 100%;
+		object-fit: contain;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.reserved-image {
+			transition: aspect-ratio var(--control-resize-duration) ease-out;
+		}
+	}
+</style>

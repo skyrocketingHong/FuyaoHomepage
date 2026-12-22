@@ -103,9 +103,12 @@
 			class="min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-(--newsroom-caption) md:text-[20px]"
 			autocomplete="off"
 		/>
-		{#if search.loading}
-			<Loader2 class="shrink-0 animate-spin text-(--newsroom-secondary)" size={20} />
-		{/if}
+		<span class="size-5 shrink-0" aria-hidden="true">
+			{#if search.loading}<Loader2
+					class="animate-spin text-(--newsroom-secondary)"
+					size={20}
+				/>{/if}
+		</span>
 	</div>
 
 	<div class="mt-6 flex-1 md:mt-8">
@@ -122,7 +125,7 @@
 		{:else if search.loading}
 			<div class="flex items-center justify-center py-12 text-(--newsroom-secondary)">
 				<Loader2 class="mr-2 animate-spin" size={16} />
-				<Crossfade key={'search-loading-' + $locale} inline class="inline-grid">
+				<Crossfade key={'search-loading-' + $locale} inline class="inline-grid min-w-[6em]">
 					<span>{$t('common.loading')}</span>
 				</Crossfade>
 			</div>

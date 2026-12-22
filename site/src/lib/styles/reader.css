@@ -134,6 +134,62 @@
 	box-shadow: none;
 }
 
+.markdown-body img:not([width][height]) {
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: contain;
+}
+.markdown-body img:not([data-ready]) {
+	background: var(--newsroom-interactive);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.markdown-body img:not([width][height]) {
+		transition:
+			aspect-ratio var(--control-resize-duration) ease-out,
+			width var(--control-resize-duration) ease-out;
+	}
+	.markdown-body img[data-ready] {
+		animation: reader-image-in 200ms ease-out;
+	}
+	@keyframes reader-image-in {
+		from {
+			opacity: 0;
+		}
+	}
+}
+
+/* Match the hostname card before linkEnhancer mounts it. */
+.markdown-body p:has(> a[data-preview-host]) {
+	margin: 2rem 0;
+	border: 1px solid var(--reader-border);
+	border-radius: 12px;
+	background: var(--reader-card);
+	padding: 1.25rem;
+}
+.markdown-body a[data-preview-host] {
+	display: block;
+	font-size: 0;
+	line-height: 0;
+}
+.markdown-body a[data-preview-host]::before,
+.markdown-body a[data-preview-host]::after {
+	display: block;
+	content: attr(data-preview-host);
+}
+.markdown-body a[data-preview-host]::before {
+	font-size: 11px;
+	line-height: 25px;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	margin-bottom: 4px;
+}
+.markdown-body a[data-preview-host]::after {
+	font-weight: 600;
+	font-size: 18px;
+	line-height: 24px;
+	margin-bottom: 8px;
+}
+
 .markdown-body .image-paragraph {
 	margin-bottom: 0 !important;
 }
@@ -449,6 +505,11 @@
 }
 
 .markdown-body .copy-btn {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	white-space: nowrap;
+	overflow: hidden;
 	appearance: none;
 	min-height: 32px;
 	padding: 4px 10px;

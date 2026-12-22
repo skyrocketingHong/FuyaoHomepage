@@ -13,6 +13,7 @@
 	 * @prop tags - 文章标签数组
 	 * @prop cover - 文章封面地址
 	 */
+	import { imageDimensions } from '$lib/utils/domain/markdown';
 	import { formatDate } from '$lib/utils/datetime/date';
 	import { getPostDate } from '$lib/utils/datetime/post-date';
 	import { Temporal } from '$lib/utils/datetime/temporal';
@@ -33,6 +34,8 @@
 		categories = [],
 		subtitle = '',
 		tags = [],
+		coverWidth,
+		coverHeight,
 		cover = ''
 	}: {
 		title: string;
@@ -41,9 +44,12 @@
 		categories?: { slug: string; title: string }[];
 		subtitle?: string;
 		tags?: string[];
+		coverWidth?: unknown;
+		coverHeight?: unknown;
 		cover?: string;
 	} = $props();
 
+	let coverSize = $derived(imageDimensions(cover, coverWidth, coverHeight));
 	let postDate = $derived(getPostDate(date));
 	let updatedDate = $derived(getPostDate(lastmod));
 	let formattedDate = $derived(formatDate(postDate?.toString(), $locale));
@@ -75,8 +81,8 @@
 				class="text-[12px] font-semibold tracking-[0.02em] text-(--reader-secondary) uppercase"
 			/>
 			<div class="text-[14px] font-semibold text-(--reader-secondary)">
-				<Crossfade key={'header-date-' + $locale} class="flex flex-col items-start gap-1">
-					<span>{formattedDate}</span>
+				<Crossfade key={'header-date-' + $locale} class="justify-items-start">
+					<span class="block">{formattedDate}</span>
 					{#if hasUpdated}
 						<span>{$t('blog.updated_at')} {formattedLastmod}</span>
 					{/if}
@@ -145,6 +151,8 @@
 				class="block h-auto w-full"
 				width="100%"
 				height="auto"
+				intrinsic={coverSize}
+				reserveRatio={16 / 9}
 				imgClass="block h-auto w-full"
 				loading="eager"
 				fetchpriority="high"

@@ -235,6 +235,8 @@
 					subtitle={displayPost.description}
 					tags={displayPost.tags}
 					cover={displayPost.cover}
+					coverWidth={displayPost.cover_width}
+					coverHeight={displayPost.cover_height}
 				/>
 				<MarkdownRenderer source={content} {initialHtml} initialToc={toc} bind:toc />
 			</Crossfade>

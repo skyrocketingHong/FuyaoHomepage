@@ -9,6 +9,8 @@
 	 * @prop activeCategory - 当前选中的分类
 	 * @prop categories - 分类映射列表
 	 */
+	import { tick } from 'svelte';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { t, locale } from '$lib/i18n/store';
 	import type { BlogPost } from '$lib/utils/domain/blog';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
@@ -55,8 +57,36 @@
 	let paginatedPosts = $derived(filteredPosts.slice(0, displayedCount));
 	let hasMore = $derived(displayedCount < filteredPosts.length);
 
-	function onLoadMore() {
+	let moreGrid = $state<HTMLDivElement>();
+
+	async function onLoadMore(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		const button = event.currentTarget;
+		const grid = moreGrid;
+		if (!grid) return;
+		const start = grid.childElementCount;
+		const top = button.getBoundingClientRect().top;
 		displayedCount += 24;
+		await tick();
+		if (!grid.isConnected) return;
+		const next = grid.children[start];
+		if (event.detail === 0 && next instanceof HTMLElement) next.focus({ preventScroll: true });
+		if (prefersReducedMotion.current) return;
+		for (const card of Array.from(grid.children).slice(start)) {
+			card.animate(
+				[
+					{ opacity: 0, transform: 'translateY(8px)' },
+					{ opacity: 1, transform: 'none' }
+				],
+				{ duration: 240, easing: 'ease-out' }
+			);
+		}
+		if (button.isConnected) {
+			const offset = top - button.getBoundingClientRect().top;
+			button.animate([{ transform: 'translateY(' + offset + 'px)' }, { transform: 'none' }], {
+				duration: 240,
+				easing: 'ease-out'
+			});
+		}
 	}
 
 	function handlePostClick(post: BlogPost, event: MouseEvent) {
@@ -165,14 +195,14 @@
 			</h2>
 		</div>
 
-		<div class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
+		<div bind:this={moreGrid} class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
 			{#each morePosts as post (post.slug)}
 				<PostCard {post} variant="list" {categories} {activeCategory} onclick={handlePostClick} />
 			{/each}
 		</div>
 
 		{#if hasMore}
-			<div class="mt-8 text-center md:mt-10">
+			<div class="mt-8 text-center [overflow-anchor:none] md:mt-10">
 				<button
 					type="button"
 					class="inline-flex min-h-11 cursor-pointer items-center justify-center px-3 text-[17px] font-medium text-(--newsroom-link) hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--newsroom-link)"

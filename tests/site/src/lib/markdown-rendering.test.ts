@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { readSiteFile } from '#test-fixtures/site';
-import { isStandalonePreviewLink, renderMarkdown } from '#site/src/lib/utils/domain/markdown';
+import {
+	imageDimensions,
+	isStandalonePreviewLink,
+	renderMarkdown
+} from '#site/src/lib/utils/domain/markdown';
 import {
 	applyHorizontalWheel,
 	normalizeWheelDelta
@@ -41,6 +45,22 @@ test('危险元素、事件属性和内联样式被移除', async () => {
 	assert.doesNotMatch(html, /alert\(|\.unsafe|>iframe<|>object</);
 });
 
+test('文章尺寸优先采用有效标注，响应式图片保留原比例且不请求远端', async () => {
+	assert.deepEqual(imageDimensions('/photo.jpg?w=640&h=480', 300, 200), {
+		width: 300,
+		height: 200
+	});
+	assert.deepEqual(imageDimensions('/photo.jpg?w=640&h=480'), { width: 640, height: 480 });
+	assert.equal(imageDimensions('https://example.org/2025/01'), undefined);
+	assert.equal(imageDimensions('/photo.jpg?w=-1&h=0'), undefined);
+	assert.equal(imageDimensions('/photo.jpg?w=400'), undefined);
+	const { html } = await renderMarkdown(
+		'![photo](https://picsum.photos/seed/travel/800/500)\n\n<img width="320" height="180" src="/photo.jpg?w=600&h=400">'
+	);
+	assert.match(html, /width="800" height="500" loading="lazy" decoding="async"/);
+	assert.match(html, /width="320" height="180"/);
+});
+
 test('普通文字链接保持链接，只有独立裸 URL 满足预览规则', async () => {
 	const ordinary = await renderMarkdown(
 		'[项目主页](https://example.com)\n\n[带标题](https://example.org "说明")\n\n自动链接：https://example.net'
@@ -55,6 +75,8 @@ test('普通文字链接保持链接，只有独立裸 URL 满足预览规则', 
 		naked.html,
 		/<p><a href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a><\/p>/
 	);
+	assert.match(naked.html, /data-preview-host="example\.com"/);
+	assert.doesNotMatch(ordinary.html, /data-preview-host/);
 	assert.equal(isStandalonePreviewLink('https://example.com', '项目主页'), false);
 	assert.equal(isStandalonePreviewLink('https://example.com', 'https://EXAMPLE.com/'), true);
 	assert.equal(isStandalonePreviewLink('/relative', '/relative'), false);

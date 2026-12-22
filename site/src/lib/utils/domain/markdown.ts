@@ -63,6 +63,29 @@ export function isStandalonePreviewLink(href: string, visibleText: string): bool
 	}
 }
 
+/** Use declared dimensions first. Never fetch arbitrary article URLs during a build. */
+export function imageDimensions(src: unknown, width?: unknown, height?: unknown) {
+	function valid(value: unknown) {
+		return (
+			(typeof value === 'number' || typeof value === 'string') &&
+			/^[1-9]\d{0,4}$/.test(String(value))
+		);
+	}
+	if (valid(width) && valid(height)) return { width: Number(width), height: Number(height) };
+	if (typeof src !== 'string' || !src) return;
+	let url: URL;
+	try {
+		url = new URL(src, 'https://example.invalid');
+	} catch {
+		return;
+	}
+	const path =
+		url.hostname === 'picsum.photos' ? url.pathname.match(/\/(\d+)\/(\d+)(?:\.\w+)?$/) : null;
+	const w = path?.[1] ?? url.searchParams.get('w') ?? url.searchParams.get('width');
+	const h = path?.[2] ?? url.searchParams.get('h') ?? url.searchParams.get('height');
+	if (valid(w) && valid(h)) return { width: Number(w), height: Number(h) };
+}
+
 /**
  * Markdown 渲染核心函数
  *
@@ -296,6 +319,8 @@ export async function renderMarkdown(
 			node.properties = node.properties || {};
 
 			if (node.tagName === 'img') {
+				const { src, width, height } = node.properties;
+				if (!width && !height) Object.assign(node.properties, imageDimensions(src));
 				node.properties.loading = 'lazy';
 				node.properties.decoding = 'async';
 			}
@@ -331,6 +356,15 @@ export async function renderMarkdown(
 					);
 
 					const hasOnlyImage = realChildren.length === 1 && realChildren[0].tagName === 'img';
+
+					const anchor =
+						realChildren.length === 1 && realChildren[0].tagName === 'a' ? realChildren[0] : null;
+					if (anchor) {
+						const href = String(anchor.properties?.href ?? '');
+						if (isStandalonePreviewLink(href, toString(anchor))) {
+							anchor.properties = { ...anchor.properties, dataPreviewHost: new URL(href).hostname };
+						}
+					}
 
 					if (hasOnlyImage) {
 						// 寻找下一个非空元素段落作为说明文字
