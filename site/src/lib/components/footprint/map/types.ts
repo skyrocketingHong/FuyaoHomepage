@@ -123,6 +123,7 @@ export interface AMapNamespace {
  */
 export interface CopyrightData {
 	logoUrl: string;
+	logoWidth?: number;
 	logoAlt: string;
 	copyrightText: string;
 }

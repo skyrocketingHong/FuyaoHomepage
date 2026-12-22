@@ -44,6 +44,9 @@ export function extractCopyright(
 					clearInterval(checkInterval);
 					resolve({
 						logoUrl,
+						logoWidth: logoImage?.naturalHeight
+							? Math.round((15 * logoImage.naturalWidth) / logoImage.naturalHeight)
+							: undefined,
 						logoAlt,
 						copyrightText
 					});

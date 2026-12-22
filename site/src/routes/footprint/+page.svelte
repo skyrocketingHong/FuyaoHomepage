@@ -77,12 +77,8 @@
 
 	// 自动管理侧边栏版权信息的注入与清理
 	$effect(() => {
-		if (mapCopyrightData) {
-			const id = sidebarState.setExtraInfo(
-				MapCopyright,
-				mapCopyrightData as unknown as Record<string, unknown>,
-				'map'
-			);
+		if (!mapError) {
+			const id = sidebarState.setExtraInfo(MapCopyright, { ...mapCopyrightData }, 'map');
 			return () => {
 				sidebarState.clearExtraInfo(id);
 			};
@@ -229,6 +225,8 @@
 					<span class="flex h-11 max-w-full items-center gap-2 px-3.5">
 						<MapPinned size={17} class="shrink-0 text-[var(--theme-color)]" />
 						<Crossfade
+							animateWidth
+							duration={240}
 							key={`${$locale}-${selectedPlace?.id ?? 'overview'}`}
 							inline
 							class="inline-grid min-w-0"
@@ -255,7 +253,7 @@
 		{/if}
 
 		{#if mapError}
-			<div class="z-controls pointer-events-auto fixed inset-0 bg-background">
+			<div class="pointer-events-auto fixed inset-0 bg-background">
 				<StatusState
 					icon={MapPinned}
 					title={$t('footprint.map.load_error')}

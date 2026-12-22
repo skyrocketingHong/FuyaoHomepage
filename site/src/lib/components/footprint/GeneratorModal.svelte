@@ -6,6 +6,8 @@
 	 *
 	 * @prop onClose - 关闭模态框回调
 	 */
+	import { slide } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import { t } from '$lib/i18n/store';
 	import X from 'lucide-svelte/icons/x';
@@ -93,7 +95,7 @@
 		transition:panelBackdrop|global={{ duration }}
 	></div>
 	<div
-		class="content-corners pointer-events-auto relative flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
+		class="content-corners pointer-events-auto relative flex h-[90dvh] max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl inert:pointer-events-none dark:border-zinc-800 dark:bg-zinc-900"
 		use:glassSurface={'overlay'}
 		role="dialog"
 		aria-modal="true"
@@ -124,7 +126,7 @@
 
 		<!-- 表单区域 -->
 		<div
-			class="space-y-4 overflow-y-auto overscroll-contain p-6"
+			class="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-6 [scrollbar-gutter:stable]"
 			transition:panelContents|global={{ duration, delay: 25 }}
 		>
 			<!-- 类型选择 -->
@@ -215,17 +217,21 @@
 			</div>
 
 			<!-- 已锁定坐标显示 -->
-			{#if selectedPlace}
-				<div
-					class="content-corners rounded border border-zinc-100 bg-zinc-50 p-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50"
-				>
-					{$t('footprint.generator.locked_coordinates')}: [{selectedPlace.location.lng}, {selectedPlace
-						.location.lat}]
-					{#if selectedPlace.adcode}
-						| Adcode: {selectedPlace.adcode}{/if}
-				</div>
-			{/if}
-
+			<div
+				class="h-[66px] overflow-y-auto text-xs [overflow-wrap:anywhere] sm:h-[50px]"
+				aria-live="polite"
+			>
+				{#if selectedPlace}
+					<div
+						class="content-corners rounded border border-zinc-100 bg-zinc-50 p-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-800/50"
+					>
+						{$t('footprint.generator.locked_coordinates')}: [{selectedPlace.location.lng}, {selectedPlace
+							.location.lat}]
+						{#if selectedPlace.adcode}
+							| Adcode: {selectedPlace.adcode}{/if}
+					</div>
+				{/if}
+			</div>
 			<!-- 生成按钮 -->
 			<button
 				onclick={handleGenerate}
@@ -236,7 +242,11 @@
 
 			<!-- 结果展示 -->
 			{#if generatedYaml}
-				<div class="relative mt-4">
+				<div
+					class="relative mt-4"
+					in:slide={{ duration: prefersReducedMotion.current ? 0 : 240 }}
+					aria-live="polite"
+				>
 					<pre
 						class="content-corners w-full overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900 p-4 font-mono text-sm text-zinc-100">{generatedYaml}</pre>
 					<button

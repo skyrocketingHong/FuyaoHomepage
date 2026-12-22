@@ -11,16 +11,20 @@
 	 */
 	let {
 		logoUrl = '',
+		logoWidth = 60,
 		logoAlt = '',
 		copyrightText = ''
 	} = $props<{
 		logoUrl?: string;
+		logoWidth?: number;
 		logoAlt?: string;
 		copyrightText?: string;
 	}>();
 </script>
 
-<div class="flex w-full min-w-0 flex-wrap items-center justify-start gap-x-1.5 gap-y-1 text-left">
+<div
+	class="flex min-h-4 w-full min-w-0 flex-wrap items-center justify-start gap-x-1.5 gap-y-1 text-left"
+>
 	{#if logoUrl}
 		<!--
             渲染 Logo
@@ -28,8 +32,8 @@
             以强制覆盖 AMap 原生样式带来的绝对定位等干扰属性。
             shrink-0 禁止 Flex 压缩 Logo，保持原始长宽比。
         -->
-		<div class="map-logo-container shrink-0">
-			<img src={logoUrl} alt={logoAlt} />
+		<div class="map-logo-container shrink-0" style:width={logoWidth + 'px'}>
+			<img width={logoWidth} height="15" src={logoUrl} alt={logoAlt} />
 		</div>
 	{/if}
 	{#if copyrightText}
@@ -47,7 +51,7 @@
      */
 	:global(.map-logo-container img) {
 		display: block;
-		width: auto !important;
+		width: 100% !important;
 		height: 15px !important;
 		max-width: none;
 		margin: 0;
