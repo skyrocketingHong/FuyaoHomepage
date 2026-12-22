@@ -5,18 +5,18 @@
 /* Source Han Serif VF / 思源宋体 */
 @import url('https://fontsapi.zeoseven.com/285/main/result.css');
 /* MiSans */
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_VF:VF:Chinese_Simplify,Latin&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_L3:400:Uncommon&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_ArabicUI_VF:VF:ArabicUI&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Devanagari_VF:VF:Devanagari&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Gujarati_VF:VF:Gujarati&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Gurmukhi_VF:VF:Gurmukhi&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Khmer_VF:VF:Khmer&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Lao_VF:VF:Lao&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Myanmar_VF:VF:Myanmar&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=Misans_TC_VF:VF:Chinese_Traditional_TW&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Thai_VF:VF:Thai&display=swap');
-@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Tibetan_VF:VF:Tibetan&display=swap');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_VF:VF:Chinese_Simplify,Latin&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_L3:400:Uncommon&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_ArabicUI_VF:VF:ArabicUI&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Devanagari_VF:VF:Devanagari&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Gujarati_VF:VF:Gujarati&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Gurmukhi_VF:VF:Gurmukhi&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Khmer_VF:VF:Khmer&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Lao_VF:VF:Lao&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Myanmar_VF:VF:Myanmar&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=Misans_TC_VF:VF:Chinese_Traditional_TW&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Thai_VF:VF:Thai&display=optional');
+@import url('https://cdn-font.hyperos.mi.com/font/css?family=MiSans_Tibetan_VF:VF:Tibetan&display=optional');
 /* Maple Mono CN */
 @import url('https://fontsapi.zeoseven.com/442/bold/result.css');
 @import url('https://fontsapi.zeoseven.com/442/bold-italic/result.css');
@@ -35,8 +35,39 @@
 @import url('https://fontsapi.zeoseven.com/442/thin/result.css');
 @import url('https://fontsapi.zeoseven.com/442/thin-italic/result.css');
 
+/* MiSans VF's Latin advances relative to Arial. CJK keeps its full em. */
+@font-face {
+	font-family: 'MiSans Fallback';
+	src: local('Arial'), local('Liberation Sans');
+	font-weight: 100 549;
+	unicode-range: U+0020-024F;
+	size-adjust: 105.16%;
+	ascent-override: 99.28%;
+	descent-override: 26.82%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'MiSans Fallback';
+	src: local('Arial Bold'), local('Liberation Sans Bold');
+	font-weight: 550 1000;
+	unicode-range: U+0020-024F;
+	size-adjust: 110.47%;
+	ascent-override: 94.51%;
+	descent-override: 25.53%;
+	line-gap-override: 0%;
+}
+@font-face {
+	font-family: 'MTRSong Fallback';
+	src: local('PingFang TC'), local('Microsoft JhengHei');
+	size-adjust: 100%;
+	ascent-override: 80.08%;
+	descent-override: 19.92%;
+	line-gap-override: 0%;
+}
+
 @font-face {
 	font-family: 'MTRSong';
+	font-display: fallback;
 	src: url('/fonts/MTRSung.woff2') format('woff2');
 	font-weight: normal;
 	font-style: normal;
@@ -44,6 +75,7 @@
 
 @font-face {
 	font-family: 'Helvetica Neue Medium';
+	font-display: optional;
 	src: url('/fonts/Helvetica Neue - Medium.woff2') format('woff2');
 	font-weight: normal;
 	font-style: normal;

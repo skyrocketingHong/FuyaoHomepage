@@ -48,6 +48,7 @@
 	--sidebar-icon-start: 16px;
 	/* Header 布局 token：高度与 Header-Content 间距 (移动端单行 52px / 双行 96px，间距 12px) */
 	--header-height: 52px;
+	--control-resize-duration: 240ms;
 	--header-height-extended: 96px;
 	--header-content-gap: 12px;
 	/* 普通页面唯一水平外边距：由 MainContent 与固定底部 Dock 共同引用 */
@@ -403,12 +404,12 @@
 }
 
 @theme inline {
-	--font-newsroom: 'MiSans VF', 'Misans TC VF', 'MiSans L3', sans-serif;
+	--font-newsroom: 'MiSans VF', 'Misans TC VF', 'MiSans L3', 'MiSans Fallback', sans-serif;
 	--font-sans:
 		'MiSans VF', 'Misans TC VF', 'MiSans ArabicUI VF', 'MiSans Devanagari VF', 'MiSans Gujarati VF',
 		'MiSans Gurmukhi VF', 'MiSans Khmer VF', 'MiSans Lao VF', 'MiSans Myanmar VF', 'MiSans Thai VF',
-		'MiSans Tibetan VF', 'MiSans L3', 'Noto Sans CJK', ui-sans-serif, system-ui, sans-serif,
-		'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+		'MiSans Tibetan VF', 'MiSans L3', 'MiSans Fallback', 'Noto Sans CJK', ui-sans-serif, system-ui,
+		sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 	--font-serif: 'Noto Serif CJK', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 	--font-mono:
 		'Maple Mono NF CN', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',

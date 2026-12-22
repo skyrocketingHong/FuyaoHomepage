@@ -83,7 +83,9 @@
 		{#each tintModes as mode (mode)}
 			<label class="mt-3 grid grid-cols-[1fr_auto] items-center gap-1">
 				<Crossfade inline key={$locale}>{$t('layout.header.theme.' + mode)}</Crossfade>
-				<span class="tabular-nums">{Math.round(themeState.glassTint[mode] * 100)}%</span>
+				<span class="min-w-[5ch] text-right tabular-nums"
+					>{Math.round(themeState.glassTint[mode] * 100)}%</span
+				>
 				<input
 					type="range"
 					min="0"

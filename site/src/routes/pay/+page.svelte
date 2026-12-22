@@ -46,6 +46,7 @@
 		description={$t('pay.states.loading_hint')}
 		transitionKey={$locale}
 		layout="viewport"
+		class="payment-loading"
 		iconClass="animate-spin opacity-60"
 	/>
 {:else if error}

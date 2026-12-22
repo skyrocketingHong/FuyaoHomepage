@@ -87,7 +87,7 @@
 {:else}
 	<!-- 桌面端/垂直布局：分割线独立于信息列表，节奏由容器统一控制 -->
 	<div class="bottom-info-container w-full flex-none text-[11px] leading-4">
-		<Crossfade key={$locale} class="flex w-full flex-col {verticalContainerClass}">
+		<Crossfade key={$locale} class="w-full {verticalContainerClass}">
 			<!-- 顶部唯一细分界线：上下各 8px -->
 			<div
 				class="mt-2 h-px w-full bg-gradient-to-r from-transparent via-border to-transparent"
@@ -95,8 +95,8 @@
 
 			<!-- 元数据列表：行间距统一 4px -->
 			<div class="mt-2 flex w-full flex-col gap-1 {verticalListClass}">
-				{#if InfoComponent}
-					<Crossfade key={infoKey || 'has-info'} class="w-full min-w-0">
+				{#if InfoComponent || alignment !== 'center'}
+					<Crossfade key={infoKey || 'has-info'} class="min-h-4 w-full min-w-0">
 						<BackgroundInfo
 							infoComponent={InfoComponent}
 							{infoComponentProps}

@@ -34,14 +34,18 @@ import HeaderBlogActions from '$lib/components/blog/header/Actions.svelte';
 import { sidebarState, headerState } from '$lib/stores/app.svelte';
 import { loadJson } from '$lib/utils/network/loading';
 import { t } from '$lib/i18n/store';
-import { get } from 'svelte/store';
+import { fromStore } from 'svelte/store';
 import Calendar from 'lucide-svelte/icons/calendar';
 import Tag from 'lucide-svelte/icons/tag';
 import type { SidebarViewMode } from '$lib/types/sidebar';
 import { getBlogListUrl, getPostUrl } from '$lib/utils/domain/blog';
 import { navigateBlogFilter } from '$lib/components/blog/listTransition';
 import { getBlogPageKind } from '$lib/config/index';
-import { findBlogPostForPath, getBlogPostCategories } from '$lib/utils/domain/blogRoute';
+import {
+	findBlogPostForPath,
+	getBlogPostCategories,
+	hasCategoryParent
+} from '$lib/utils/domain/blogRoute';
 import {
 	openBlogArticle,
 	registerBlogArticleTransition,
@@ -69,6 +73,7 @@ export interface Category {
 
 export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: Category[] = []) {
 	registerBlogArticleTransition();
+	const translation = fromStore(t);
 	let posts = $state<BlogPost[]>(initialPosts);
 	let categories = $state<Category[]>(initialCategories);
 	let selectedPost = $state<BlogPost | null>(null);
@@ -115,7 +120,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 			return [{ slug: parentSlug, title: getCategoryTitle(parentSlug) }, ...siblingCats];
 		}
 
-		return [{ slug: 'All', title: get(t)('blog.all') }, ...topLevelCategories];
+		return [{ slug: 'All', title: translation.current('blog.all') }, ...topLevelCategories];
 	});
 
 	function selectCategory(slug: string) {
@@ -216,7 +221,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 			syncStateFromPath();
 		} catch (e) {
 			console.error('Failed to load blog data:', e);
-			error = get(t)('blog.fetch_error');
+			error = translation.current('blog.fetch_error');
 		} finally {
 			loading = false;
 		}
@@ -283,12 +288,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 
 	// 更新返回按钮
 	function updateBackButton() {
-		const isInSubCategory =
-			activeCategory &&
-			activeCategory !== 'All' &&
-			(activeCategory.includes('/') ||
-				categories.some((c) => c.slug.startsWith(activeCategory + '/')));
-
+		const isInSubCategory = hasCategoryParent(activeCategory, categories);
 		if (isInSubCategory && !selectedPost) {
 			if (!backBtnId) {
 				backBtnId = headerState.setLeft(

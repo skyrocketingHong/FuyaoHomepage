@@ -19,15 +19,17 @@
 	 * @prop class - 额外的 CSS 类名
 	 */
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
-	import { headerState } from '$lib/stores/app.svelte';
+
 	import { cn } from '$lib/utils/index';
 	import { untrack } from 'svelte';
 	import { animateHeaderReflow } from '$lib/utils/effect/headerReflow.svelte';
 
-	let { visible = true, class: className = '' } = $props<{ visible?: boolean; class?: string }>();
+	let {
+		isHeaderExtended,
+		visible = true,
+		class: className = ''
+	} = $props<{ visible?: boolean; isHeaderExtended: boolean; class?: string }>();
 
-	// 与 MainContent 的扩展头部判定保持一致：存在中间组件 (CategoryNav) 时移动端为双行
-	let isHeaderExtended = $derived(!!headerState.middle.component);
 	let chrome = $state<HTMLDivElement>();
 	animateHeaderReflow(
 		() => isHeaderExtended,

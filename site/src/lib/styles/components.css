@@ -24,7 +24,7 @@
 	}
 
 	.mtr-zh {
-		font-family: 'MTRSong', 'Noto Serif TC', 'PingFang TC', serif;
+		font-family: 'MTRSong', 'MTRSong Fallback', 'Noto Serif TC', 'PingFang TC', serif;
 		font-weight: 600;
 		letter-spacing: 0.055em;
 	}

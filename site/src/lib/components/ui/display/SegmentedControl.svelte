@@ -171,7 +171,7 @@
 						{#if item.icon}
 							<item.icon size={embedded ? 18 : 14} strokeWidth={2} class="shrink-0" />
 						{/if}
-						<Crossfade key={item.label} inline class="inline-grid"
+						<Crossfade key={item.label} inline animateWidth duration={240} class="inline-grid"
 							><span>{item.label}</span></Crossfade
 						>
 					</span>

@@ -26,11 +26,11 @@ export const load: PageLoad = async ({ params, parent, fetch }) => {
 	const match = resolveBlogRoute(params.path || '', posts, categories);
 
 	if (match.blogPageKind === 'blog-tag') {
-		return { article: null, blogPageKind: 'blog-tag' as const };
+		return { article: null, blogCategory: match.category, blogPageKind: 'blog-tag' as const };
 	}
 
 	if (match.blogPageKind === 'blog-category') {
-		return { article: null, blogPageKind: 'blog-category' as const };
+		return { article: null, blogCategory: match.category, blogPageKind: 'blog-category' as const };
 	}
 
 	if (match.blogPageKind !== 'blog-article') throw error(404, 'Blog route not found');

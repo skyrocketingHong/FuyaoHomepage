@@ -50,18 +50,23 @@
 		iconClass = '',
 		class: className = ''
 	}: Props = $props();
+	let hasQuery = $derived(layout === 'embedded' && !!detailLabel);
 </script>
 
 {#snippet content()}
 	<div class="flex flex-col items-center justify-center gap-4 text-center">
 		<Icon class={cn('size-12 opacity-25', iconClass)} strokeWidth={1.5} aria-hidden="true" />
 
-		<div class="flex flex-col items-center gap-2">
+		<div class="flex w-full min-w-0 flex-col items-center gap-2">
 			{#if code !== undefined && code !== ''}
 				<span class="text-[44px] leading-none font-black tracking-tighter opacity-90">{code}</span>
 			{/if}
-			<h1 class="text-xl font-bold tracking-tight md:text-2xl">
-				<Crossfade key={`status-title-${String(transitionKey)}`} inline class="inline-grid">
+			<h1
+				class="max-w-full text-xl font-bold tracking-tight [overflow-wrap:anywhere] md:text-2xl"
+				class:query-heading={hasQuery}
+				title={hasQuery ? title : undefined}
+			>
+				<Crossfade key={hasQuery ? title : transitionKey} inline class="inline-grid">
 					<span>{title}</span>
 				</Crossfade>
 			</h1>
@@ -75,6 +80,7 @@
 
 		{#if detailLabel && detailValue}
 			<div
+				class:w-full={hasQuery}
 				class="status-detail content-corners inline-flex max-w-full items-center justify-center gap-2 bg-black/5 text-sm transition-colors dark:bg-white/5"
 			>
 				<span class="shrink-0 font-medium opacity-55">
@@ -83,10 +89,15 @@
 					</Crossfade>
 				</span>
 				<code
+					class:flex-1={hasQuery}
 					class="status-value content-corners min-w-0 truncate rounded-md bg-black/5 px-2 py-1 font-mono text-xs opacity-75 dark:bg-white/5"
 					title={detailValue}
 				>
-					<Crossfade key={`status-value-${String(transitionKey)}`} inline class="inline-grid">
+					<Crossfade
+						key={hasQuery ? detailValue : transitionKey}
+						inline
+						class={hasQuery ? 'w-full' : 'inline-grid'}
+					>
 						<span class="truncate">{detailValue}</span>
 					</Crossfade>
 				</code>
@@ -124,6 +135,29 @@
 </div>
 
 <style>
+	@media (width < 768px) {
+		:global(.payment-loading) :is(h1, p) {
+			min-block-size: 2lh;
+			display: grid;
+			align-items: center;
+		}
+	}
+
+	.query-heading {
+		block-size: 2lh;
+		width: 100%;
+	}
+	.query-heading :global(.col-start-1) {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.query-heading :global(.inline-grid) {
+		width: 100%;
+	}
+
 	.status-detail {
 		--detail-radius: calc(var(--radius) + 4px);
 		--detail-padding-inline: calc(var(--spacing) * 3);

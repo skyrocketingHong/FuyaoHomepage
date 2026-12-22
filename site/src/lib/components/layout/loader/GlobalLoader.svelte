@@ -8,10 +8,12 @@
 	 */
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import LoadingState from '$lib/components/ui/feedback/LoadingState.svelte';
-	import { getTranslation } from '$lib/i18n/store';
+	import { t } from '$lib/i18n/store';
 	import { publicConfig } from '$lib/config/public';
 
-	const loadingText = `${getTranslation('common.travingto')}${getTranslation('common.colon')}${publicConfig.site.name}`;
+	let loadingText = $derived(
+		`${$t('common.travingto')}${$t('common.colon')}${publicConfig.site.name}`
+	);
 	const transitionDuration = 400;
 
 	let { showContent } = $props<{ showContent: boolean }>();

@@ -22,9 +22,15 @@ const DEFAULT_LOCALE: LocaleKey = publicConfig.site.defaultLocale;
  */
 function getInitialLocale(): LocaleKey {
 	if (!browser) return DEFAULT_LOCALE;
+	let saved: string | null = null;
+	try {
+		saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+	} catch {
+		// Storage can be unavailable in a restricted browsing context.
+	}
 	return resolveInitialLocale({
 		defaultLocale: DEFAULT_LOCALE,
-		saved: localStorage.getItem(LOCALE_STORAGE_KEY),
+		saved,
 		browserLanguages: navigator.languages || [navigator.language]
 	});
 }
@@ -33,7 +39,7 @@ function getInitialLocale(): LocaleKey {
  * 创建国际化存储
  */
 function createI18nStore() {
-	const { subscribe, set, update } = writable<LocaleKey>(getInitialLocale());
+	const { subscribe, set, update } = writable<LocaleKey>(DEFAULT_LOCALE);
 
 	return {
 		subscribe,
@@ -78,8 +84,11 @@ export const locale = createI18nStore();
  * 同步获取翻译文本（不依赖 store 订阅）
  * 用于需要立即获取翻译的场景，如初始化
  */
-export function getTranslation(key: string, vars: Record<string, string> = {}): string {
-	const currentLocale = getInitialLocale();
+export function getTranslation(
+	key: string,
+	vars: Record<string, string> = {},
+	currentLocale = getInitialLocale()
+): string {
 	const keys = key.split('.');
 	let text: unknown = locales[currentLocale];
 
@@ -103,23 +112,9 @@ export function getTranslation(key: string, vars: Record<string, string> = {}): 
  *
  * 根据当前语言返回对应的翻译文本。
  */
-export const t = derived(locale, ($locale) => (key: string, vars: Record<string, string> = {}) => {
-	const keys = key.split('.');
-	let text: unknown = locales[$locale];
-
-	for (const k of keys) {
-		if (text && typeof text === 'object' && k in text) {
-			text = (text as Record<string, unknown>)[k];
-		} else {
-			// 未找到翻译时回退到键名
-			return key;
-		}
-	}
-
-	if (typeof text !== 'string') return key;
-
-	// 简单变量替换
-	return Object.keys(vars).reduce((acc, v) => {
-		return acc.replace(new RegExp(`{{${v}}}`, 'g'), String(vars[v]));
-	}, text);
-});
+export const t = derived(
+	locale,
+	($locale) =>
+		(key: string, vars: Record<string, string> = {}) =>
+			getTranslation(key, vars, $locale)
+);

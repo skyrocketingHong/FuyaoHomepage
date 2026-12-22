@@ -122,7 +122,11 @@
 <FadeEdge
 	bind:ref={container}
 	onscroll={enabled ? updateScrollMask : undefined}
-	class={cn('scroll-smooth', className)}
+	class={cn(
+		'scroll-smooth',
+		enabled && orientation === 'vertical' && '[scrollbar-gutter:stable]',
+		className
+	)}
 	{orientation}
 	visible={enabled && useMask}
 	showStart={hasScrollTop}

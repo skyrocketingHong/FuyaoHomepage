@@ -524,28 +524,30 @@
 						class="wallpaper-preview-surface overflow-hidden"
 						tilt={false}
 					>
-						{#if imageUrl && !imageFailed}
-							<div
-								class="wallpaper-preview-image content-corners relative aspect-video w-full overflow-hidden bg-black/5 dark:bg-white/5"
-							>
+						<div
+							class="wallpaper-preview-image content-corners relative aspect-video w-full overflow-hidden"
+						>
+							{#if imageUrl && !imageFailed}
 								<LazyImage
 									src={imageUrl}
+									class="bg-black/5 dark:bg-white/5"
 									alt={metadata?.title || $t('layout.bottom_info.bing_wallpaper')}
 									fill
 									fit="contain"
 									loading="eager"
 									onerror={() => (imageFailed = true)}
 								/>
-							</div>
-						{:else}
-							<StatusState
-								icon={ImageOff}
-								title={$t('background.image_unavailable')}
-								description={$t('background.image_unavailable_hint')}
-								transitionKey={$locale}
-								layout="embedded"
-							/>
-						{/if}
+							{:else}
+								<StatusState
+									class="absolute inset-0 [align-items:safe_center] overflow-y-auto"
+									icon={ImageOff}
+									title={$t('background.image_unavailable')}
+									description={$t('background.image_unavailable_hint')}
+									transitionKey={$locale}
+									layout="embedded"
+								/>
+							{/if}
+						</div>
 					</LiquidGlass>
 
 					<LiquidGlass

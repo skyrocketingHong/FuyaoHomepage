@@ -16,6 +16,7 @@
 
 	/* 全局自定义滚动条样式 */
 	html {
+		font-variant-numeric: tabular-nums;
 		background-color: var(--background);
 		scrollbar-gutter: stable;
 		/* 
@@ -55,6 +56,16 @@
 			background-color: var(--scrollbar-thumb-hover);
 		}
 	}
+}
+
+@media (width >= 768px) {
+	html:has(.site-frame) {
+		scrollbar-gutter: auto;
+	}
+}
+
+:is(.overflow-y-auto, .overflow-y-scroll):not(.main-content, [data-document-scroll]) {
+	scrollbar-gutter: stable;
 }
 
 /*
@@ -465,6 +476,7 @@ html:has(.page-scrim) {
 		overflow: visible;
 	}
 	.main-content[data-document-scroll] {
+		scrollbar-gutter: auto;
 		mask-image: none !important;
 		overflow-wrap: anywhere;
 	}

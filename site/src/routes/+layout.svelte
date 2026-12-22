@@ -6,13 +6,19 @@
 	 */
 	import '$lib/styles/app.css';
 
-	import { navItems, getBackgroundPolicy, getContentScrollable } from '$lib/config/index';
+	import {
+		navItems,
+		getBlogPageKind,
+		getBackgroundPolicy,
+		getContentScrollable
+	} from '$lib/config/index';
+	import { hasCategoryParent } from '$lib/utils/domain/blogRoute';
 	import type { BackgroundMode } from '$lib/config/index';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page, navigating } from '$app/state';
 	import { backgroundState, layoutState, themeState } from '$lib/stores/app.svelte';
 	import { backgroundInfoState, getBackgroundInfoSource } from '$lib/stores/backgroundInfo.svelte';
-	import { t } from '$lib/i18n/store';
+	import { t, locale } from '$lib/i18n/store';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { Temporal } from '$lib/utils/datetime/temporal';
@@ -75,7 +81,30 @@
 			return page.url.pathname.startsWith(item.href);
 		})
 	);
-	let pageLabel = $derived(currentNavItem ? $t(currentNavItem.i18nKey) : $t('nav.home'));
+	// Reserve route-owned controls before their interactive components register.
+	let headerSlots = $derived.by(() => {
+		const kind = getBlogPageKind(page.data, page.route.id);
+		const blog = !!kind && kind !== 'blog-search';
+		const footprint = page.route.id === '/footprint';
+		const album = page.data.albumIndex;
+		const back =
+			kind === 'blog-search' ||
+			kind === 'blog-article' ||
+			hasCategoryParent(page.data.blogCategory ?? '', page.data.categories ?? []);
+		return {
+			blog,
+			footprint,
+			back,
+			drawer:
+				footprint ||
+				!!album ||
+				(blog && (kind !== 'blog-article' || !!page.data.article?.toc.length)),
+			middle: blog || page.route.id === '/friends' || (album?.years.length ?? 0) > 1
+		};
+	});
+	let isHeaderExtended = $derived(headerSlots.middle || headerSlots.back);
+	let pageLabelKey = $derived(currentNavItem?.i18nKey ?? 'nav.home');
+	let pageLabel = $derived($t(pageLabelKey));
 
 	// 从当前导航项派生 SEO 数据
 	let seoTitle = $derived(currentNavItem?.seo?.title ?? pageLabel);
@@ -143,7 +172,12 @@
 	// 内容滚动模式由路由配置派生，是滚动状态的唯一来源
 	let contentScrollable = $derived(getContentScrollable(page.url.pathname));
 
+	$effect(() => {
+		document.documentElement.lang = $locale;
+	});
+
 	onMount(() => {
+		locale.init();
 		// iOS Safari may suppress :active without a touch listener. Pointer cancellation
 		// also clears the press when a tap becomes a scroll on other touch browsers.
 		const touches = new AbortController();
@@ -224,6 +258,18 @@
 	}
 </script>
 
+<svelte:head>
+	{#if backgroundMode === 'mosaic' || page.route.id === '/background/mtr'}
+		<link
+			rel="preload"
+			href="/fonts/MTRSung.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+	{/if}
+</svelte:head>
+
 {#if shouldRenderLayoutSeo}
 	<SeoHead title={effectiveTitle} description={seoDescription} keywords={seoKeywords} />
 {/if}
@@ -267,18 +313,25 @@
 				: 'pointer-events-auto relative flex h-full flex-1 flex-col overflow-hidden'}
 		>
 			<!-- 顶栏连续 chrome 背景层：位于滚动容器之外，仅在内容进入 Header 后方时显示 -->
-			<HeaderChrome visible={headerObscured} />
+			<HeaderChrome {isHeaderExtended} visible={headerObscured} />
 
 			<!-- 头部栏：统一管理，适配移动端和桌面端 -->
 			<Header
 				{pageLabel}
+				{pageLabelKey}
+				{headerSlots}
 				{backgroundSwitchable}
 				class="z-controls pointer-events-auto absolute top-0 right-0 left-0 flex items-center justify-between p-2 lg:p-4"
 			/>
 
 			<!-- 可滚动的内容区域：统一实例，内部处理响应式差异 -->
 			<!-- 避免了 resize 时组件的卸载和重新挂载 -->
-			<MainContent pathname={page.url.pathname} scrollable={contentScrollable} bind:headerObscured>
+			<MainContent
+				{isHeaderExtended}
+				pathname={page.url.pathname}
+				scrollable={contentScrollable}
+				bind:headerObscured
+			>
 				{@render children()}
 				<!-- 底部占位：移动端为固定 Dock 净空 (--mobile-dock-clearance = Tab 高度 + 间距 + 信息区高度 + 安全区 + 16px 正文净空)，
 				     桌面端固定 16px；仅可滚动页面在正文末尾保留净空 -->

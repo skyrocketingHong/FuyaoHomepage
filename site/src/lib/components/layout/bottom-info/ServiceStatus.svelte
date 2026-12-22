@@ -42,7 +42,11 @@
 		<span class="{iconClass} shrink-0 [&>svg]:size-full">
 			<SiBetterstack />
 		</span>
-		<Crossfade key={$locale} inline class="inline-grid shrink-0">
+		<Crossfade
+			key={$locale}
+			inline
+			class={alignment === 'center' ? 'min-w-[7em] shrink-0' : 'shrink-0'}
+		>
 			<span class="shrink-0 whitespace-nowrap">{$t('layout.bottom_info.service_status')}</span>
 		</Crossfade>
 	</a>
@@ -51,7 +55,11 @@
 		<span class="{iconClass} shrink-0 [&>svg]:size-full">
 			<SiAlibabacloud />
 		</span>
-		<Crossfade key={$locale} inline class="inline-grid shrink-0">
+		<Crossfade
+			key={$locale}
+			inline
+			class={alignment === 'center' ? 'min-w-[7em] shrink-0' : 'shrink-0'}
+		>
 			<span class="shrink-0 whitespace-nowrap">{$t('layout.bottom_info.deployed_on')}</span>
 		</Crossfade>
 	</span>

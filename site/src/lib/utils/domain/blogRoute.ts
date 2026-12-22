@@ -15,6 +15,14 @@ export type BlogRouteMatch<TPost extends BlogRoutePost> =
 	| { blogPageKind: 'blog-article'; post: TPost }
 	| { blogPageKind: null };
 
+export function hasCategoryParent(category: string, categories: BlogRouteCategory[]): boolean {
+	return Boolean(
+		category &&
+		category !== 'All' &&
+		(category.includes('/') || categories.some((item) => item.slug.startsWith(category + '/')))
+	);
+}
+
 export function normalizeBlogPath(path: string): string {
 	return path.replace(/^\/+|\/+$/g, '');
 }

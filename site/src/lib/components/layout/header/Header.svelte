@@ -16,16 +16,27 @@
 	import Menu from 'lucide-svelte/icons/menu';
 	import { seoConfig } from '$lib/config/index';
 	import { sidebarState, headerState } from '$lib/stores/app.svelte';
-	import { t } from '$lib/i18n/store';
+	import { t, getTranslation } from '$lib/i18n/store';
+	import { locales, type LocaleKey } from '$lib/i18n';
 
 	import { cn } from '$lib/utils/index';
 	// Props 定义
 	let {
 		pageLabel,
+		pageLabelKey,
+		headerSlots,
 		backgroundSwitchable = true,
 		class: className = ''
 	} = $props<{
 		pageLabel: string;
+		pageLabelKey: string;
+		headerSlots: {
+			blog: boolean;
+			footprint: boolean;
+			drawer: boolean;
+			back: boolean;
+			middle: boolean;
+		};
 		backgroundSwitchable?: boolean;
 		class?: string;
 	}>();
@@ -60,9 +71,16 @@
 				title={`${seoConfig.siteName} · ${pageLabel}`}
 			>
 				{seoConfig.siteName}
-				<Crossfade key={pageLabel} inline class="inline-grid">
-					<span>· {pageLabel}</span>
-				</Crossfade>
+				<span class="inline-grid">
+					{#each Object.keys(locales) as language (language)}
+						<span class="invisible col-start-1 row-start-1 select-none" aria-hidden="true"
+							>· {getTranslation(pageLabelKey, {}, language as LocaleKey)}</span
+						>
+					{/each}
+					<Crossfade key={pageLabel} inline class="col-start-1 row-start-1">
+						<span>· {pageLabel}</span>
+					</Crossfade>
+				</span>
 			</h1>
 		</div>
 
@@ -70,7 +88,10 @@
 		<!-- 组内间距 8px (gap-2)；页面上下文操作与全局操作之间 12px (gap-2 + ml-1) -->
 		<div class="pointer-events-auto flex shrink-0 items-center gap-2 pr-0 lg:order-4">
 			<!-- 动态右侧组件 -->
-			<Crossfade key={headerState.right.component ? 'right-content' : 'right-empty'} class="flex">
+			<Crossfade
+				key={headerState.right.component ? 'right-content' : 'right-empty'}
+				class={headerSlots.blog ? 'w-[75px]' : headerSlots.footprint ? 'w-11 md:w-9' : 'w-0'}
+			>
 				{#if headerState.right.component}
 					{@const RightComponent = headerState.right.component}
 					<RightComponent {...headerState.right.props} />
@@ -79,7 +100,7 @@
 
 			<!-- 移动端侧边栏开关 (仅移动端显示，但在右侧区域) -->
 			<!-- 使用 Crossfade 包裹整个条件块，以便在 sidebarState.listComponent 变化时有过渡 -->
-			<div class="md:hidden">
+			<div class="md:hidden" class:w-11={headerSlots.drawer} class:w-0={!headerSlots.drawer}>
 				<Crossfade key={sidebarState.listComponent ? 'drawer-button' : 'drawer-empty'}>
 					{#if sidebarState.listComponent}
 						<HeaderActionButton
@@ -113,13 +134,16 @@
 	<div
 		class={cn(
 			'pointer-events-auto order-3 flex w-full items-center gap-2 lg:contents',
-			!headerState.left.component && 'gap-0'
+			!headerSlots.back && 'gap-0'
 		)}
 	>
 		<!-- 2. 左侧操作按钮（移动端：在包装器内；桌面端：顺序 2） -->
 		<div class="flex shrink-0 items-center gap-2 lg:order-2">
 			<!-- 动态左侧组件 (如返回按钮) -->
-			<Crossfade key={headerState.left.component ? 'left-content' : 'left-empty'} class="flex">
+			<Crossfade
+				key={headerState.left.component ? 'left-content' : 'left-empty'}
+				class={headerSlots.back ? 'w-11 md:w-9' : 'w-0'}
+			>
 				{#if headerState.left.component}
 					{@const LeftComponent = headerState.left.component}
 					<LeftComponent {...headerState.left.props} />
@@ -128,16 +152,12 @@
 		</div>
 
 		<!-- 3. 中间导航部分（移动端：在包装器内；桌面端：顺序 3） -->
-		{#if headerState.middle.component}
-			{@const MiddleComponent = headerState.middle.component}
-			<Crossfade
-				key={headerState.middle.key}
-				class={cn(
-					'flex max-w-full min-w-0 flex-1 justify-start transition-all duration-300',
-					'lg:order-3 lg:justify-center'
-				)}
-			>
-				<MiddleComponent {...headerState.middle.props} />
+		{#if headerSlots.middle}
+			<Crossfade key={headerState.middle.key} class="max-w-full min-w-0 flex-1 lg:order-3">
+				{#if headerState.middle.component}
+					{@const MiddleComponent = headerState.middle.component}
+					<MiddleComponent {...headerState.middle.props} />
+				{/if}
 			</Crossfade>
 		{/if}
 	</div>

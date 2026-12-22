@@ -22,7 +22,7 @@
 	 */
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import ScrollContainer from '$lib/components/ui/layout/ScrollContainer.svelte';
-	import { layoutState, headerState } from '$lib/stores/app.svelte';
+	import { layoutState } from '$lib/stores/app.svelte';
 	import type { Snippet } from 'svelte';
 	import { cn } from '$lib/utils/index';
 	import { followPage, pageScroller } from '$lib/utils/effect/pageScroll';
@@ -43,19 +43,19 @@
 		children,
 		pathname,
 		scrollable,
+		isHeaderExtended,
 		headerObscured = $bindable(false),
 		class: className = ''
 	} = $props<{
 		children: Snippet;
 		pathname: string;
 		scrollable: boolean;
+		isHeaderExtended: boolean;
 		headerObscured?: boolean;
 		class?: string;
 	}>();
 
 	let isScrollable = $derived(scrollable);
-	// 自动检测 Header 是否处于扩展模式 (即存在中间组件 - CategoryNav)
-	let isHeaderExtended = $derived(!!headerState.middle.component);
 	let mainContentTopInset = $derived(
 		isHeaderExtended
 			? 'calc(var(--header-height-extended) + var(--header-content-gap))'

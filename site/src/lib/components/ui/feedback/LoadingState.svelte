@@ -66,11 +66,17 @@
 		>
 			<div class="viewport-state-region viewport-state-region--fullscreen z-content">
 				{#if showText}
-					<div class="relative min-w-0 text-center">
+					<div
+						class="relative min-w-0 text-center"
+						class:loading-destination={!!text}
+						class:loading-short={!text}
+					>
 						<LoadingSpinner size="md" class="absolute top-1/2 right-full mr-4 -translate-y-1/2" />
-						<span class="text-xs font-medium tracking-widest text-muted-foreground">
-							<Crossfade key={$locale} inline class="inline-grid">
-								<span>{displayText}</span>
+						<span
+							class="text-xs font-medium tracking-widest [overflow-wrap:anywhere] text-muted-foreground"
+						>
+							<Crossfade key={$locale} inline class="w-full">
+								{displayText}
 							</Crossfade>
 						</span>
 					</div>
@@ -93,7 +99,10 @@
 		<div class="inline-flex items-center gap-3 text-muted-foreground {className}" in:fade>
 			<LoadingSpinner size="sm" />
 			{#if showText}
-				<Crossfade key={$locale} class="inline-grid items-center">
+				<Crossfade
+					key={$locale}
+					class={text ? 'inline-grid items-center' : 'inline-grid min-w-[6em] items-center'}
+				>
 					<span>{displayText}</span>
 				</Crossfade>
 			{/if}
@@ -109,3 +118,12 @@
 {:else if children}
 	{@render children()}
 {/if}
+
+<style>
+	.loading-short {
+		width: 5rem;
+	}
+	.loading-destination {
+		width: min(17rem, 100% - 5rem);
+	}
+</style>
