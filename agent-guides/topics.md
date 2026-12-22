@@ -50,7 +50,7 @@
 
 公开前台 site 包的 `MainContent` 组件 (`site/src/lib/components/layout/content/MainContent.svelte`) 内部集成了 `ScrollContainer`，并在布局层 (`+layout.svelte`) 的 children 之后依次渲染移动端页脚 (`BottomInfo`，普通文档流，仅可滚动页面) 与底部占位元素：
 
-```html
+```svelte
 <!-- +layout.svelte 中 MainContent 内部 -->
 {@render children()}
 {#if contentScrollable}

@@ -1,6 +1,7 @@
 # AGENTS.md
 
 按下列主题先读[专项约定](agent-guides/topics.md)相关二级节，含调用方、测试和构包。
+
 - 图标、样式、主题、国际化、转场和玻璃材质
 - 足迹与地图
 - 文档及更新日志
@@ -25,6 +26,7 @@
 - 测试放在仓库根 `tests/site/`，按被测代码路径组织，跨套件共用的素材和辅助函数放入 `tests/fixtures/`。生产构建所需脚本与资源随 `site/` 分发，仓库维护工具放在根 `scripts/`。
 
 ## 版本号与升级规则
+
 Verify baseline, batch & repo exceptions. Explicit target wins. Unpadded decimal Y.M.P. New Y=(target year+1)%100. Existing Y changes only by explicit annual/target request. Annual +1 resets M,P. Judge maturity, cumulative unreleased behavior, architecture/data compatibility, impact, risk & checks, never counts/labels.
 M: present reviewable changes, old/new, basis & impact. Ask unless preapproved. Only with approval M+1,P=0. Pending: continue authorized work without bump or patch substitution. Small deliverable fix: auto P+1. Highest bump once/batch, higher fields unchanged, 9→10. No bumps for builds, retries, commits or non-product changes.
 Sync manifests/locks via canonical tools. Flag conflicting automation, never bypass approval. Keep build counters/trains, versionCode, protocol/API, content and dependency versions independent. Align new release titles/commits/logs and tags. Display may omit only zero P. Preserve history. Report before/after or unchanged, authority/rationale & verification.
