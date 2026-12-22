@@ -16,6 +16,8 @@
 
 开发和 CI 使用 `site/config/*.example.yaml` 与 `site/fixtures/content/` 中的公开演示数据。生产构建从外部目录读取配置、内容和 favicon。
 
+请在图标目录中提供宽高均不小于 512 像素的 `android-chrome-512x512.png`。完整构建和内容更新只调整公开副本的尺寸，优先保留已有的 512×512 `maskable-512.png`，缺失时自动生成。安装清单和截图取自 `site/static/favicon/`。在 HTTPS 或 localhost 环境下可启用安装和缓存。Service Worker 优先从网络获取公开页面，约 4 秒后可回退到已有缓存，跳过私有响应、API 和视频。
+
 ## 2. 服务器目录
 
 下列 `/srv/fuyao` 是本项目部署模板约定的示例根目录，不是仓库检出后自动生成的目录，也不是 SvelteKit 的固定要求。服务器管理员需要手工创建它；使用其他根目录时，应同时修改 `FUYAO_*` 变量以及 systemd、Caddy 配置中的对应路径。

@@ -7,6 +7,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -70,7 +71,7 @@ function deployReasons() {
 	return reasons;
 }
 
-export function prepareContentRelease() {
+export async function prepareContentRelease() {
 	const reasons = deployReasons();
 	const configRoot = requiredDirectory('FUYAO_CONFIG_ROOT');
 	const contentRoot = requiredDirectory('FUYAO_CONTENT_ROOT');
@@ -107,6 +108,7 @@ export function prepareContentRelease() {
 	copyTree(contentPaths.data, path.join(outputRoot, 'data'));
 	copyTree(contentPaths.albumMetadata, path.join(outputRoot, 'albums'));
 	copyTree(faviconRoot, path.join(outputRoot, 'favicon'));
+	await prepareInstallAssets(path.join(outputRoot, 'favicon'));
 
 	const privateRoot = path.join(path.dirname(outputRoot), 'private');
 	fs.mkdirSync(privateRoot, { recursive: true });
@@ -138,7 +140,7 @@ export function prepareContentRelease() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	try {
-		prepareContentRelease();
+		await prepareContentRelease();
 	} catch (error) {
 		console.error(`公开内容准备失败：${error instanceof Error ? error.message : String(error)}`);
 		process.exit(1);

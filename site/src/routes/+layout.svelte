@@ -8,6 +8,7 @@
 
 	import { navItems, getBackgroundPolicy, getContentScrollable } from '$lib/config/index';
 	import type { BackgroundMode } from '$lib/config/index';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page, navigating } from '$app/state';
 	import { backgroundState, layoutState } from '$lib/stores/app.svelte';
 	import { backgroundInfoState, getBackgroundInfoSource } from '$lib/stores/backgroundInfo.svelte';
@@ -39,6 +40,33 @@
 
 	let { children, data } = $props();
 	registerBackgroundDetailTransition();
+
+	// Offline links must use the cached HTML instead of re-running route loaders.
+	beforeNavigate(({ to, type, cancel }) => {
+		if (
+			!to?.route.id ||
+			!['link', 'goto'].includes(type) ||
+			navigator.onLine ||
+			!navigator.serviceWorker?.controller ||
+			to.url.pathname === location.pathname
+		)
+			return;
+		cancel();
+		location.assign(to.url.href);
+	});
+
+	afterNavigate(({ type, to }) => {
+		if (
+			!to?.url ||
+			!navigator.serviceWorker ||
+			!navigator.onLine ||
+			(type === 'enter' && navigator.serviceWorker.controller)
+		)
+			return;
+		void navigator.serviceWorker.ready.then((registration) => {
+			registration.active?.postMessage({ type: 'visit', path: to.url.pathname + to.url.search });
+		});
+	});
 
 	// 派生当前页面标题
 	let currentNavItem = $derived(

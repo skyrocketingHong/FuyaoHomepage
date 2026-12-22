@@ -61,6 +61,12 @@ export function openBlogArticle(
 }
 
 export function returnFromBlogArticle(to: `/blog/${string}/`, event?: MouseEvent) {
+	// When offline, return to an already visited list even if the article URL names a different category.
+	if (!navigator.onLine && navigator.serviceWorker?.controller) {
+		const origin = page.state.blogArticleOrigin?.list;
+		const list = origin?.startsWith('/blog/') ? origin : '/blog/';
+		return caches.match(list).then((saved) => location.assign(saved ? list : resolve(to)));
+	}
 	const request = { to: address(new URL(resolve(to), page.url)), keyboard: event?.detail === 0 };
 	pendingClose = request;
 	return goto(resolve(to), { keepFocus: true, noScroll: true }).finally(() => {

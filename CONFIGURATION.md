@@ -16,6 +16,8 @@ Treat every `VITE_*` value as browser-visible. Fuyao Homepage no longer uses `VI
 
 Development and CI use `site/config/*.example.yaml` and the public demo content in `site/fixtures/content/`. Production builds read configuration, content, and favicons from external directories.
 
+Provide a PNG at least 512 pixels on each side as `android-chrome-512x512.png` in the favicon directory. Full builds and content updates normalize the public copy, preserve a supplied 512×512 `maskable-512.png` or generate one, and publish the theme’s installation manifest and screenshots from `site/static/favicon/`. Source files stay untouched. The service worker uses network-first HTML and falls back to an existing copy after four seconds. It skips private responses, APIs and video. Use HTTPS or localhost to enable installation and caching.
+
 ## 2. Server Layout
 
 The `/srv/fuyao` tree below is the example root used by this repository's deployment templates. It is not created automatically after checkout and is not required by SvelteKit. A server administrator must create it. When using another root, update the relevant `FUYAO_*` variables and every matching path in the systemd and Caddy configuration.

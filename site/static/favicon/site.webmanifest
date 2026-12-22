@@ -1,19 +1,27 @@
 {
-    "name": "Fuyao Homepage",
-    "short_name": "Fuyao",
-    "icons": [
-        {
-            "src": "/favicon/android-chrome-192x192.png",
-            "sizes": "192x192",
-            "type": "image/png"
-        },
-        {
-            "src": "/favicon/android-chrome-512x512.png",
-            "sizes": "512x512",
-            "type": "image/png"
-        }
-    ],
-    "theme_color": "#ffffff",
-    "background_color": "#ffffff",
-    "display": "standalone"
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "name": "Fuyao Homepage",
+  "short_name": "Fuyao",
+  "description": "浏览扶摇的博客、相册和旅行足迹。",
+  "lang": "zh-CN",
+  "display": "standalone",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/favicon/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "博客", "url": "/blog/" },
+    { "name": "相册", "url": "/albums/" },
+    { "name": "足迹", "url": "/footprint/" }
+  ],
+  "screenshots": [
+    { "src": "/favicon/phone.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "手机浏览博客" },
+    { "src": "/favicon/wide.webp", "sizes": "1440x900", "type": "image/webp", "form_factor": "wide", "label": "桌面浏览博客" }
+  ]
 }

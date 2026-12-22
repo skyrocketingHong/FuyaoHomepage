@@ -13,10 +13,12 @@ import { build, files, version } from '$service-worker';
  */
 
 // 为本次部署创建唯一的缓存名称
-const CACHE = `cache-${version}`;
+const PREFIX = 'fuyao-homepage-';
+const CACHE = PREFIX + version;
+const video = /\.(mp4|m4v|mov|webm|ogv|avi|m3u8|ts|m4s)$/i;
 
 // 需要立即缓存的核心资源（仅 JS/CSS bundle）
-const CORE_ASSETS = build;
+const CORE_ASSETS = build.filter((path) => !video.test(path));
 
 // static 目录资源（按需缓存，不预加载）
 const STATIC_FILES = new Set(files);
@@ -46,7 +48,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
 	async function deleteOldCaches() {
 		for (const key of await caches.keys()) {
-			if (key !== CACHE) await caches.delete(key);
+			if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
 		}
 		await self.clients.claim();
 	}
@@ -54,24 +56,88 @@ self.addEventListener('activate', (event) => {
 	event.waitUntil(deleteOldCaches());
 });
 
-/**
- * 请求拦截处理
- *
- * 核心资源: 缓存优先
- * 静态资源: 网络优先，成功后缓存
- * 数据文件: 始终网络请求
- */
+// Only cache public routes. Same-origin APIs, account pages and media must never be stored.
+function publicPage(url: URL) {
+	return (
+		url.origin === location.origin &&
+		/^\/(?:blog\/.*|albums\/.*|friends\/|pay\/|footprint\/|background\/(?:mtr|wallpaper)\/)?$/.test(
+			url.pathname
+		) &&
+		!video.test(url.pathname)
+	);
+}
+
+async function pageResponse(request: Request, event: ExtendableEvent) {
+	const cache = await caches.open(CACHE);
+	const network = fetch(request).then((response) => {
+		if (
+			response.status === 200 &&
+			!response.redirected &&
+			response.headers.get('content-type')?.includes('text/html') &&
+			!/(?:no-store|private)/i.test(response.headers.get('cache-control') ?? '')
+		) {
+			event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+		}
+		return response;
+	});
+	const saved = await cache.match(request);
+	if (!saved) return network;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<Response>((resolve) => {
+		timer = setTimeout(() => resolve(saved), 4000);
+	});
+	// Keep the refresh alive if a slow connection loses the race.
+	event.waitUntil(
+		network.then(
+			() => {},
+			() => {}
+		)
+	);
+	try {
+		const response = await Promise.race([network, timeout]);
+		return response.status >= 500 ? saved : response;
+	} catch {
+		return saved;
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+// The initial visit and SvelteKit client navigations don't pass through a navigation fetch.
+self.addEventListener('message', (event) => {
+	if (
+		event.data?.type !== 'visit' ||
+		typeof event.data.path !== 'string' ||
+		event.origin !== location.origin
+	)
+		return;
+	const url = new URL(event.data.path, location.origin);
+	if (!publicPage(url)) return;
+	event.waitUntil(
+		pageResponse(new Request(url, { headers: { Accept: 'text/html' } }), event).catch(() => {})
+	);
+});
+
 self.addEventListener('fetch', (event) => {
 	// 忽略非 GET 请求
-	if (event.request.method !== 'GET') return;
+	if (
+		event.request.method !== 'GET' ||
+		event.request.destination === 'video' ||
+		event.request.headers.has('range') ||
+		video.test(new URL(event.request.url).pathname)
+	)
+		return;
 
 	const url = new URL(event.request.url);
 
 	// 跳过外部请求
 	if (url.origin !== location.origin) return;
-	// 页面导航与动态 API 由浏览器直接处理，避免网络故障被改写为合成 HTTP 408。
+	if (event.request.mode === 'navigate') {
+		if (publicPage(url)) event.respondWith(pageResponse(event.request, event));
+		return;
+	}
 	if (
-		event.request.mode === 'navigate' ||
+		url.pathname === '/api' ||
 		url.pathname.startsWith('/api/') ||
 		url.pathname.startsWith('/_AMapService/')
 	)
@@ -113,10 +179,10 @@ self.addEventListener('fetch', (event) => {
 		try {
 			const response = await fetch(event.request);
 
-			if (response.status === 200) {
+			if (response.status === 200 && !response.headers.get('content-type')?.startsWith('video/')) {
 				// 缓存静态资源和成功的响应
 				if (STATIC_FILES.has(url.pathname) || CORE_ASSETS.includes(url.pathname)) {
-					cache.put(event.request, response.clone());
+					event.waitUntil(cache.put(event.request, response.clone()).catch(() => {}));
 				}
 			}
 

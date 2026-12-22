@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -200,7 +201,7 @@ try {
 		});
 		console.log(`冻结快照消费就绪：${frozenRoot}（主题 ${manifest.id}@${manifest.version}）`);
 	} else {
-		prepareFreshSnapshot(manifest, contract, loadPlatformOverrides());
+		await prepareFreshSnapshot(manifest, contract, loadPlatformOverrides());
 	}
 } catch (error) {
 	console.error(error instanceof Error ? error.message : String(error));
@@ -241,7 +242,7 @@ function loadPlatformOverrides() {
 	return { siteOverrides, themeConfig };
 }
 
-function prepareFreshSnapshot(
+async function prepareFreshSnapshot(
 	manifest: ReturnType<typeof readThemeManifest>,
 	contract: ReturnType<typeof createContractValidator>,
 	platform: ReturnType<typeof loadPlatformOverrides>
@@ -290,6 +291,7 @@ function prepareFreshSnapshot(
 
 	// 仅复制代码仓库中明确公开的静态资产；演示内容统一从 fixtures/content 进入快照。
 	copyTree(faviconRoot, path.join(publicRoot, 'favicon'));
+	if (production) await prepareInstallAssets(path.join(publicRoot, 'favicon'));
 	copyIfPresent(path.join(projectRoot, 'static', 'fonts'), path.join(publicRoot, 'fonts'));
 	copyIfPresent(
 		path.join(projectRoot, 'static', 'robots.txt'),
