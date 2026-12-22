@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pageScroller } from '$lib/utils/effect/pageScroll';
 	/**
 	 * 相册网格组件
 	 *
@@ -255,7 +256,7 @@
 		}
 		const motion = { duration, reduced, photos, months };
 		const width = containerWidth;
-		const scrollRegion = grid?.closest('.main-content');
+		const scrollRegion = pageScroller();
 		const scrollTop = scrollRegion?.scrollTop ?? 0;
 		filterMotion = motion;
 		stopMoving();

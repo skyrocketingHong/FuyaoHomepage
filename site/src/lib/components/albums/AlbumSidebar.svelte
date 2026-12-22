@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scrollToSection } from '$lib/utils/effect/pageScroll';
 	/**
 	 * 相册侧边栏组件
 	 *
@@ -61,10 +62,12 @@
 
 	function scrollToMonth(monthId: string) {
 		void tick().then(() => {
-			document.getElementById(`month-${monthId}`)?.scrollIntoView({
-				behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
-				block: 'start'
-			});
+			const target = document.getElementById(`month-${monthId}`);
+			if (target)
+				scrollToSection(target, {
+					behavior: prefersReducedMotion.current ? 'instant' : 'smooth',
+					block: 'start'
+				});
 		});
 	}
 

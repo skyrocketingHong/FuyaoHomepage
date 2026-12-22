@@ -1,4 +1,5 @@
 /** Keeps the activated Newsroom card and its article connected during route navigation. */
+import { pageScroller } from '$lib/utils/effect/pageScroll';
 import { browser } from '$app/environment';
 import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 import { resolve } from '$app/paths';
@@ -47,7 +48,7 @@ export function openBlogArticle(
 		article: address(new URL(resolve(to), page.url)),
 		card: key,
 		count,
-		scrollTop: mainContent()?.scrollTop ?? 0
+		scrollTop: pageScroller()?.scrollTop ?? 0
 	};
 	const request = { origin, card, keyboard: event.detail === 0, commit: options?.commit };
 	pendingOpen = request;
@@ -154,7 +155,7 @@ export function registerBlogArticleTransition() {
 							list: fromAddress,
 							article: toAddress,
 							card: key,
-							scrollTop: mainContent()?.scrollTop ?? 0
+							scrollTop: pageScroller()?.scrollTop ?? 0
 						},
 						card: link,
 						keyboard: navigation.type === 'link' && navigation.event.detail === 0
@@ -210,7 +211,7 @@ export function registerBlogArticleTransition() {
 			if (activeNavigation !== navigation || address(page.url) !== toAddress) return;
 			if (returning) {
 				lastReturn = origin;
-				const scroll = mainContent();
+				const scroll = pageScroller();
 				if (scroll) scroll.scrollTop = origin.scrollTop;
 				const card = findCard(origin);
 				const listHeading = document.querySelector<HTMLElement>('[data-blog-list-heading]');

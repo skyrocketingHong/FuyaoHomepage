@@ -4,6 +4,7 @@
 	 *
 	 * 在移动端点击列表按钮时从顶部弹出的抽屉，用于显示侧边栏列表内容。
 	 */
+	import { placeScrim } from '$lib/utils/effect/pageScroll';
 	import { onMount, untrack } from 'svelte';
 	import { glassSurface } from '$lib/utils/effect/glassScene';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
@@ -113,6 +114,11 @@
 	});
 
 	onMount(() => {
+		const tablet = matchMedia('(min-width:768px)');
+		const closeOnTablet = () => {
+			if (tablet.matches) close();
+		};
+		tablet.addEventListener('change', closeOnTablet);
 		const preference = matchMedia('(prefers-reduced-motion: reduce)');
 		const stop = () => {
 			if (
@@ -128,6 +134,7 @@
 		window.addEventListener('resize', stop);
 		preference.addEventListener('change', stop);
 		return () => {
+			tablet.removeEventListener('change', closeOnTablet);
 			window.removeEventListener('resize', stop);
 			preference.removeEventListener('change', stop);
 			clearDrag();
@@ -409,12 +416,13 @@
 	}
 </script>
 
-<div class="z-modal pointer-events-none fixed inset-0 md:hidden">
+<div class="mobile-drawer z-modal pointer-events-none absolute inset-x-0 top-0 md:hidden">
 	{#if drawerOpen}
 		<!-- 背景遮罩 -->
 		<button
 			type="button"
-			class="pointer-events-auto absolute inset-0 cursor-pointer bg-background/60 backdrop-blur-sm inert:pointer-events-none"
+			use:placeScrim
+			class="page-scrim pointer-events-auto absolute inset-0 cursor-pointer bg-background/60 backdrop-blur-sm inert:pointer-events-none"
 			onclick={close}
 			aria-label={$t('common.close')}
 			tabindex="-1"
@@ -424,7 +432,7 @@
 
 	{#if renderedList}
 		<!-- 抽屉内容 -->
-		<div bind:this={panelLayout} class="absolute inset-x-0 top-0 max-h-[80vh] w-full">
+		<div bind:this={panelLayout} class="fixed inset-x-0 top-0 max-h-[80vh] w-full">
 			<div
 				bind:this={panel}
 				use:glassSurface={'overlay'}

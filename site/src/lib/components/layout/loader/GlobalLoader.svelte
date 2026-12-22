@@ -27,7 +27,7 @@
 <Crossfade
 	key={showContent}
 	duration={transitionDuration}
-	class="z-loader pointer-events-none fixed inset-0"
+	class="z-loader pointer-events-none fixed inset-0 {showContent ? 'loader-finished' : ''}"
 >
 	{#if !showContent}
 		<div class="pointer-events-auto h-full w-full">

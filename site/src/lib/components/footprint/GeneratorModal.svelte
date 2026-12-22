@@ -84,9 +84,11 @@
 	}
 </script>
 
-<div class="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-4">
+<div
+	class="generator-layer pointer-events-none absolute inset-x-0 top-0 z-[60] flex h-dvh items-center justify-center p-4"
+>
 	<div
-		class="pointer-events-auto absolute inset-0 bg-black/50 backdrop-blur-sm inert:pointer-events-none"
+		class="page-scrim pointer-events-auto absolute inset-0 bg-black/50 backdrop-blur-sm inert:pointer-events-none"
 		aria-hidden="true"
 		transition:panelBackdrop|global={{ duration }}
 	></div>

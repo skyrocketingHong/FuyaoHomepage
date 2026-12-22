@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPage } from '$lib/utils/effect/pageScroll';
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	/**
 	 * 全屏背景信息视图
@@ -260,7 +261,7 @@
 			updateStationsFade();
 		});
 		motionQuery.addEventListener('change', handleMotionChange);
-		viewElement?.focus();
+		viewElement?.focus({ preventScroll: true });
 
 		return () => {
 			cancelAnimationFrame(frame);
@@ -286,7 +287,7 @@
 			}
 			sidebarState.isListPinned = previousList.isListPinned;
 			setTimeout(() => {
-				if (returnFocus?.isConnected) returnFocus.focus();
+				if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
 			}, 0);
 		};
 	});
@@ -312,6 +313,7 @@
 
 <div
 	bind:this={viewElement}
+	use:followPage={true}
 	data-background-info-view
 	class="z-loader fixed inset-0 overflow-y-auto overscroll-contain text-foreground focus:outline-none"
 	role="dialog"

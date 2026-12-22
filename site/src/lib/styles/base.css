@@ -6,7 +6,7 @@
 	}
 
 	body {
-		@apply bg-background text-foreground;
+		@apply text-foreground;
 		background-image: var(--background-image);
 		background-size: cover;
 		background-attachment: fixed;
@@ -16,6 +16,7 @@
 
 	/* 全局自定义滚动条样式 */
 	html {
+		background-color: var(--background);
 		scrollbar-gutter: stable;
 		/* 
      * 尽量避免滚动条显示导致的布局抖动。
@@ -385,4 +386,168 @@
 		opacity: 1;
 		translate: none;
 	}
+}
+
+/* Safari can keep the sampled colour of transparent fixed shells after their contents leave. */
+.loader-finished {
+	visibility: hidden;
+	transition: visibility 0s 400ms;
+}
+.z-background {
+	visibility: hidden;
+}
+.z-background > * {
+	visibility: visible;
+}
+html:has(.page-scrim) {
+	overflow: hidden;
+}
+.page-scrim {
+	height: 100dvh;
+	touch-action: none;
+}
+.generator-layer {
+	padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+		max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+.generator-layer [role='dialog'] {
+	max-height: min(90dvh, 100%);
+}
+.drawer-panel > div {
+	padding-top: env(safe-area-inset-top);
+	padding-inline: var(--safe-inline);
+}
+.lightbox-close {
+	top: calc(16px + env(safe-area-inset-top));
+	right: calc(16px + env(safe-area-inset-right));
+}
+.background-ui-shell[data-pinned] {
+	position: absolute;
+	inset-inline: 0;
+	height: 100dvh;
+	overflow: clip;
+	visibility: hidden;
+}
+.background-ui-shell[data-pinned] * {
+	visibility: hidden !important;
+}
+[data-background-info-view][data-document-scroll],
+.photo-lightbox-stage[data-document-scroll] {
+	position: relative;
+	overflow: visible;
+	min-height: 100dvh;
+	padding-top: env(safe-area-inset-top);
+	padding-inline: var(--safe-inline);
+}
+[data-document-scroll] > [data-photo-scroll] {
+	height: auto;
+	overflow: visible;
+	min-height: calc(100dvh - env(safe-area-inset-top));
+}
+:root {
+	--safe-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+}
+@media (width < 768px) {
+	:root {
+		--content-inline-inset: calc(8px + var(--safe-inline));
+	}
+	.site-frame,
+	.background-ui-shell {
+		height: 100dvh;
+		min-height: 0;
+	}
+	.background-ui-shell:has(.main-content[data-document-scroll]):not([data-pinned]),
+	.site-frame:has(.main-content[data-document-scroll]),
+	[data-content-column]:has(.main-content[data-document-scroll]),
+	.main-content[data-document-scroll] {
+		height: auto;
+		min-height: 100dvh;
+		overflow: visible;
+	}
+	.main-content[data-document-scroll] {
+		mask-image: none !important;
+		overflow-wrap: anywhere;
+	}
+	.site-frame:has([data-document-scroll]) > [data-content-column] > :is(header, .header-chrome) {
+		position: fixed;
+	}
+	.header-chrome > .liquid-glass-shell {
+		background: none !important;
+		box-shadow: none !important;
+		-webkit-backdrop-filter: none !important;
+		backdrop-filter: none !important;
+	}
+	.header-chrome > .liquid-glass-shell::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--glass-tint, var(--glass-surface));
+		-webkit-backdrop-filter: var(--glass-filter, var(--glass-base-filter));
+		backdrop-filter: var(--glass-filter, var(--glass-base-filter));
+	}
+	.site-frame > [data-content-column] > header [popover] {
+		top: calc(var(--header-height) + env(safe-area-inset-top));
+	}
+	.site-frame > [data-content-column] > header {
+		padding-top: calc(8px + env(safe-area-inset-top));
+		padding-inline: var(--content-inline-inset);
+	}
+	.header-chrome {
+		top: env(safe-area-inset-top);
+	}
+	/* Safari skips hidden fixed elements while sampling the status bar. */
+	.header-chrome.opacity-0 > * {
+		visibility: hidden;
+		transition:
+			opacity 200ms,
+			visibility 0s 200ms;
+	}
+	.site-frame > [data-content-column] > header,
+	.header-chrome {
+		visibility: hidden;
+	}
+	.site-frame > [data-content-column] > header > *,
+	.header-chrome > * {
+		visibility: visible;
+	}
+	.background-ui-shell[data-pinned] header > * {
+		visibility: hidden !important;
+	}
+	.site-frame .main-content {
+		padding-top: calc(var(--main-content-top-inset) + env(safe-area-inset-top));
+	}
+	.viewport-state-region:not(.viewport-state-region--fullscreen) {
+		margin-top: env(safe-area-inset-top);
+	}
+	.main-content[data-document-scroll] :is(h1, h2, h3, h4, h5, h6, [id^='month-']) {
+		scroll-margin-top: calc(var(--main-content-top-inset) + env(safe-area-inset-top));
+	}
+	html {
+		overflow-x: clip;
+	}
+}
+
+html:has(.z-background[data-mode='solid']) {
+	background-color: var(--reader-background);
+}
+html:has(.z-background[data-mode='newsroom']) {
+	background-color: var(--newsroom-background);
+}
+html:has(.photo-lightbox-stage) {
+	background-color: black;
+}
+.safari-edge {
+	position: fixed;
+	inset: 0 0 auto;
+	height: 3px;
+	pointer-events: none;
+	visibility: hidden;
+}
+
+/* Let the map render without exposing its transparent fixed wrapper to Safari. */
+.map-viewport {
+	visibility: hidden;
+}
+.map-viewport:not(.invisible) > * {
+	visibility: visible;
 }

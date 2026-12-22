@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { followPage } from '$lib/utils/effect/pageScroll';
 	/**
 	 * 照片灯箱组件
 	 *
@@ -566,6 +567,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={dialog}
+	use:followPage={true}
 	class="photo-lightbox-stage z-loader fixed inset-0 overflow-hidden overscroll-none bg-black"
 	transition:fade={{ duration: reducedMotion ? 150 : 0 }}
 	onoutrostart={() => {
@@ -615,6 +617,7 @@
 
 	<!-- 内容容器：移动端整体纵向滚动；桌面端居中 -->
 	<div
+		data-photo-scroll
 		class="flex h-full w-full flex-col overflow-y-auto overscroll-contain md:p-4"
 		onclick={stopPropagation}
 	>

@@ -460,12 +460,7 @@ export class ThemeState {
 		const scheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
 		if (scheme) scheme.content = followsSystem ? 'light dark' : this.preference;
 
-		// 更新 meta theme-color
-		const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-		if (themeColor) {
-			themeColor.content = followsSystem || this.isDark ? '#000000' : '#ffffff';
-			themeColor.media = followsSystem ? '(prefers-color-scheme: dark)' : 'all';
-		}
+		// The root layout resolves theme-color against the active route and appearance.
 	}
 
 	/**

@@ -8,6 +8,7 @@
 	 * @prop onClose - 关闭阅读器时的回调
 	 * @prop categories - 全部分类配置列表
 	 */
+	import { pageScroller, scrollToSection } from '$lib/utils/effect/pageScroll';
 	import LoadingState from '$lib/components/ui/feedback/LoadingState.svelte';
 	import { slugify } from '$lib/utils/format/slugify';
 	import { t, locale } from '$lib/i18n/store';
@@ -116,7 +117,7 @@
 
 		loading = true;
 		initialHtml = '';
-		if (typeof window !== 'undefined') window.scrollTo(0, 0);
+		if (typeof window !== 'undefined') pageScroller()?.scrollTo({ top: 0, behavior: 'instant' });
 
 		toc = [];
 		try {
@@ -142,7 +143,7 @@
 
 		if (el) {
 			isManualNavigation = true;
-			el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			scrollToSection(el, { behavior: 'smooth', block: 'start' });
 
 			if (window.location.hash !== `#${id}`) {
 				replaceState(

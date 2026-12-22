@@ -6,7 +6,7 @@
 	 * 顶部内边距统一由 token 计算：Header 高度 + Header-Content 间距 (移动端 12px / 桌面端 16px)，
 	 * 普通 Header、扩展 Header 及桌面端共用同一计算规则。
 	 * 通过 bindable 的 headerObscured 向根布局暴露“内容已进入 Header 后方”的状态：
-	 * 以真实内部滚动容器为准 (不监听 window)，滚动阈值等于 Header-Content 间距。
+	 * 手机跟随文档，宽屏跟随内部滚动容器，滚动阈值等于 Header-Content 间距。
 	 * 底部边缘渐隐在本实例局部关闭 (fadeEndSize=0)：正文滚动到底后保持完整不透明；
 	 * 顶部渐隐、共享 FadeEdge/ScrollContainer 默认行为及其他实例均不受影响。
 	 * 当后代包含 StatusState viewport 数据标记时，使用 :has() 声明式关闭本实例滚动、
@@ -25,6 +25,8 @@
 	import { layoutState, headerState } from '$lib/stores/app.svelte';
 	import type { Snippet } from 'svelte';
 	import { cn } from '$lib/utils/index';
+	import { followPage, pageScroller } from '$lib/utils/effect/pageScroll';
+	import { backgroundInfoState, isBackgroundInfoPath } from '$lib/stores/backgroundInfo.svelte';
 	import { beforeNavigate, afterNavigate, onNavigate } from '$app/navigation';
 	import { navItems } from '$lib/config/index';
 	import { isActiveRoute } from '$lib/utils/domain/nav';
@@ -103,21 +105,26 @@
 
 	/** 首个内容顶部到达 Header 底边 (滚动距离 >= Header-Content 间距) 时视为遮挡 */
 	function updateHeaderObscured() {
-		headerObscured = !!scrollRef && isScrollable && scrollRef.scrollTop >= getHeaderGapPx();
+		headerObscured =
+			!!scrollRef && isScrollable && (pageScroller(scrollRef)?.scrollTop ?? 0) >= getHeaderGapPx();
 	}
 
-	// 监听真实内部滚动容器 (不监听 window)，并在容器尺寸/断点变化后重新计算
+	// 主滚动源由同一断点切换，桌面继续使用原容器。
 	$effect(() => {
 		const el = scrollRef;
 		if (!el || !isScrollable) {
 			headerObscured = false;
 			return;
 		}
+		const scroll = followPage(el);
 		updateHeaderObscured();
+		window.addEventListener('scroll', updateHeaderObscured, { passive: true });
 		el.addEventListener('scroll', updateHeaderObscured, { passive: true });
 		const ro = new ResizeObserver(updateHeaderObscured);
 		ro.observe(el);
 		return () => {
+			scroll.destroy();
+			window.removeEventListener('scroll', updateHeaderObscured);
 			el.removeEventListener('scroll', updateHeaderObscured);
 			ro.disconnect();
 		};
@@ -131,7 +138,7 @@
 
 	beforeNavigate(() => {
 		if (scrollRef && isScrollable) {
-			scrollPositions.set(pathname, scrollRef.scrollTop);
+			scrollPositions.set(pathname, pageScroller(scrollRef)?.scrollTop ?? 0);
 		}
 	});
 
@@ -348,20 +355,25 @@
 		target.focus({ preventScroll: true });
 	}
 
-	afterNavigate(async ({ type, to }) => {
+	afterNavigate(async ({ type, to, from }) => {
 		await tick();
 		if (!scrollRef || !isScrollable) {
 			focusMainNavigation();
 			return;
 		}
 
-		if (type === 'popstate' && to?.url.pathname) {
-			// 为后退/前进导航恢复位置
-			const savedPosition = scrollPositions.get(to.url.pathname) ?? 0;
-			scrollRef.scrollTop = savedPosition;
-		} else {
-			// 正常导航时重置回顶部
-			scrollRef.scrollTop = 0;
+		const returning =
+			from?.url &&
+			isBackgroundInfoPath(from.url.pathname) &&
+			to &&
+			to.url.pathname + to.url.search === backgroundInfoState.returnUrl;
+		if (type !== 'enter' && to?.url && !isBackgroundInfoPath(to.url.pathname) && !to.url.hash) {
+			const position =
+				type === 'popstate' || returning ? (scrollPositions.get(to.url.pathname) ?? 0) : 0;
+			const scroller = pageScroller(scrollRef);
+			if (scroller === document.documentElement && position > 0)
+				window.dispatchEvent(new Event('fuyao-section-jump'));
+			scroller?.scrollTo({ top: position, behavior: 'instant' });
 		}
 		updateHeaderObscured();
 		focusMainNavigation();

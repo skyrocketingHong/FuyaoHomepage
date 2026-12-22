@@ -23,6 +23,9 @@
 	import BingWallpaperInfo from '$lib/components/ui/background/BingWallpaperInfo.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';
+	import { safariEdge } from '$lib/utils/effect/safariEdge';
+	import { mosaicState } from '$lib/stores/mosaic.svelte';
+	import { lightboxState } from '$lib/stores/lightbox.svelte';
 	import { publicConfig } from '$lib/config/public';
 
 	// Props 定义
@@ -171,7 +174,17 @@
 	});
 </script>
 
-<div class="z-background fixed inset-0 overflow-hidden">
+<div
+	aria-hidden="true"
+	class="safari-edge z-modal"
+	use:safariEdge={{
+		mode: backgroundState.component || lightboxState.isOpen ? 'none' : mode,
+		station: mosaicState.currentStation,
+		dark: themeState.isDark,
+		loaded: backgroundState.isLoaded
+	}}
+></div>
+<div data-mode={mode} class="z-background fixed inset-0 overflow-hidden">
 	{#if backgroundState.component}
 		<!-- 动态背景组件 (优先级最高，用于特殊页面覆盖) -->
 		<backgroundState.component {...backgroundState.props} />

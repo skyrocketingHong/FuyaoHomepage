@@ -10,7 +10,7 @@
 	import type { BackgroundMode } from '$lib/config/index';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page, navigating } from '$app/state';
-	import { backgroundState, layoutState } from '$lib/stores/app.svelte';
+	import { backgroundState, layoutState, themeState } from '$lib/stores/app.svelte';
 	import { backgroundInfoState, getBackgroundInfoSource } from '$lib/stores/backgroundInfo.svelte';
 	import { t } from '$lib/i18n/store';
 	import { onMount } from 'svelte';
@@ -115,7 +115,19 @@
 	let backgroundMode = $derived<BackgroundMode>(
 		backgroundPolicy.switchable ? backgroundState.userPreference : backgroundPolicy.mode
 	);
-	// 是否渲染背景切换器 (锁定页面从 DOM 卸载切换器，禁止仅 CSS 隐藏)
+	$effect(() => {
+		const mode = lightboxState.isOpen ? 'lightbox' : backgroundMode;
+		const dark =
+			mode === 'solid' || mode === 'newsroom' || mode === 'lightbox' ? '#000000' : '#020618';
+		const light = mode === 'newsroom' ? '#f5f5f7' : mode === 'lightbox' ? '#000000' : '#ffffff';
+		const [night, day] = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+		if (!night || !day) return;
+		night.content = themeState.preference === 'light' ? light : dark;
+		night.media = themeState.preference === 'system' ? '(prefers-color-scheme: dark)' : 'all';
+		day.content = light;
+		day.media = themeState.preference === 'system' ? '(prefers-color-scheme: light)' : 'not all';
+	});
+
 	let backgroundSwitchable = $derived(backgroundPolicy.switchable);
 
 	// 独立背景信息路由直接驱动全屏信息视图，离开该路由即关闭
@@ -125,7 +137,7 @@
 		else backgroundInfoState.close();
 	});
 
-	// 内容是否已滚动进入 Header 后方 (由 MainContent 的真实内部滚动容器提供)
+	// MainContent 依据手机文档或宽屏容器的滚动位置更新顶栏。
 	let headerObscured = $state(false);
 
 	// 内容滚动模式由路由配置派生，是滚动状态的唯一来源
@@ -193,9 +205,9 @@
 		const handleVisibilityChange = () => void checkRelease();
 		document.addEventListener('visibilitychange', handleVisibilityChange);
 		return () => {
-			stopped = true;
 			touches.abort();
 			clearPress();
+			stopped = true;
 			window.clearInterval(interval);
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};
@@ -236,12 +248,12 @@
 	aria-hidden={backgroundInfoState.isOpen || lightboxState.isOpen ? 'true' : undefined}
 >
 	<!-- 移动端：固定底部 Dock (Tab Bar + 底部信息区)，灯箱打开时整体卸载 -->
-	{#if !lightboxState.isOpen}
+	{#if !lightboxState.isOpen && !backgroundInfoState.isOpen}
 		<MobileBottomDock />
 	{/if}
 
 	<!-- 主布局容器：统一管理移动端和桌面端结构 -->
-	<div class="flex h-screen w-full overflow-hidden">
+	<div class="site-frame flex h-screen w-full overflow-hidden">
 		<!-- PC/平板：左侧侧边栏 (仅在桌面端显示)，贴边一体化布局 -->
 		<div class="z-controls relative hidden h-full md:block">
 			<Sidebar />
@@ -249,6 +261,7 @@
 
 		<!-- 内容区域容器：覆盖全屏 (移动端) 或 右侧区域 (桌面端) -->
 		<div
+			data-content-column
 			class={layoutState.isContentTransparent
 				? 'pointer-events-none relative flex h-full flex-1 flex-col overflow-hidden'
 				: 'pointer-events-auto relative flex h-full flex-1 flex-col overflow-hidden'}
@@ -283,7 +296,7 @@
 <!-- 全局加载指示：仅无底色 spinner，不覆盖内容、不绘制半透明背景层 -->
 {#if navigating.to && !backgroundInfoState.isOpen}
 	<div
-		class="z-mask pointer-events-none fixed inset-0 flex size-full items-center justify-center"
+		class="z-mask pointer-events-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
 		transition:fade={{ duration: 300 }}
 	>
 		<LoadingSpinner size="lg" />

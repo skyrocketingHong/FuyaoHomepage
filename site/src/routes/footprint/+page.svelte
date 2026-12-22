@@ -181,7 +181,8 @@
             地图完整铺满视口，不使用任何 mask、背景色或替代性渐变遮罩。
         -->
 		<div
-			class="pointer-events-auto fixed inset-0 z-0 bg-transparent transition-opacity duration-500"
+			class:invisible={!!mapError || loading || !mapLoaded}
+			class="map-viewport pointer-events-auto fixed inset-0 z-0 bg-transparent transition-opacity duration-500"
 		>
 			<AMap
 				apiKey={amapKey}
