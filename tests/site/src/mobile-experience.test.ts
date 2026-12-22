@@ -17,7 +17,7 @@ test('移动端语言按钮保持 44px 且 Header 使用静态两级标题', () 
 	assert.match(header, /pointer-events-auto flex shrink-0 items-center/);
 });
 
-test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
+test('移动端保留六个主入口，阅读栏和主导航共用可折叠玻璃底板', () => {
 	const config = read('src/lib/config/index.ts');
 	const nav = read('src/lib/components/layout/nav/MobileNav.svelte');
 	const dock = read('src/lib/components/layout/nav/MobileBottomDock.svelte');
@@ -35,29 +35,20 @@ test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
 	assert.equal((navItemsBlock.match(/href:/g) ?? []).length, 6);
 	assert.match(navItemsBlock, /href: '\/pay\/'/);
 	assert.match(navItemsBlock, /href: '\/friends\/'/);
-	assert.match(nav, /liveBackdrop/);
-	assert.match(nav, /contentLayout="fill"/);
-	assert.match(nav, /contentClass="h-full w-full !p-0"/);
-	assert.match(nav, /mobile-dock-capsule[^"]*!p-0/);
-	assert.match(nav, /<nav class="h-full w-full p-0">/);
-	assert.match(nav, /class="relative grid h-full w-full items-center p-0"/);
-	assert.match(
-		nav,
-		/repeat\(\{navItems\.length \+\s*\(sidebarState\.listComponent \? 1 : 0\)\}, minmax\(0, 1fr\)\)/
-	);
-	assert.match(
-		nav,
-		/\{#each navItems as item \(item\.href\)\}[\s\S]*<a[\s\S]*href=\{resolve\(item\.href/
-	);
-	assert.doesNotMatch(nav, /MoreSheet|nav\.more|overflow-x/);
+	assert.match(dock, /liveBackdrop/);
+	assert.match(dock, /class:folded/);
+	assert.match(dock, /Math\.abs\(travel\) >= 8/);
+	assert.match(dock, /y <= 48/);
+	assert.match(nav, /reader-key/);
+	assert.match(nav, /posts\.length < 2/);
+	assert.match(nav, /\(index \+ delta \+ posts\.length\) % posts\.length/);
+	assert.match(nav, /\{#each navItems as item \(item\.href\)\}/);
+	assert.doesNotMatch(nav, /MoreSheet|nav\.more|overflow-x|data-nav-drawer/);
 	assert.match(nav, /group-active:scale-\[0\.97\]/);
 	assert.equal((nav.match(/use:selectionIndicator/g) ?? []).length, 1);
-	assert.match(nav, /aria-current=\{active \? 'page' : undefined\}/);
-	assert.match(nav, /aria-expanded=\{sidebarState.isMobileDrawerOpen\}/);
-	assert.match(
-		dock,
-		/right-\[var\(--content-inline-inset\)\][\s\S]*left-\[var\(--content-inline-inset\)\]/
-	);
+	assert.match(nav, /aria-current=\{selected \? 'page' : undefined\}/);
+	assert.match(utilities, /inset-inline: var\(--mobile-dock-inset\)/);
+	assert.match(theme, /display-mode: standalone/);
 	assert.match(theme, /--content-inline-inset: 8px/);
 	assert.match(theme, /@media \(min-width: 768px\)[\s\S]*--content-inline-inset: 16px/);
 	assert.match(mainContent, /px-\[var\(--content-inline-inset\)\]/);
@@ -75,12 +66,9 @@ test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
 	assert.match(utilities, /@media \(max-width: 359px\)[\s\S]*font-size: 10px/);
 	assert.match(
 		utilities,
-		/\.mobile-dock-capsule\s*\{[\s\S]*--glass-saturation: 0\.9[\s\S]*background: var\(--glass-surface\)[\s\S]*box-shadow: 0 10px 30px var\(--mobile-dock-capsule-shadow\)/
+		/\.mobile-dock-capsule::before\s*\{[^}]*backdrop-filter:[^}]*border: 1px solid var\(--mobile-dock-capsule-edge\)/
 	);
-	assert.match(
-		utilities,
-		/\.mobile-dock-capsule \.liquid-glass-edge--chrome-bottom::before[\s\S]*border: 1px solid var\(--mobile-dock-capsule-edge\)/
-	);
+	assert.match(utilities, /\.folded \.dock-expand\s*\{[^}]*pointer-events: auto/);
 	assert.match(dock, /variant="chrome"/);
 	assert.match(dock, /chromeEdge="bottom"/);
 	assert.match(dock, /liveBackdrop/);
@@ -91,11 +79,14 @@ test('移动端主导航保持六项，注入列表时追加列表 Tab', () => {
 	const navItemRule = utilities.match(/\.mobile-nav-item\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 	assert.doesNotMatch(navItemRule, /padding|backdrop-filter|box-shadow|border:/);
 	assert.doesNotMatch(dock, /class="[^"]*\bpx-/);
-	assert.match(layout, /\{#if !lightboxState\.isOpen\}[\s\S]*<MobileBottomDock \/>/);
+	assert.match(
+		layout,
+		/\{#if !lightboxState\.isOpen && !backgroundInfoState\.isOpen\}[\s\S]*<MobileBottomDock \/>/
+	);
 	assert.doesNotMatch(layout, /<BottomInfo/);
 
 	for (const viewportWidth of [320, 375, 390, 430]) {
-		const itemWidth = (viewportWidth - 8 * 2) / 6;
+		const itemWidth = (viewportWidth - 21 * 2) / 6;
 		assert.ok(itemWidth >= 44, `${viewportWidth}px 视口下单项宽度不得小于 44px`);
 	}
 });
@@ -114,7 +105,7 @@ test('固定 Dock 使用统一净空且足迹控件保留高德版权避让', ()
 	]) {
 		assert.match(theme, new RegExp(token));
 	}
-	assert.match(dock, /<MobileNav \/>[\s\S]*<BottomInfo/);
+	assert.match(dock, /<MobileNav [^>]+\/>[\s\S]*<BottomInfo/);
 	assert.match(rootLayout, /h-\[var\(--mobile-dock-clearance\)\]/);
 	assert.match(footprint, /bottom-\[var\(--mobile-dock-clearance\)\]/);
 	assert.match(footprint, /<MapCopyright/);

@@ -18,6 +18,7 @@
 		"retry": "重试"
 	},
 	"nav": {
+		"expand": "展开导航",
 		"home": "首页",
 		"blog": "博客",
 		"footprint": "足迹",
@@ -252,6 +253,8 @@
 		"no_tags": "暂无标签",
 		"view_all": "查看所有文章",
 		"unknown_year": "年份未知",
+		"previous_post": "上一篇：{{title}}",
+		"next_post": "下一篇：{{title}}",
 		"back_to_list": "返回",
 		"share_article": "分享文章",
 		"published_at": "发布于",

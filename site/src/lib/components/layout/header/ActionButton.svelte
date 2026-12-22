@@ -32,6 +32,7 @@
 
 	interface Props {
 		title: string;
+		dialogOpen?: boolean;
 		settings?: { open: (button: HTMLButtonElement) => void; hintId: string };
 		onclick: (event: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
 		crossfadeKey: unknown;
@@ -44,6 +45,7 @@
 
 	let {
 		title,
+		dialogOpen,
 		settings,
 		onclick,
 		crossfadeKey,
@@ -147,6 +149,8 @@
 		{onclick}
 		{title}
 		aria-label={title}
+		aria-haspopup={dialogOpen === undefined ? undefined : 'dialog'}
+		aria-expanded={dialogOpen}
 		use:settingsTrigger
 		aria-keyshortcuts={settings ? 'Alt+ArrowDown' : undefined}
 		aria-describedby={settings?.hintId}

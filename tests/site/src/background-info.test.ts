@@ -225,21 +225,22 @@ test('背景信息直达路由驱动对应视图并锁定背景模式', () => {
 	assert.match(wallpaperRoute, /Bing 壁纸信息直达路由/);
 });
 
-test('横向站点支持滚轮且窄屏通过底部 Tab 打开同一注入列表', () => {
+test('横向站点支持滚轮且窄屏通过详情页顶部按钮 打开同一注入列表', () => {
 	const overlay = read('src/lib/components/layout/background/BackgroundInfoOverlay.svelte');
-	const mobileNav = read('src/lib/components/layout/nav/MobileNav.svelte');
+	const header = read('src/lib/components/layout/header/Header.svelte');
 
 	assert.match(overlay, /function handleStationsWheel/);
 	assert.match(overlay, /event\.preventDefault\(\)/);
 	assert.match(overlay, /onwheel=\{handleStationsWheel\}/);
 	assert.match(overlay, /<MobileBottomDock \/>/);
 	assert.match(overlay, /<MobileDrawer \/>/);
-	assert.match(mobileNav, /sidebarState\.listComponent \? 1 : 0/);
-	assert.match(
-		mobileNav,
-		/sidebarState\.toggleMobileDrawer\(event\.currentTarget, event\.detail === 0\)/
-	);
-	assert.match(mobileNav, /aria-expanded=\{sidebarState\.isMobileDrawerOpen\}/);
+	for (const source of [header, overlay]) {
+		assert.match(source, /md:hidden/);
+		assert.match(
+			source,
+			/sidebarState\.toggleMobileDrawer\(event\.currentTarget, event\.detail === 0\)/
+		);
+	}
 });
 
 test('壁纸详情使用当前已加载图片的真实地址而非随机 API 地址', () => {

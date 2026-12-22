@@ -87,7 +87,10 @@
 	/* 固定底部 Dock 编排 token：Tab Bar + 间距 + 底部信息区 + 安全区 */
 	--mobile-bottom-info-height: 38px;
 	--mobile-dock-gap: 5px;
-	--mobile-dock-bottom-inset: max(10px, env(safe-area-inset-bottom));
+	--mobile-dock-inset: calc(12px + var(--safe-inline));
+	--mobile-dock-bottom-inset: calc(12px + env(safe-area-inset-bottom));
+	--mobile-fold-height: 40px;
+	--mobile-icon-size: 22px;
 	/* Dock 整体净空 = 安全区 + 信息区 + 间距 + Tab 高度 + 正文净空 16px；
 	   作为可滚动内容底部占位与固定视口页面避让的唯一来源 */
 	--mobile-dock-clearance: calc(
@@ -622,4 +625,13 @@
 		inset 1.5px 1.5px 1px -1px rgb(255 255 255 / 32%),
 		inset -1.5px -1.5px 1px -1px rgb(255 255 255 / 18%), inset 0 0 0 0.5px rgb(255 255 255 / 10%),
 		0 0 0 0.5px rgb(0 0 0 / 36%), 0 6px 24px rgb(0 0 0 / 28%);
+}
+@media (display-mode: standalone) and (width < 768px) {
+	:root {
+		--mobile-dock-inset: calc(21px + var(--safe-inline));
+		--mobile-dock-bottom-inset: calc(21px + env(safe-area-inset-bottom));
+		--mobile-nav-height: 62px;
+		--mobile-fold-height: 44px;
+		--mobile-icon-size: 24px;
+	}
 }

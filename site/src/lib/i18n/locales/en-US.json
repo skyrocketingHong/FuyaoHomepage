@@ -18,6 +18,7 @@
 		"retry": "Retry"
 	},
 	"nav": {
+		"expand": "Expand navigation",
 		"home": "Home",
 		"blog": "Blog",
 		"footprint": "Footprint",
@@ -252,6 +253,8 @@
 		"no_tags": "No tags found",
 		"view_all": "View all stories",
 		"unknown_year": "Unknown",
+		"previous_post": "Previous: {{title}}",
+		"next_post": "Next: {{title}}",
 		"back_to_list": "Back",
 		"share_article": "Share Article",
 		"published_at": "Published",

@@ -45,6 +45,7 @@
 	import LazyImage from '$lib/components/ui/display/LazyImage.svelte';
 	import ActionButton from '$lib/components/layout/header/ActionButton.svelte';
 	import MobileBottomDock from '$lib/components/layout/nav/MobileBottomDock.svelte';
+	import Menu from 'lucide-svelte/icons/menu';
 	import MobileDrawer from '$lib/components/layout/header/drawer/Drawer.svelte';
 	import LoadingState from '$lib/components/ui/feedback/LoadingState.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
@@ -300,7 +301,20 @@
 />
 
 {#snippet closeButton()}
-	<div class="mb-3 flex justify-end">
+	<div class="mb-3 flex justify-end gap-2">
+		{#if sidebarState.listComponent}
+			<div class="md:hidden">
+				<ActionButton
+					onclick={(event) =>
+						sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
+					title={$t('nav.list')}
+					dialogOpen={sidebarState.isMobileDrawerOpen}
+					crossfadeKey="background-list"
+				>
+					{#snippet icon()}<Menu size={20} />{/snippet}
+				</ActionButton>
+			</div>
+		{/if}
 		<ActionButton
 			onclick={closeView}
 			title={$t('common.close')}

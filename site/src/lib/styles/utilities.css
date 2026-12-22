@@ -107,26 +107,6 @@
 		background: var(--glass-surface);
 	}
 
-	/*
-	 * 移动端 Dock 胶囊：MobileNav 与底部信息分别使用的独立圆角玻璃表面。
-	 * 每个胶囊由单层 LiquidGlass chrome 执行一次 liveBackdrop 实时模糊，
-	 * 模糊半径读取 --glass-chrome-blur，饱和度固定为 0.9；主体统一使用 --glass-surface。
-	 */
-	.mobile-dock-capsule {
-		--glass-saturation: 0.9;
-		background: var(--glass-surface);
-		box-shadow: 0 10px 30px var(--mobile-dock-capsule-shadow);
-	}
-
-	/*
-	 * 胶囊唯一常驻边界：一层 1px 半透明高光边 (顶部高光渐变保留在同一边界层背景中)，
-	 * 覆盖 chrome-bottom 边缘默认的向上分离阴影（胶囊投影由 .mobile-dock-capsule 统一承担）。
-	 */
-	.mobile-dock-capsule .liquid-glass-edge--chrome-bottom::before {
-		border: 1px solid var(--mobile-dock-capsule-edge);
-		box-shadow: none;
-	}
-
 	/* 六等分 Tab：点击区域始终不小于 44×44px，项目本身不建立玻璃层。 */
 	.mobile-nav-item {
 		isolation: isolate;
@@ -339,5 +319,143 @@
 		to {
 			transform: translateY(var(--scroll-dist));
 		}
+	}
+}
+
+/* Safari samples a fixed bar's own paint. Keep the material on its inset plate. */
+.mobile-dock {
+	inset-inline: var(--mobile-dock-inset);
+	bottom: var(--mobile-dock-bottom-inset);
+	--fold-width: 80px;
+	--fold-inset: calc((100% - var(--fold-width)) / 2);
+	--fold-y: calc((var(--mobile-nav-height) - var(--mobile-fold-height)) / 2);
+}
+.mobile-dock .mobile-dock-capsule.liquid-glass-shell {
+	--glass-saturation: 0.9;
+	background: none !important;
+	-webkit-backdrop-filter: none !important;
+	backdrop-filter: none !important;
+	box-shadow: none !important;
+	overflow: visible;
+	pointer-events: auto;
+}
+.mobile-dock-capsule > :is(.liquid-glass-edge, .liquid-glass-tint) {
+	display: none;
+}
+.mobile-dock-capsule::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: var(--glass-tint, var(--glass-surface));
+	-webkit-backdrop-filter: var(
+		--glass-filter,
+		var(--glass-base-filter, blur(var(--glass-chrome-blur)) saturate(var(--glass-saturation)))
+	);
+	backdrop-filter: var(
+		--glass-filter,
+		var(--glass-base-filter, blur(var(--glass-chrome-blur)) saturate(var(--glass-saturation)))
+	);
+	border: 1px solid var(--mobile-dock-capsule-edge);
+	border-radius: inherit;
+	box-shadow: 0 2px 8px -2px var(--mobile-dock-capsule-shadow);
+	transition: inset 280ms ease-out;
+}
+.mobile-dock .dock-info {
+	margin-top: var(--mobile-dock-gap);
+}
+.mobile-nav {
+	position: relative;
+	height: 100%;
+}
+.mobile-nav-item svg {
+	fill: color-mix(in srgb, currentColor 25%, var(--glass-surface));
+}
+.mobile-nav-label,
+.mobile-nav-label span {
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+.reader-key:last-child {
+	text-align: right;
+}
+.reader-key:active {
+	background: var(--mobile-nav-active-surface);
+}
+.dock-actions,
+.mobile-dock .dock-info {
+	transition: opacity 100ms ease-out 180ms;
+}
+.dock-expand {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	translate: -50% -50%;
+	height: var(--mobile-fold-height);
+	width: max-content;
+	max-width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding-inline: 14px;
+	opacity: 0;
+	pointer-events: none;
+	font-size: 12.1px;
+	font-weight: 600;
+	color: var(--theme-color);
+	border-radius: 999px;
+	transition: opacity 100ms ease-out;
+}
+.dock-expand:has(svg + svg) {
+	width: 80px;
+	gap: 8px;
+	color: var(--foreground);
+}
+.folded .dock-actions,
+.folded .dock-info {
+	opacity: 0;
+	transition-delay: 0ms;
+}
+.mobile-dock.folded .mobile-dock-capsule,
+.mobile-dock.folded .dock-info *,
+.mobile-dock.folded .dock-actions * {
+	pointer-events: none !important;
+}
+.folded .dock-nav::before {
+	inset: var(--fold-y) var(--fold-inset);
+	transition: inset 200ms ease-out 80ms;
+}
+.folded .dock-expand {
+	pointer-events: auto;
+	opacity: 1;
+	transition-delay: 160ms;
+}
+@media (display-mode: standalone) {
+	.mobile-nav .mobile-nav-label {
+		font-size: 10px;
+		line-height: 13px;
+	}
+	.dock-expand {
+		font-size: 11px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mobile-dock *,
+	.mobile-dock-capsule::before {
+		transition: none !important;
+	}
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	.mobile-dock-capsule::before {
+		background: var(--glass-base, var(--background));
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+
+@media (hover: hover) {
+	.mobile-dock-capsule[data-glass]:hover::before {
+		background-color: var(--glass-hover-tint);
 	}
 }

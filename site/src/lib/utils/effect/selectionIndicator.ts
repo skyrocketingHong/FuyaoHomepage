@@ -1,5 +1,6 @@
 type SelectionOptions = {
 	key?: string;
+	easing?: string;
 	target?: HTMLElement | null;
 	stretch?: boolean;
 	axis?: 'x' | 'y';
@@ -115,7 +116,7 @@ export function selectionIndicator(indicator: HTMLElement, options: SelectionOpt
 				: motionFrames(from, next, options.axis ?? 'x');
 		animation = indicator.animate(frames, {
 			duration: reduced ? 150 : keyboard ? options.keyboardDuration : duration,
-			easing
+			easing: options.easing ?? easing
 		});
 	}
 

@@ -79,13 +79,14 @@
 
 			<!-- 移动端侧边栏开关 (仅移动端显示，但在右侧区域) -->
 			<!-- 使用 Crossfade 包裹整个条件块，以便在 sidebarState.listComponent 变化时有过渡 -->
-			<div class="lg:hidden">
+			<div class="md:hidden">
 				<Crossfade key={sidebarState.listComponent ? 'drawer-button' : 'drawer-empty'}>
 					{#if sidebarState.listComponent}
 						<HeaderActionButton
 							onclick={(event) =>
 								sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
 							title={sidebarState.listTitle ? $t(sidebarState.listTitle) : $t('nav.list')}
+							dialogOpen={sidebarState.isMobileDrawerOpen}
 							crossfadeKey={sidebarState.listTitle || 'default-list'}
 						>
 							{#snippet text()}
