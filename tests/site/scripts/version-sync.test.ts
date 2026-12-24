@@ -116,4 +116,10 @@ test('Beta 按正式基线计数，升段使用同一批次，不多计一次', 
 	assert.equal(formatBuildIdentifier('4B', 1000, true), '4B91000');
 	assert.throws(() => releaseVersion(last, '26.1.0'));
 	assert.throws(() => releaseVersion(last, '27.0.0+rebuild'));
+	for (const invalid of ['27.1.3', '28.3.4', '28.1.0', '28.0.1-rc.1']) {
+		assert.throws(() => releaseVersion(last, invalid), /归零/);
+	}
+	const rc = releaseVersion(last, '27.1.0-rc.2+001');
+	assert.equal(releaseVersion(rc, '27.1.0-rc.10').version, '27.1.0-rc.10');
+	assert.equal(releaseVersion(rc, '27.1.0').version, '27.1.0');
 });

@@ -214,6 +214,9 @@ export function releaseVersion(
 	const minor = target.minor !== previous.minor;
 	const released = current.betaFrom ?? current.build;
 	if (!(compareVersions(version, current.version) > 0)) throw new Error('目标版本必须高于当前版本');
+	if (annual && (target.minor !== 0n || target.patch !== 0n))
+		throw new Error('切换年度时，次版本号和补丁号必须归零');
+	if (minor && target.patch !== 0n) throw new Error('升级次版本时，补丁号必须归零');
 	const buildTrain = annual || minor ? nextTrain(current.buildTrain, annual) : current.buildTrain;
 	if (train && train !== buildTrain) throw new Error(`目标版本应使用 Build Train ${buildTrain}`);
 	return {
