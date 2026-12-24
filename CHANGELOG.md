@@ -4,6 +4,10 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.1 (2026-12-24)
+
+- Keep the site version and build number in sync. Promotion removes the Beta marker and preserves the previous release baseline.
+
 ## 27.3 (2026-12-22)
 
 ### Added
