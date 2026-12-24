@@ -14,47 +14,55 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(scriptDirectory, '..');
 const versionPath = path.join(projectRoot, 'version.json');
-const semverPattern = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?$/;
+const semverPattern =
+	/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 
 interface VersionManifest {
 	version: string;
 	buildTrain: string;
 	build: number;
+	betaFrom?: number;
 }
 
 /**
  * 解析并校验 SemVer。
  */
 export function parseVersion(version: string) {
-	const match = semverPattern.exec(version);
+	const match = typeof version === 'string' && semverPattern.exec(version);
 	if (!match) {
 		throw new Error(`版本号必须符合 SemVer，例如 27.0.0；当前值：${version}`);
 	}
 
 	return {
-		major: Number(match[1]),
-		minor: Number(match[2]),
-		patch: Number(match[3]),
-		prerelease: match[4] ?? ''
+		major: BigInt(match[1]),
+		minor: BigInt(match[2]),
+		patch: BigInt(match[3]),
+		prerelease: match[4] ?? '',
+		metadata: match[5] ?? ''
 	};
 }
 
 /**
  * 生成 Build Train 标识，例如 4B + 96 => 4B96。
  */
-export function formatBuildIdentifier(buildTrain: string, build: number) {
+export function formatBuildIdentifier(buildTrain: string, build: number, beta = false) {
 	validateBuildTrain(buildTrain);
 	validateBuild(build);
-	return `${buildTrain}${build}`;
+	return `${buildTrain}${beta ? '9' : ''}${build}`;
 }
 
 /**
  * 生成页面使用的完整版本文本。
  */
-export function formatVersionDisplay(version: string, buildTrain: string, build: number) {
-	const { major, minor, patch, prerelease } = parseVersion(version);
-	const marketingVersion = patch === 0 && !prerelease ? `${major}.${minor}` : version;
-	return `${marketingVersion} (${formatBuildIdentifier(buildTrain, build)})`;
+export function formatVersionDisplay(
+	version: string,
+	buildTrain: string,
+	build: number,
+	beta = false
+) {
+	const { prerelease, metadata } = parseVersion(version);
+	const marketingVersion = prerelease || metadata ? version : version.replace(/(?:\.0){1,2}$/, '');
+	return `${marketingVersion} (${formatBuildIdentifier(buildTrain, build, beta)})`;
 }
 
 function validateBuildTrain(buildTrain: string) {
@@ -64,16 +72,24 @@ function validateBuildTrain(buildTrain: string) {
 }
 
 function validateBuild(build: number) {
-	if (!Number.isSafeInteger(build) || build < 1 || build > 999) {
-		throw new Error(`构建序号必须是 1—999 的整数；当前值：${build}`);
+	if (!Number.isSafeInteger(build) || build < 1) {
+		throw new Error(`构建序号必须是正安全整数；当前值：${build}`);
+	}
+}
+
+function validateManifest(manifest: VersionManifest) {
+	parseVersion(manifest.version);
+	validateBuildTrain(manifest.buildTrain);
+	validateBuild(manifest.build);
+	if (manifest.betaFrom !== undefined) {
+		validateBuild(manifest.betaFrom);
+		if (manifest.betaFrom > manifest.build) throw new Error('开发序号低于上次正式构建');
 	}
 }
 
 export function readVersionManifest(): VersionManifest {
 	const manifest: VersionManifest = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
-	parseVersion(manifest.version);
-	validateBuildTrain(manifest.buildTrain);
-	validateBuild(manifest.build);
+	validateManifest(manifest);
 	return manifest;
 }
 
@@ -122,9 +138,7 @@ function syncPackageVersion(version: string) {
 }
 
 function saveVersion(manifest: VersionManifest) {
-	parseVersion(manifest.version);
-	validateBuildTrain(manifest.buildTrain);
-	validateBuild(manifest.build);
+	validateManifest(manifest);
 	writeVersionManifest(manifest);
 	syncPackageVersion(manifest.version);
 	printVersion(manifest);
@@ -134,59 +148,126 @@ function printVersion(manifest: VersionManifest) {
 	console.log(`营销版本：${manifest.version}`);
 	console.log(`Build Train：${manifest.buildTrain}`);
 	console.log(`构建序号：${manifest.build}`);
-	console.log(`构建标识：${formatBuildIdentifier(manifest.buildTrain, manifest.build)}`);
 	console.log(
-		`页面显示：${formatVersionDisplay(manifest.version, manifest.buildTrain, manifest.build)}`
+		`构建标识：${formatBuildIdentifier(manifest.buildTrain, manifest.build, manifest.betaFrom !== undefined)}`
+	);
+	console.log(
+		`页面显示：${formatVersionDisplay(manifest.version, manifest.buildTrain, manifest.build, manifest.betaFrom !== undefined)}`
 	);
 }
 
-/**
- * 递增全局构建序号，不修改营销版本。
- */
+/** 每轮开发显式调用一次。重试和普通构建复用同一序号。 */
+export function nextBeta(current: VersionManifest): VersionManifest {
+	return {
+		...current,
+		build: current.betaFrom === undefined ? current.build : current.build + 1,
+		betaFrom: current.betaFrom ?? current.build
+	};
+}
+
 export function bumpBuild() {
-	const current = readVersionManifest();
-	saveVersion({ ...current, build: current.build + 1 });
+	saveVersion(nextBeta(readVersionManifest()));
+}
+
+function compareIdentifier(a: string, b: string) {
+	const numericA = /^\d+$/.test(a);
+	const numericB = /^\d+$/.test(b);
+	if (numericA !== numericB) return numericA ? -1 : 1;
+	if (numericA && a.length !== b.length) return a.length - b.length;
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function compareVersions(left: string, right: string) {
+	const a = semverPattern.exec(left);
+	const b = semverPattern.exec(right);
+	if (!a || !b) return NaN;
+	for (let i = 1; i <= 3; i++) {
+		if (a[i] !== b[i]) return compareIdentifier(a[i], b[i]);
+	}
+	if (!a[4] || !b[4]) return Number(!a[4]) - Number(!b[4]);
+	const x = a[4].split('.');
+	const y = b[4].split('.');
+	for (let i = 0; i < Math.min(x.length, y.length); i++) {
+		if (x[i] !== y[i]) return compareIdentifier(x[i], y[i]);
+	}
+	return x.length - y.length;
+}
+
+function nextTrain(train: string, annual: boolean) {
+	const [, year, letters] = /^([1-9]\d*)([A-Z]+)$/.exec(train)!;
+	if (annual) return String(BigInt(year) + 1n) + 'A';
+	const prefix = letters.replace(/Z+$/, '');
+	const next = prefix
+		? prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1)
+		: 'A';
+	return year + next + 'A'.repeat(letters.length - prefix.length);
+}
+
+export function releaseVersion(
+	current: VersionManifest,
+	version: string,
+	train?: string
+): VersionManifest {
+	const previous = parseVersion(current.version);
+	const target = parseVersion(version);
+	const annual = target.major !== previous.major;
+	const minor = target.minor !== previous.minor;
+	const released = current.betaFrom ?? current.build;
+	if (!(compareVersions(version, current.version) > 0)) throw new Error('目标版本必须高于当前版本');
+	const buildTrain = annual || minor ? nextTrain(current.buildTrain, annual) : current.buildTrain;
+	if (train && train !== buildTrain) throw new Error(`目标版本应使用 Build Train ${buildTrain}`);
+	return {
+		version,
+		buildTrain,
+		build: annual || minor ? current.build - released + 1 : Math.max(current.build, released + 1)
+	};
+}
+
+function annualTarget() {
+	const date = new Date();
+	return (date.getFullYear() + Number(date.getMonth() >= 5)) % 100;
 }
 
 function bumpVersion(type: 'major' | 'minor' | 'patch') {
 	const current = readVersionManifest();
 	const { major, minor, patch } = parseVersion(current.version);
 	const versions = {
-		major: `${major + 1}.0.0`,
-		minor: `${major}.${minor + 1}.0`,
-		patch: `${major}.${minor}.${patch + 1}`
+		major: `${annualTarget()}.0.0`,
+		minor: `${major}.${minor + 1n}.0`,
+		patch: `${major}.${minor}.${patch + 1n}`
 	};
-	saveVersion({ ...current, version: versions[type], build: current.build + 1 });
+	saveVersion(releaseVersion(current, versions[type]));
 }
 
 function setVersion(input: string | undefined, buildTrainInput: string | undefined) {
-	if (!input) throw new Error('缺少版本号，例如：npm run version:set -- 27.0.0 4A');
-	const current = readVersionManifest();
-	parseVersion(input);
-	const buildTrain = buildTrainInput ?? current.buildTrain;
-	validateBuildTrain(buildTrain);
-	if (input === current.version && buildTrain === current.buildTrain) {
-		throw new Error(`营销版本和 Build Train 均未变化：${input} (${buildTrain})`);
-	}
-	saveVersion({ version: input, buildTrain, build: current.build + 1 });
+	if (!input) throw new Error('缺少版本号');
+	saveVersion(releaseVersion(readVersionManifest(), input, buildTrainInput));
 }
 
 function setBuild(input: string | undefined) {
-	const nextBuild = Number(input);
-	validateBuild(nextBuild);
-	const current = readVersionManifest();
-	if (nextBuild <= current.build) {
-		throw new Error(`新构建号必须大于当前值 ${current.build}；收到：${input}`);
-	}
-	saveVersion({ ...current, build: nextBuild });
+	const build = Number(input);
+	validateBuild(build);
+	const beta = nextBeta(readVersionManifest());
+	if (build < beta.build) throw new Error(`开发序号不得低于 ${beta.build}`);
+	saveVersion({ ...beta, build });
 }
 
 function setBuildTrain(input: string | undefined) {
-	if (!input) throw new Error('缺少 Build Train，例如：npm run train:set -- 4A');
-	validateBuildTrain(input);
+	if (!input) throw new Error('缺少 Build Train');
 	const current = readVersionManifest();
 	if (input === current.buildTrain) throw new Error(`Build Train 已经是 ${input}`);
-	saveVersion({ ...current, buildTrain: input, build: current.build + 1 });
+	saveVersion({ ...current, buildTrain: input });
+}
+
+function checkVersion() {
+	const manifest = readVersionManifest();
+	for (const name of ['package.json', 'theme.json']) {
+		const data = JSON.parse(fs.readFileSync(path.join(projectRoot, name), 'utf8'));
+		if (data.version !== manifest.version) throw new Error(`${name} 版本与 version.json 不一致`);
+	}
+	const lock = JSON.parse(fs.readFileSync(path.join(projectRoot, '../package-lock.json'), 'utf8'));
+	if (lock.packages?.site?.version !== manifest.version) throw new Error('工作区锁文件版本不一致');
+	printVersion(manifest);
 }
 
 function syncVersion() {
@@ -200,9 +281,9 @@ async function promptForVersion() {
 	const { major, minor, patch } = parseVersion(current.version);
 	printVersion(current);
 	console.log('');
-	console.log(`1. 补丁版本：${major}.${minor}.${patch + 1}`);
-	console.log(`2. 次版本：${major}.${minor + 1}.0`);
-	console.log(`3. 主版本：${major + 1}.0.0`);
+	console.log(`1. 补丁版本：${major}.${minor}.${patch + 1n}`);
+	console.log(`2. 次版本：${major}.${minor + 1n}.0`);
+	console.log(`3. 年度版本：${annualTarget()}.0.0`);
 	console.log('4. 仅递增构建号');
 	console.log('5. 指定营销版本与可选 Build Train');
 
@@ -215,9 +296,7 @@ async function promptForVersion() {
 		else if (answer === '4') bumpBuild();
 		else if (answer === '5') {
 			const version = (await terminal.question('请输入 SemVer：')).trim();
-			const buildTrain = (
-				await terminal.question(`请输入 Build Train（留空保持 ${current.buildTrain}）：`)
-			).trim();
+			const buildTrain = (await terminal.question(`请输入 Build Train（留空按版本推算）：`)).trim();
 			setVersion(version, buildTrain || undefined);
 		} else throw new Error(`无效选项：${answer}`);
 	} finally {
@@ -234,6 +313,7 @@ async function main() {
 	else if (command === 'set') setVersion(value, buildTrain);
 	else if (command === 'train-set') setBuildTrain(value);
 	else if (command === 'sync') syncVersion();
+	else if (command === 'check') checkVersion();
 	else if (command === 'prompt') await promptForVersion();
 	else throw new Error(`未知命令：${command}`);
 }

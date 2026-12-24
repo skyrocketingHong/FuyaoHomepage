@@ -298,17 +298,15 @@ npm run content:migrate:apply
 
 ## 10. 版本与 Build Train
 
-`site/version.json` 是唯一人工维护入口。版本使用合法 SemVer；补丁号为 `0` 时页面省略补丁号，否则显示完整版本。例如，版本 `27.1.1`、Build Train `4B` 和构建序号 `116` 的页面显示为 `27.1.1 (4B116)`。构建标识直接拼接 Build Train 与构建序号，不补前导零。
+`site/version.json` 是版本与构建基线的唯一来源。版本遵循 SemVer，首段使用年度。正式版展示依次去掉末尾零段，`27.0.0` 显示为 `27`。预发布和元数据保留完整版本。每轮开发只运行一次 `build:bump`，将正式序号保存在 `betaFrom`。从 `4B126` 开始，前三个 Beta 为 `4B9126`、`4B9127`、`4B9128`。此时升补丁得到 `4B128`，升次版本得到 `4C3`。
 
 ```bash
 npm run version:show
-npm run version:set -- 27.2.0 4C
-npm run build:set -- 117
 npm run build:bump
-npm run train:set -- 4C
+npm run version:check
 ```
 
-开发、检查、测试和构建不会自动修改版本。只有显式版本命令会同步 `site/version.json`、`site/package.json`、`site/theme.json` 和根 `package-lock.json` 的 `packages['site']` 条目；根工作区编排包不单独维护版本。
+检查、测试和构建复用同批构建号。发布时从最后一版 Beta 的源码执行 `npm run version:set -- Y.M.P`，同步站点 `package.json`、`theme.json` 与根锁文件的 `packages['site']`。仅在校正基线时使用 `build:set` 指定不含标记的开发序号或 `train:set` 校正 Train。
 
 ## 11. 主题契约与管理平台
 

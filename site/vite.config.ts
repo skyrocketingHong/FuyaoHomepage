@@ -35,7 +35,8 @@ export default defineConfig({
 			formatVersionDisplay(
 				versionManifest.version,
 				versionManifest.buildTrain,
-				versionManifest.build
+				versionManifest.build,
+				versionManifest.betaFrom !== undefined
 			)
 		)
 	}

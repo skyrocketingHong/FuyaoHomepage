@@ -13,6 +13,7 @@
 		"version:major": "node --experimental-strip-types scripts/update-version.ts major",
 		"version:set": "node --experimental-strip-types scripts/update-version.ts set",
 		"version:sync": "node --experimental-strip-types scripts/update-version.ts sync",
+		"version:check": "node --experimental-strip-types scripts/update-version.ts check",
 		"build:bump": "node --experimental-strip-types scripts/update-version.ts build",
 		"build:set": "node --experimental-strip-types scripts/update-version.ts build-set",
 		"train:set": "node --experimental-strip-types scripts/update-version.ts train-set",

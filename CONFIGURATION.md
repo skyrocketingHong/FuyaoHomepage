@@ -298,17 +298,15 @@ The importer preserves the source files, verifies each copy with SHA-256, and st
 
 ## 10. Version and Build Train
 
-`site/version.json` is the only manually maintained source. Versions use valid SemVer. The page omits a zero patch component and otherwise shows the full version. Version `27.1.1`, Build Train `4B`, and build sequence `116` appear as `27.1.1 (4B116)`. The build identifier concatenates the train and decimal sequence without leading zeroes.
+`site/version.json` is the authoritative source for the annual SemVer and build baseline. A stable `27.0.0` displays as `27`. Prerelease and metadata suffixes keep the full version. Run `build:bump` once per development batch. It records the last release serial in `betaFrom`. After `4B126`, the next three Beta builds are `4B9126`, `4B9127` and `4B9128`. A patch release then uses `4B128`, while a minor release uses `4C3`.
 
 ```bash
 npm run version:show
-npm run version:set -- 27.2.0 4C
-npm run build:set -- 117
 npm run build:bump
-npm run train:set -- 4C
+npm run version:check
 ```
 
-Development, checks, tests, and builds never change the version automatically. Only explicit version commands synchronize `site/version.json`, `site/package.json`, `site/theme.json`, and the `packages['site']` entry in the root `package-lock.json`; the root orchestration package has no separate version.
+Checks, tests and rebuilds reuse the same build. For release, run `npm run version:set -- Y.M.P` on the final Beta source to synchronize the site package, `theme.json` and `packages['site']` in the root lockfile. Reserve `build:set` for correcting the unmarked development serial and `train:set` for correcting the train.
 
 ## 11. Theme Contracts and the Management Platform
 

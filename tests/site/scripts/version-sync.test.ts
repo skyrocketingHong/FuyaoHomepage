@@ -4,7 +4,13 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { syncDerivedVersions } from '#site/scripts/update-version';
+import {
+	formatBuildIdentifier,
+	formatVersionDisplay,
+	nextBeta,
+	releaseVersion,
+	syncDerivedVersions
+} from '#site/scripts/update-version';
 
 /** 构造最小 site 目录（package.json、theme.json、根锁文件）供版本同步测试。 */
 function scaffold(
@@ -74,4 +80,40 @@ test('缺少 theme.json 时版本同步仅更新 package 与锁文件', () => {
 	} finally {
 		fs.rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test('年度展示保留完整的预发布和元数据，拒绝有前导零的数字', () => {
+	assert.equal(formatVersionDisplay('27.0.0', '1A', 9), '27 (1A9)');
+	assert.equal(formatVersionDisplay('27.0.0-rc.1+001', '1A', 9, true), '27.0.0-rc.1+001 (1A99)');
+	for (const version of ['27', '27.0.00', '27.0.0-beta.01', '27.1.0+x..y']) {
+		assert.throws(() => formatVersionDisplay(version, '1A', 1));
+	}
+});
+
+test('Beta 按正式基线计数，升段使用同一批次，不多计一次', () => {
+	const base = { version: '27.0.0', buildTrain: '1A', build: 123 };
+	const beta = nextBeta(base);
+	assert.equal(formatBuildIdentifier(beta.buildTrain, beta.build, true), '1A9123');
+	assert.equal(releaseVersion(beta, '27.0.1').build, 124);
+	const last = nextBeta(nextBeta(beta));
+	assert.equal(formatBuildIdentifier(last.buildTrain, last.build, true), '1A9125');
+	assert.deepEqual(releaseVersion(last, '27.0.1'), {
+		version: '27.0.1',
+		buildTrain: '1A',
+		build: 125
+	});
+	assert.deepEqual(releaseVersion(last, '27.1.0'), {
+		version: '27.1.0',
+		buildTrain: '1B',
+		build: 3
+	});
+	assert.deepEqual(releaseVersion(last, '28.0.0'), {
+		version: '28.0.0',
+		buildTrain: '2A',
+		build: 3
+	});
+	assert.equal(releaseVersion({ ...last, buildTrain: '1Z' }, '27.1.0').buildTrain, '1AA');
+	assert.equal(formatBuildIdentifier('4B', 1000, true), '4B91000');
+	assert.throws(() => releaseVersion(last, '26.1.0'));
+	assert.throws(() => releaseVersion(last, '27.0.0+rebuild'));
 });

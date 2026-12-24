@@ -81,18 +81,19 @@ The build outputs static files to `site/build/` that can be served by any static
 
 ## Commands
 
-| Command                    | Purpose                                                |
-| :------------------------- | :----------------------------------------------------- |
-| `npm run dev`              | Start the local dev server with demo data              |
-| `npm run build`            | Build and verify the demo site                         |
-| `npm run build:production` | Build from external production inputs and check output |
-| `npm run preview`          | Preview the built static site locally                  |
-| `npm run check`            | Run Svelte and TypeScript type checks                  |
-| `npm run lint`             | Check formatting with Prettier and lint with ESLint    |
-| `npm run format`           | Format files with Prettier                             |
-| `npm test`                 | Run the Node.js test suite                             |
-| `npm run gen-album:import` | Import photos and generate thumbnails and metadata     |
-| `npm run audit:privacy`    | Scan working and staged files for leaked secrets       |
+| Command                    | Purpose                                                  |
+| :------------------------- | :------------------------------------------------------- |
+| `npm run version:check`    | Verify the product version, build baseline and manifests |
+| `npm run dev`              | Start the local dev server with demo data                |
+| `npm run build`            | Build and verify the demo site                           |
+| `npm run build:production` | Build from external production inputs and check output   |
+| `npm run preview`          | Preview the built static site locally                    |
+| `npm run check`            | Run Svelte and TypeScript type checks                    |
+| `npm run lint`             | Check formatting with Prettier and lint with ESLint      |
+| `npm run format`           | Format files with Prettier                               |
+| `npm test`                 | Run the Node.js test suite                               |
+| `npm run gen-album:import` | Import photos and generate thumbnails and metadata       |
+| `npm run audit:privacy`    | Scan working and staged files for leaked secrets         |
 
 Before pushing changes, run the same checks as CI: `npm run audit:privacy`, `npm run contracts:check`, `npm run check`, `npm run lint`, `npm test`, and `npm run build`.
 
