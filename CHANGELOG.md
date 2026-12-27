@@ -4,6 +4,21 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.2 (2026-12-27)
+
+### Added
+
+- Collapse the desktop sidebar to an icon rail with the sidebar button or Alt+Shift+B. The browser remembers your choice, folds the sidebar on narrow windows, and restores your preference when space allows.
+
+### Changed
+
+- Open article contents, archives, album filters, and the footprint list in a side drawer on phones. The bottom bar hides while the drawer is open. Back or Esc closes the drawer first.
+
+### Fixed
+
+- Remove duplicate AMap attribution on phones and adjust the map center and overview button to the actual sidebar width.
+- Restore the option to clear album filters on phones and keep deeply nested lists within the page on narrow screens.
+
 ## 27.3.1 (2026-12-24)
 
 - Keep the site version and build number in sync. Promotion removes the Beta marker and preserves the previous release baseline.
