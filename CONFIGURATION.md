@@ -325,3 +325,11 @@ repository copy; a missing or broken contract directory fails the build.
 node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # verify the copy against PROVENANCE digests (CI)
 ```
+
+## 12. Albums, trips and contributions
+
+For managed builds, select and save content sources in FuyaoManager and review the private preview. Trips share the footprint document. Photo and article references resolve to public paths when inputs are frozen. Unpublished trips, hidden photos, draft articles and missing references are excluded. Older sites with no trips retain the map and albums.
+
+Managed photos use copies prepared for publication. Album dates and links use UTC. A raw library can contain precise coordinates, device metadata and private trips. Keep it outside the static site and public media roots. Standalone builds stop if they detect unprocessed management fields.
+
+The contribution page reads `data/payments.yaml`. Existing `name`, `url`, `icon` and `color` values remain supported. Optional `nameZh` and `nameEn` provide localized names. Choose `qr` or `both` for `mode`. New public configurations exclude disabled channels. Verify QR codes with test data and keep real payment settings out of Git.

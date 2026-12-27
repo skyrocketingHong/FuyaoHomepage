@@ -33,6 +33,8 @@ This repository only holds the source code, sample configs, and demo content, so
 - **Markdown blog**: Generates post lists, categories, tags, full-text search, table of contents, syntax highlighting, KaTeX math, RSS, and Sitemap from Markdown files.
 - **Photo albums**: Reads photo EXIF metadata, generates WebP thumbnails and yearly indexes, and serves originals and thumbnails from a separate media path.
 - **Travel footprint**: Displays visited cities and places on AMap with list views, place search, and YAML data helpers.
+- **Travel timeline**. Browse published trips by year and city and follow links to photos, places and articles. Saved places remain searchable when the map fails.
+- **Contributions**. Copy links, save QR codes and open a channel from its wallet card. Site owners configure channels in FuyaoManager.
 - **Optional external stats**: Shows GitHub repositories, visitor stats, and WakaTime coding activity through public proxy URLs so API tokens never reach the browser.
 - **Code and content separation**: Production configs, articles, albums, and favicons stay outside the repository and are validated before the static site is built.
 

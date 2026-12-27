@@ -322,3 +322,11 @@ npm run version:check
 node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/to/FuyaoManager/contracts/theme
 npm run contracts:check   # 依 PROVENANCE 摘要校验副本（CI 使用）
 ```
+
+## 12. 相册、旅行与赞赏
+
+使用 FuyaoManager 构建时，先在管理台选择内容来源并保存，构建后检查私有预览。旅行使用同一份足迹数据。照片和文章在冻结时解析到公开路径。未公开的旅行、隐藏照片、草稿文章和失效关联不会显示。没有旅行记录的旧站点仍可使用地图与相册。
+
+受管照片使用管理端生成的发布副本，拍摄日期和相册链接按 UTC 解析。管理端的原始内容库可能保留精确坐标、设备信息和私有旅行，请勿直接作为静态站点目录或媒体根目录。独立构建检测到未经处理的管理字段时会停止。
+
+赞赏页面读取 `data/payments.yaml`。旧的 `name`、`url`、`icon`、`color` 仍可使用。可选的 `nameZh`、`nameEn` 提供双语名称，`mode` 可选 `qr` 或 `both`。停用渠道不会写入新的公开配置。请使用测试数据核对二维码，切勿把真实收款配置提交到仓库。
