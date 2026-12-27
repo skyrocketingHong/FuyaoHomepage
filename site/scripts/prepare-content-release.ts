@@ -7,6 +7,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { filterPaymentFile } from './lib/public-payments.ts';
 import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
 import process from 'node:process';
@@ -106,6 +107,7 @@ export async function prepareContentRelease() {
 	const postsRoot = path.join(outputRoot, 'posts');
 	copyTree(contentPaths.posts, postsRoot);
 	copyTree(contentPaths.data, path.join(outputRoot, 'data'));
+	filterPaymentFile(outputRoot);
 	copyTree(contentPaths.albumMetadata, path.join(outputRoot, 'albums'));
 	copyTree(faviconRoot, path.join(outputRoot, 'favicon'));
 	await prepareInstallAssets(path.join(outputRoot, 'favicon'));

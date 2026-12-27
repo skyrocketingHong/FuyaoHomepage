@@ -3,8 +3,12 @@
 	export interface WalletPayment {
 		/** 不受配置排序影响的稳定卡片 ID。 */
 		id: string;
-		/** 配置中的显示名称，仅用于日志与稳定标识。 */
+		/** 配置中的显示名称，自定义渠道的默认标题。 */
 		name: string;
+		nameZh?: string;
+		nameEn?: string;
+		description?: string;
+		descriptionEn?: string;
 		/** 已校验的支付应用链接；不可用时为空字符串。 */
 		url: string;
 		/** 支付方式图标键。 */
@@ -43,6 +47,8 @@
 	import PassIdentityBar from '$lib/components/pay/pass/PassIdentityBar.svelte';
 	import CircleAlert from 'lucide-svelte/icons/circle-alert';
 	import ExternalLink from 'lucide-svelte/icons/external-link';
+	import Copy from 'lucide-svelte/icons/copy';
+	import Download from 'lucide-svelte/icons/download';
 	import SiAlipay from '@icons-pack/svelte-simple-icons/icons/SiAlipay';
 	import SiWechat from '@icons-pack/svelte-simple-icons/icons/SiWechat';
 	import SiQq from '@icons-pack/svelte-simple-icons/icons/SiQq';
@@ -71,9 +77,39 @@
 		unionpay: 'unionpay'
 	};
 
-	let IconComponent = $derived(iconMap[payment.icon] ?? SiContactlesspayment);
-	let paymentName = $derived($t(`pay.methods.${i18nKeyMap[payment.icon] ?? 'other'}`));
-	let stateLabel = $derived($t(payment.linkAvailable ? 'pay.card.ready' : 'pay.card.unavailable'));
+	let IconComponent = $derived(
+		Object.hasOwn(iconMap, payment.icon) ? iconMap[payment.icon] : SiContactlesspayment
+	);
+	let paymentName = $derived(
+		($locale === 'zh-CN' ? payment.nameZh : payment.nameEn) ||
+			(Object.hasOwn(i18nKeyMap, payment.icon)
+				? $t(`pay.methods.${i18nKeyMap[payment.icon]}`)
+				: payment.name)
+	);
+	let copyState = $state<'' | 'copied' | 'failed'>('');
+	let stateLabel = $derived(
+		copyState
+			? $t('pay.ticket.' + copyState)
+			: ($locale === 'en-US' ? payment.descriptionEn : payment.description) || $t('pay.card.ready')
+	);
+	function saveQR() {
+		if (!payment.qrCodeDataUrl) return;
+		const download = document.createElement('a');
+		download.href = payment.qrCodeDataUrl;
+		download.download = payment.icon + '-qr.png';
+		download.click();
+	}
+	async function copyLink() {
+		try {
+			await navigator.clipboard.writeText(payment.url);
+			copyState = 'copied';
+		} catch {
+			copyState = 'failed';
+		}
+	}
+	$effect(() => {
+		if (!selected) copyState = '';
+	});
 	let actionLabel = $derived(
 		payment.linkAvailable
 			? $t('pay.ticket.open_in', { method: paymentName })
@@ -115,7 +151,7 @@
 			{/snippet}
 			{#snippet description()}
 				<Crossfade key={$locale} inline class="inline-grid max-w-full">
-					<span class="truncate">{stateLabel}</span>
+					<span role="status" title={stateLabel} class="truncate">{stateLabel}</span>
 				</Crossfade>
 			{/snippet}
 		</PassIdentityBar>
@@ -142,24 +178,67 @@
 	{/snippet}
 
 	{#snippet action()}
-		{#if payment.linkAvailable}
-			<PassActionArea mode="link" href={payment.url} label={actionLabel}>
-				<Crossfade key={$locale} inline class="inline-grid min-w-0">
-					<span class="truncate">{actionLabel}</span>
-				</Crossfade>
-				<ExternalLink class="size-4 shrink-0" aria-hidden="true" />
-			</PassActionArea>
-		{:else}
-			<PassActionArea mode="status">
-				<Crossfade key={$locale} inline class="inline-grid min-w-0">
-					<span class="truncate">{actionLabel}</span>
-				</Crossfade>
-			</PassActionArea>
-		{/if}
+		<div class="payment-actions">
+			{#if payment.linkAvailable}
+				<PassActionArea mode="link" href={payment.url} label={actionLabel}>
+					<Crossfade key={$locale} inline class="inline-grid min-w-0">
+						<span class="truncate">{actionLabel}</span>
+					</Crossfade>
+					<ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+				</PassActionArea>
+			{:else}
+				<PassActionArea mode="status">
+					<Crossfade key={$locale} inline class="inline-grid min-w-0">
+						<span class="truncate"
+							>{$t(payment.qrError ? 'pay.states.qr_error' : 'pay.ticket.scan')}</span
+						>
+					</Crossfade>
+				</PassActionArea>
+			{/if}
+			<button
+				type="button"
+				class="utility"
+				aria-label={$t('pay.ticket.copy')}
+				title={$t('pay.ticket.copy')}
+				onclick={copyLink}><Copy size={17} /></button
+			>
+			{#if payment.qrCodeDataUrl}
+				<button
+					type="button"
+					class="utility"
+					onclick={saveQR}
+					aria-label={$t('pay.ticket.save')}
+					title={$t('pay.ticket.save')}><Download size={17} /></button
+				>
+			{/if}
+		</div>
 	{/snippet}
 </PassCard>
 
 <style>
+	.payment-actions {
+		display: flex;
+		align-items: stretch;
+	}
+	.payment-actions :global(.pass-action) {
+		flex: 1;
+		min-width: 0;
+	}
+	.utility {
+		display: grid;
+		place-items: center;
+		min-width: 44px;
+		border-top: 1px solid var(--payment-card-divider-color);
+		color: inherit;
+		cursor: pointer;
+		outline-offset: -3px;
+	}
+	@media (hover: hover) {
+		.utility:hover {
+			background: color-mix(in srgb, currentColor 8%, transparent);
+		}
+	}
+
 	.payment-pass__qr-zone {
 		box-sizing: border-box;
 		width: var(--payment-qr-size);

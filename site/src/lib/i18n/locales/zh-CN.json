@@ -168,6 +168,11 @@
 			"collapse": "关闭{{method}}收款卡片"
 		},
 		"ticket": {
+			"copy": "复制链接",
+			"save": "保存二维码",
+			"copied": "已复制链接",
+			"failed": "无法复制链接",
+			"scan": "扫码赞赏",
 			"qr_alt": "{{method}} 收款二维码",
 			"open_app": "打开支付应用",
 			"open_in": "在{{method}}中打开"

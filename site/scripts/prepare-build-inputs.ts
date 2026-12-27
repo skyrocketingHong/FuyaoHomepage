@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { filterPaymentFile } from './lib/public-payments.ts';
 import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
 import process from 'node:process';
@@ -185,6 +186,7 @@ try {
 		// （fresh 分支的镜像来自未冻结源，本就与这里对齐为可写）。
 		copyTree(path.join(frozenRoot, 'public'), buildAssetsRoot);
 		makeWritable(buildAssetsRoot);
+		filterPaymentFile(buildAssetsRoot);
 		writeBuildContext({
 			schemaVersion: 2,
 			mode: 'frozen',
@@ -299,6 +301,7 @@ async function prepareFreshSnapshot(
 	);
 	copyTree(contentPaths.posts, path.join(publicRoot, 'posts'));
 	copyTree(contentPaths.data, path.join(publicRoot, 'data'));
+	filterPaymentFile(publicRoot);
 	copyTree(contentPaths.albumMetadata, path.join(publicRoot, 'albums'));
 
 	const siteConfigFile = path.join(privateRoot, 'site-config.json');

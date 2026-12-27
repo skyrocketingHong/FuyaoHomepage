@@ -19,12 +19,7 @@
 	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
 	import WalletCards from 'lucide-svelte/icons/wallet-cards';
 
-	interface PaymentConfig {
-		name: string;
-		url: string;
-		color: string;
-		icon: string;
-	}
+	import type { Payment as PaymentConfig } from '$lib/utils/domain/payments';
 
 	interface PaymentLayoutTokens {
 		headerHeight: number;
@@ -114,7 +109,6 @@
 
 	/** 根据品牌规则与配置值返回可用的不透明十六进制色。 */
 	function normalizeBrandColor(color: string, icon: string): string {
-		if (icon === 'alipay' || icon === 'qq') return brandColorMap[icon];
 		if (/^#[\da-f]{6}$/i.test(color)) return color.toLowerCase();
 		return brandColorMap[icon] ?? '#475569';
 	}
@@ -130,15 +124,6 @@
 		const luminance =
 			0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
 		return luminance > 0.179 ? '#111827' : '#ffffff';
-	}
-
-	/** 仅接受显式协议链接，并拒绝可执行或可嵌入数据协议。 */
-	function normalizePaymentUrl(value: unknown): string {
-		if (typeof value !== 'string') return '';
-		const url = value.trim();
-		if (!/^[a-z][a-z\d+.-]*:/i.test(url)) return '';
-		if (/^(?:javascript|data|vbscript):/i.test(url)) return '';
-		return url;
 	}
 
 	/** 由支付配置内容生成不受排序影响的稳定卡片 ID。 */
@@ -449,7 +434,7 @@
 				payments.map(async (payment) => {
 					const brandColor = normalizeBrandColor(payment.color, payment.icon);
 					const foregroundColor = getForegroundColor(brandColor);
-					const paymentUrl = normalizePaymentUrl(payment.url);
+					const paymentUrl = payment.url;
 					const base: WalletPayment = {
 						id: createPaymentId(payment),
 						name: payment.name,
@@ -459,7 +444,11 @@
 						foregroundColor,
 						iconSurfaceColor:
 							foregroundColor === '#ffffff' ? 'rgb(0 0 0 / 0.2)' : 'rgb(255 255 255 / 0.58)',
-						linkAvailable: paymentUrl.length > 0
+						nameZh: payment.nameZh,
+						nameEn: payment.nameEn,
+						description: payment.description,
+						descriptionEn: payment.descriptionEn,
+						linkAvailable: payment.mode !== 'qr' && paymentUrl.length > 0
 					};
 
 					if (!paymentUrl) return { ...base, qrError: true };
@@ -472,8 +461,7 @@
 							color: { dark: '#000000', light: '#ffffff' }
 						});
 						return { ...base, qrCodeDataUrl };
-					} catch (error) {
-						console.error(`Failed to generate QR for ${payment.name}`, error);
+					} catch {
 						return { ...base, qrError: true };
 					}
 				})

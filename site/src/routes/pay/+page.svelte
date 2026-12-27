@@ -15,24 +15,17 @@
 	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
 	import WalletCards from 'lucide-svelte/icons/wallet-cards';
 
-	interface Payment {
-		name: string;
-		url: string;
-		color: string;
-		icon: string;
-		[key: string]: unknown;
-	}
+	import { publicPayments, type Payment } from '$lib/utils/domain/payments';
 
 	let payments = $state<Payment[]>([]);
 	let loading = $state(true);
-	let error = $state('');
+	let error = $state(false);
 
 	onMount(async () => {
 		try {
-			payments = await loadYaml<Payment[]>('/data/payments.yaml');
-		} catch (loadError) {
-			error = loadError instanceof Error ? loadError.message : 'payment-config-load-failed';
-			console.error('Error loading payment configuration', loadError);
+			payments = publicPayments(await loadYaml<unknown>('/data/payments.yaml'));
+		} catch {
+			error = true;
 		} finally {
 			loading = false;
 		}

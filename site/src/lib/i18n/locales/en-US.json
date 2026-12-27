@@ -168,6 +168,11 @@
 			"collapse": "Close the {{method}} payment card"
 		},
 		"ticket": {
+			"copy": "Copy link",
+			"save": "Save QR code",
+			"copied": "Link copied",
+			"failed": "Could not copy the link",
+			"scan": "Scan the code",
 			"qr_alt": "{{method}} payment QR code",
 			"open_app": "Open Payment App",
 			"open_in": "Open in {{method}}"
