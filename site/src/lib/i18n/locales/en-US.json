@@ -203,6 +203,11 @@
 		}
 	},
 	"footprint": {
+		"trips": "Travel timeline",
+		"backToMap": "Map",
+		"allTrips": "All trips",
+		"noTrips": "No trips match these filters.",
+		"searchPlaces": "Find a place",
 		"title": "Footprint",
 		"load_error": "Failed to load footprints",
 		"year": "Year",

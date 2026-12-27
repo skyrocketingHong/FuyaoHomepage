@@ -10,6 +10,10 @@
 	 * 4. 响应式布局：适配桌面端和移动端视图。
 	 */
 	import { onMount, onDestroy } from 'svelte';
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import { replaceState } from '$app/navigation';
+	import TravelTimeline from '$lib/components/footprint/TravelTimeline.svelte';
 	import AMap from '$lib/components/footprint/map/AMap.svelte';
 	import FootprintList from '$lib/components/footprint/FootprintList.svelte';
 	import FootprintActions from '$lib/components/footprint/FootprintActions.svelte';
@@ -42,8 +46,19 @@
 
 	let loading = $state(true);
 	let mapLoaded = $state(false);
-	let error = $state('');
+	let timeline = $state(false);
+	let focus = $derived(page.url.searchParams.get('trip') ?? '');
 	let mapError = $state<'configuration_error' | 'load_error' | ''>('');
+	let showTimeline = $derived(!!mapError || timeline || (!!focus && !!footprintData?.trips.length));
+	function setFocus(id: string) {
+		const url = new URL(page.url);
+		if (id) url.searchParams.set('trip', id);
+		else url.searchParams.delete('trip');
+		replaceState(resolve(('/footprint/' + url.search + url.hash) as '/footprint/'), page.state);
+		timeline = true;
+		selectedPlace = null;
+	}
+	let error = $state('');
 
 	// 地图视图状态
 	let mapCenter = $state<[number, number]>([105, 35]); // 默认中国中心
@@ -132,6 +147,8 @@
 	 */
 	function handleSelect(place: BasePlace) {
 		if (place.position) {
+			if (focus) setFocus('');
+			timeline = false;
 			// 更新地图中心和选中状态
 			mapCenter = place.position;
 			selectedPlace = place;
@@ -187,6 +204,7 @@
             地图完整铺满视口，不使用任何 mask、背景色或替代性渐变遮罩。
         -->
 		<div
+			inert={showTimeline}
 			class:invisible={!!mapError || loading || !mapLoaded}
 			class="map-viewport pointer-events-auto fixed inset-0 z-0 bg-transparent transition-opacity duration-500"
 		>
@@ -218,7 +236,38 @@
 			/>
 		</div>
 
-		{#if mapLoaded && !loading}
+		{#if !loading && footprintData && (mapLoaded || mapError || showTimeline)}
+			{#if !mapError && (footprintData.trips.length || selectedPlace?.visits?.length || showTimeline)}
+				<div class="z-controls pointer-events-auto absolute end-5 top-3">
+					<LiquidGlass
+						tag="button"
+						variant="control"
+						contentLayout="center"
+						class="rounded-full !px-4 !py-2 text-sm text-foreground"
+						onclick={() => {
+							const wasOpen = showTimeline;
+							if (focus) setFocus('');
+							timeline = !wasOpen;
+						}}
+					>
+						<Crossfade inline key={$locale}
+							>{$t(showTimeline ? 'footprint.backToMap' : 'footprint.trips')}</Crossfade
+						>
+					</LiquidGlass>
+				</div>
+			{/if}
+			{#if showTimeline}
+				<TravelTimeline
+					data={footprintData}
+					{focus}
+					selected={focus ? null : selectedPlace}
+					offline={!!mapError}
+					onSelect={handleSelect}
+					onFocus={setFocus}
+				/>
+			{/if}
+		{/if}
+		{#if mapLoaded && !loading && !showTimeline}
 			<!-- 概览/重置按钮：移动端统一依据固定 Dock 净空定位，
 			     水平居中于整个视口；桌面端保持原位置与侧栏宽度补偿 -->
 			<div
@@ -261,7 +310,7 @@
 			</div>
 		{/if}
 
-		{#if mapError}
+		{#if mapError && !showTimeline}
 			<div class="pointer-events-auto fixed inset-0 bg-background">
 				<StatusState
 					icon={MapPinned}
@@ -270,7 +319,7 @@
 					transitionKey={`${$locale}-${mapError}`}
 				/>
 			</div>
-		{:else if loading || !mapLoaded}
+		{:else if !showTimeline && (loading || !mapLoaded)}
 			<div
 				class="fixed inset-0 z-50 flex items-center justify-center bg-background"
 				transition:fade={{ duration: 300 }}

@@ -3,12 +3,15 @@
  *
  * 提供足迹数据的类型定义、YAML 加载、数据规范化和索引构建功能。
  */
+import type { Trip } from './travel';
 import { loadYaml } from '$lib/utils/network/loading';
 
 /**
  * 基础地点接口
  */
 export interface BasePlace {
+	category?: string;
+	visits?: { date: string; description?: string }[];
 	/** 唯一标识符 */
 	id: string;
 	/** 地点名称 (支持多语言对象或纯字符串) */
@@ -63,6 +66,7 @@ export type FootprintIndices = {
  * 包含原始列表和预计算索引
  */
 export type FootprintData = {
+	trips: Trip[];
 	/** 城市列表 */
 	cities: City[];
 	/** 景点列表 */
@@ -100,7 +104,7 @@ interface RawCity {
 
 export async function loadFootprints(): Promise<FootprintData> {
 	try {
-		const data = await loadYaml<{ cities: RawCity[] }>('/data/footprints.yaml');
+		const data = await loadYaml<{ cities: RawCity[]; trips?: Trip[] }>('/data/footprints.yaml');
 		const cities: City[] = [];
 		const spots: Attraction[] = [];
 
@@ -168,6 +172,7 @@ export async function loadFootprints(): Promise<FootprintData> {
 		});
 
 		return {
+			trips: data?.trips ?? [],
 			cities,
 			spots,
 			all: [...cities, ...spots],
@@ -180,4 +185,14 @@ export async function loadFootprints(): Promise<FootprintData> {
 		console.error('加载足迹数据失败:', e);
 		throw e;
 	}
+}
+
+let tripIndex: Promise<Trip[]> | undefined;
+export function loadTripIndex() {
+	return (tripIndex ??= loadYaml<{ trips?: Trip[] }>('/data/footprints.yaml')
+		.then((doc) => doc?.trips ?? [])
+		.catch((err) => {
+			tripIndex = undefined;
+			throw err;
+		}));
 }

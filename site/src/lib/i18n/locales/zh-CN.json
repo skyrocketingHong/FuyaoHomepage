@@ -203,6 +203,11 @@
 		}
 	},
 	"footprint": {
+		"trips": "旅行时间线",
+		"backToMap": "返回地图",
+		"allTrips": "全部旅行",
+		"noTrips": "没有符合条件的旅行。",
+		"searchPlaces": "搜索地点",
 		"title": "足迹",
 		"load_error": "加载足迹失败",
 		"year": "年份",

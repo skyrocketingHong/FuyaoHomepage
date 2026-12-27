@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RelatedTrips from '$lib/components/footprint/RelatedTrips.svelte';
 	/**
 	 * 博客文章阅读器组件
 	 *
@@ -237,6 +238,7 @@
 					coverHeight={displayPost.cover_height}
 				/>
 				<MarkdownRenderer source={content} {initialHtml} initialToc={toc} bind:toc />
+				<RelatedTrips article={displayPost.file.replace(/\.md$/, '')} />
 			</Crossfade>
 		{/if}
 	</article>
