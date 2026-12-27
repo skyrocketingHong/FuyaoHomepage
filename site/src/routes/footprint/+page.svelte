@@ -11,6 +11,7 @@
 	 */
 	import { onMount, onDestroy } from 'svelte';
 	import { page } from '$app/state';
+	import { browser } from '$app/environment';
 	import { resolve } from '$app/paths';
 	import { replaceState } from '$app/navigation';
 	import TravelTimeline from '$lib/components/footprint/TravelTimeline.svelte';
@@ -47,7 +48,7 @@
 	let loading = $state(true);
 	let mapLoaded = $state(false);
 	let timeline = $state(false);
-	let focus = $derived(page.url.searchParams.get('trip') ?? '');
+	let focus = $derived(browser ? (page.url.searchParams.get('trip') ?? '') : '');
 	let mapError = $state<'configuration_error' | 'load_error' | ''>('');
 	let showTimeline = $derived(!!mapError || timeline || (!!focus && !!footprintData?.trips.length));
 	function setFocus(id: string) {
