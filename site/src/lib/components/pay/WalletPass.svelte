@@ -16,7 +16,7 @@
 		/** Pass 的不透明品牌色。 */
 		brandColor: string;
 		/** 根据品牌色亮度计算出的前景色。 */
-		foregroundColor: '#111827' | '#ffffff';
+		foregroundColor: '#000000' | '#ffffff';
 		/** 品牌图标底座颜色。 */
 		iconSurfaceColor: string;
 		/** 支付链接是否可直接打开。 */
@@ -54,6 +54,8 @@
 	import SiQq from '@icons-pack/svelte-simple-icons/icons/SiQq';
 	import SiContactlesspayment from '@icons-pack/svelte-simple-icons/icons/SiContactlesspayment';
 	import { t, locale } from '$lib/i18n/store';
+	import { locales } from '$lib/i18n';
+	import { paymentLabel } from '$lib/utils/domain/payments';
 
 	interface Props {
 		payment: WalletPayment;
@@ -70,22 +72,20 @@
 		unionpay: SiContactlesspayment
 	};
 
-	const i18nKeyMap: Record<string, string> = {
-		alipay: 'alipay',
-		wechat: 'wechat',
-		qq: 'qq',
-		unionpay: 'unionpay'
-	};
-
 	let IconComponent = $derived(
 		Object.hasOwn(iconMap, payment.icon) ? iconMap[payment.icon] : SiContactlesspayment
 	);
-	let paymentName = $derived(
-		($locale === 'zh-CN' ? payment.nameZh : payment.nameEn) ||
-			(Object.hasOwn(i18nKeyMap, payment.icon)
-				? $t(`pay.methods.${i18nKeyMap[payment.icon]}`)
-				: payment.name)
-	);
+	let paymentName = $derived.by(() => {
+		const icon = Object.hasOwn(iconMap, payment.icon)
+			? (payment.icon as keyof (typeof locales)['en-US']['pay']['methods'])
+			: 'other';
+		return paymentLabel(
+			payment,
+			$locale === 'en-US',
+			locales['zh-CN'].pay.methods[icon],
+			locales['en-US'].pay.methods[icon]
+		);
+	});
 	let copyState = $state<'' | 'copied' | 'failed'>('');
 	let stateLabel = $derived(
 		copyState

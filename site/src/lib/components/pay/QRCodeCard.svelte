@@ -19,7 +19,7 @@
 	import LoaderCircle from 'lucide-svelte/icons/loader-circle';
 	import WalletCards from 'lucide-svelte/icons/wallet-cards';
 
-	import type { Payment as PaymentConfig } from '$lib/utils/domain/payments';
+	import { paymentForeground, type Payment as PaymentConfig } from '$lib/utils/domain/payments';
 
 	interface PaymentLayoutTokens {
 		headerHeight: number;
@@ -111,19 +111,6 @@
 	function normalizeBrandColor(color: string, icon: string): string {
 		if (/^#[\da-f]{6}$/i.test(color)) return color.toLowerCase();
 		return brandColorMap[icon] ?? '#475569';
-	}
-
-	/** 依据 WCAG 相对亮度在深色与白色前景间选择对比度更高的一项。 */
-	function getForegroundColor(hex: string): '#111827' | '#ffffff' {
-		const value = hex.slice(1);
-		const red = Number.parseInt(value.slice(0, 2), 16) / 255;
-		const green = Number.parseInt(value.slice(2, 4), 16) / 255;
-		const blue = Number.parseInt(value.slice(4, 6), 16) / 255;
-		const linearize = (channel: number) =>
-			channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-		const luminance =
-			0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
-		return luminance > 0.179 ? '#111827' : '#ffffff';
 	}
 
 	/** 由支付配置内容生成不受排序影响的稳定卡片 ID。 */
@@ -433,7 +420,7 @@
 			const nextPayments = await Promise.all(
 				payments.map(async (payment) => {
 					const brandColor = normalizeBrandColor(payment.color, payment.icon);
-					const foregroundColor = getForegroundColor(brandColor);
+					const foregroundColor = paymentForeground(brandColor);
 					const paymentUrl = payment.url;
 					const base: WalletPayment = {
 						id: createPaymentId(payment),

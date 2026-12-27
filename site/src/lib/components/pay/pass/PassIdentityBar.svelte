@@ -59,7 +59,7 @@
 		<strong id={titleId} class="max-w-full truncate text-[16px] leading-5 font-semibold">
 			{@render title()}
 		</strong>
-		<span class="mt-0.5 max-w-full truncate text-[12px] leading-4 font-medium opacity-70">
+		<span class="mt-0.5 max-w-full truncate text-[12px] leading-4 font-medium">
 			{@render description()}
 		</span>
 	</span>

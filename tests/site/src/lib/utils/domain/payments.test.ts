@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { load, dump } from 'js-yaml';
-import { publicPayments } from '#site/src/lib/utils/domain/payments';
+import {
+	publicPayments,
+	paymentForeground,
+	paymentLabel
+} from '#site/src/lib/utils/domain/payments';
 import { filterPaymentFile } from '#site/scripts/lib/public-payments';
 
 const row = { name: 'Demo', icon: 'wechat', color: '#aabbcc', url: 'wxp://synthetic' };
@@ -46,4 +50,25 @@ test('payment inputs reject executable schemes, credentials and duplicates', () 
 	assert.throws(() => publicPayments([row, row]));
 	assert.throws(() => publicPayments([{ ...row, icon: 'qq' }]));
 	assert.equal(publicPayments([{ ...row, url: 'https://example.org', mode: 'qr' }])[0].mode, 'qr');
+});
+
+test('custom labels survive icon selection and optional translation overrides', () => {
+	assert.equal(paymentLabel(row, false, '微信支付', 'WeChat Pay'), 'Demo');
+	assert.equal(
+		paymentLabel({ ...row, name: 'WeChat Pay' }, false, '微信支付', 'WeChat Pay'),
+		'微信支付'
+	);
+	assert.equal(
+		paymentLabel({ ...row, nameEn: 'Support' }, true, '微信支付', 'WeChat Pay'),
+		'Support'
+	);
+});
+test('brand foreground meets 4.5:1 across the grayscale range', () => {
+	for (let i = 0; i <= 255; i++) {
+		const hex = '#' + i.toString(16).padStart(2, '0').repeat(3);
+		const channel = i / 255;
+		const l = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+		const contrast = paymentForeground(hex) === '#000000' ? (l + 0.05) / 0.05 : 1.05 / (l + 0.05);
+		assert.ok(contrast >= 4.5);
+	}
 });

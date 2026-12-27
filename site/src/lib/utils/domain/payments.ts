@@ -71,3 +71,29 @@ export function publicPayments(data: unknown): Payment[] {
 	}
 	return rows;
 }
+
+/** 依据 WCAG 相对亮度在黑色与白色前景间选择对比度更高的一项。 */
+export function paymentForeground(hex: string): '#000000' | '#ffffff' {
+	const value = hex.slice(1);
+	const red = Number.parseInt(value.slice(0, 2), 16) / 255;
+	const green = Number.parseInt(value.slice(2, 4), 16) / 255;
+	const blue = Number.parseInt(value.slice(4, 6), 16) / 255;
+	const linearize = (channel: number) =>
+		channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+	const luminance = 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
+	return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
+}
+
+/** Explicit translations win. Preserve the custom name even with a familiar icon. */
+export function paymentLabel(
+	payment: Pick<Payment, 'name' | 'nameZh' | 'nameEn'>,
+	english: boolean,
+	standardZh: string,
+	standardEn: string
+) {
+	const translated = english ? payment.nameEn : payment.nameZh;
+	if (translated) return translated;
+	if (payment.name === standardZh || payment.name === standardEn)
+		return english ? standardEn : standardZh;
+	return payment.name;
+}
