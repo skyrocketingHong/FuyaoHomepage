@@ -4,6 +4,10 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.3 (2026-12-27)
+
+- Correct the build train for 27.3 to 4D while keeping previous builds identifiable. Version checks now catch mismatched train letters before publication.
+
 ## 27.3.2 (2026-12-27)
 
 ### Added

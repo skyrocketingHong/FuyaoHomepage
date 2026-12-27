@@ -30,7 +30,7 @@
 		"check": "npm run version:check && npm run check --workspace site --",
 		"check:watch": "npm run check:watch --workspace site --",
 		"test": "npm run test --workspace site --",
-		"lint": "prettier --check . && eslint --config site/eslint.config.ts site scripts tests",
+		"lint": "npm run version:check && prettier --check . && eslint --config site/eslint.config.ts site scripts tests",
 		"format": "prettier --write .",
 		"gen-blog": "npm run gen-blog --workspace site --",
 		"gen-album": "npm run gen-album --workspace site --",

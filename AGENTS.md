@@ -20,6 +20,7 @@
 - 开始前检查可用的项目技能与文档。
 - 产品版本按“版本号与升级规则”执行。
 - 每轮开发用 `npm run build:bump` 记录一次 Beta。发布前用 `npm run version:check` 核对清单，`npm run version:set -- Y.M.P` 按正式基线生成版本和构建号。
+- 从次版本 M 推导 Train 字母（0=A，25=Z，26=AA），保留项目代数，换年加一。校正旧字母不重置补丁序号。发布前核对上次正式标签与版本清单，执行 `npm run lint` 和版本回归测试，禁止改写已发布版本。
 - Commit 规范：Commit Message 始终使用英文并遵循 Conventional Commits；发布提交固定为 `chore(release): <对外版本>`，例如 `chore(release): 27.3` 或 `chore(release): 27.2.1`。
 - 推送边界：创建或修订 Commit 后默认不执行 push，由用户手动推送；仅在用户明确要求时推送远程
 

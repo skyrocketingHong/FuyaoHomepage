@@ -77,9 +77,15 @@ function validateBuild(build: number) {
 	}
 }
 
-function validateManifest(manifest: VersionManifest) {
-	parseVersion(manifest.version);
-	validateBuildTrain(manifest.buildTrain);
+export function validateManifest(manifest: VersionManifest) {
+	validateBaseline(manifest);
+	const { minor } = parseVersion(manifest.version);
+	const expected = trainFor(manifest.buildTrain, minor);
+	if (manifest.buildTrain !== expected)
+		throw new Error(`版本 ${manifest.version} 应使用 Build Train ${expected}`);
+}
+
+function validateBaseline(manifest: VersionManifest) {
 	validateBuild(manifest.build);
 	if (manifest.betaFrom !== undefined) {
 		validateBuild(manifest.betaFrom);
@@ -87,8 +93,12 @@ function validateManifest(manifest: VersionManifest) {
 	}
 }
 
+function readSource(): VersionManifest {
+	return JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+}
+
 export function readVersionManifest(): VersionManifest {
-	const manifest: VersionManifest = JSON.parse(fs.readFileSync(versionPath, 'utf8'));
+	const manifest = readSource();
 	validateManifest(manifest);
 	return manifest;
 }
@@ -193,14 +203,15 @@ function compareVersions(left: string, right: string) {
 	return x.length - y.length;
 }
 
-function nextTrain(train: string, annual: boolean) {
-	const [, year, letters] = /^([1-9]\d*)([A-Z]+)$/.exec(train)!;
-	if (annual) return String(BigInt(year) + 1n) + 'A';
-	const prefix = letters.replace(/Z+$/, '');
-	const next = prefix
-		? prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1)
-		: 'A';
-	return year + next + 'A'.repeat(letters.length - prefix.length);
+/** Derive the suffix from M, including Z → AA, without trusting a stale release suffix. */
+function trainFor(train: string, minor: bigint, annual = false) {
+	validateBuildTrain(train);
+	const generation = BigInt(train.replace(/[A-Z]+$/, '')) + BigInt(annual);
+	let letters = '';
+	for (let index = minor + 1n; index > 0n; index = (index - 1n) / 26n) {
+		letters = String.fromCharCode(65 + Number((index - 1n) % 26n)) + letters;
+	}
+	return generation + letters;
 }
 
 export function releaseVersion(
@@ -208,6 +219,7 @@ export function releaseVersion(
 	version: string,
 	train?: string
 ): VersionManifest {
+	validateBaseline(current);
 	const previous = parseVersion(current.version);
 	const target = parseVersion(version);
 	const annual = target.major !== previous.major;
@@ -217,7 +229,7 @@ export function releaseVersion(
 	if (annual && (target.minor !== 0n || target.patch !== 0n))
 		throw new Error('切换年度时，次版本号和补丁号必须归零');
 	if (minor && target.patch !== 0n) throw new Error('升级次版本时，补丁号必须归零');
-	const buildTrain = annual || minor ? nextTrain(current.buildTrain, annual) : current.buildTrain;
+	const buildTrain = trainFor(current.buildTrain, target.minor, annual);
 	if (train && train !== buildTrain) throw new Error(`目标版本应使用 Build Train ${buildTrain}`);
 	return {
 		version,
@@ -244,7 +256,8 @@ function bumpVersion(type: 'major' | 'minor' | 'patch') {
 
 function setVersion(input: string | undefined, buildTrainInput: string | undefined) {
 	if (!input) throw new Error('缺少版本号');
-	saveVersion(releaseVersion(readVersionManifest(), input, buildTrainInput));
+	// Only a new release may migrate an immutable baseline with a legacy suffix.
+	saveVersion(releaseVersion(readSource(), input, buildTrainInput));
 }
 
 function setBuild(input: string | undefined) {
@@ -257,7 +270,9 @@ function setBuild(input: string | undefined) {
 
 function setBuildTrain(input: string | undefined) {
 	if (!input) throw new Error('缺少 Build Train');
-	const current = readVersionManifest();
+	const current = readSource();
+	const expected = trainFor(current.buildTrain, parseVersion(current.version).minor);
+	if (input !== expected) throw new Error(`目标版本应使用 Build Train ${expected}`);
 	if (input === current.buildTrain) throw new Error(`Build Train 已经是 ${input}`);
 	saveVersion({ ...current, buildTrain: input });
 }

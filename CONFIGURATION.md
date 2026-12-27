@@ -298,7 +298,9 @@ The importer preserves the source files, verifies each copy with SHA-256, and st
 
 ## 10. Version and Build Train
 
-`site/version.json` is the authoritative source for the annual SemVer and build baseline. A stable `27.0.0` displays as `27`. Prerelease and metadata suffixes keep the full version. Run `build:bump` once per development batch. It records the last release serial in `betaFrom`. After `4B126`, the next three Beta builds are `4B9126`, `4B9127` and `4B9128`. A patch release then uses `4B128`, while a minor release uses `4C3`.
+`site/version.json` is the authoritative source for the annual SemVer and build baseline. A stable `27.0.0` displays as `27`. Prerelease and metadata suffixes keep the full version. Run `build:bump` once per development batch. It records the last release serial in `betaFrom`. After `4D126`, the next three Beta builds are `4D9126`, `4D9127` and `4D9128`. A patch release then uses `4D128`, while a minor release uses `4E3`.
+
+The train suffix follows the minor version (0 = A, 25 = Z, 26 = AA). A patch preserves the serial progression even if the previous release used a legacy suffix. Only a new annual version advances the numeric generation. Compare the last published tag with the source baseline before promotion. Both `version:check` and `lint` reject a mismatched suffix.
 
 ```bash
 npm run version:show

@@ -9,7 +9,8 @@ import {
 	formatVersionDisplay,
 	nextBeta,
 	releaseVersion,
-	syncDerivedVersions
+	syncDerivedVersions,
+	validateManifest
 } from '#site/scripts/update-version';
 
 /** 构造最小 site 目录（package.json、theme.json、根锁文件）供版本同步测试。 */
@@ -112,7 +113,10 @@ test('Beta 按正式基线计数，升段使用同一批次，不多计一次', 
 		buildTrain: '2A',
 		build: 3
 	});
-	assert.equal(releaseVersion({ ...last, buildTrain: '1Z' }, '27.1.0').buildTrain, '1AA');
+	assert.equal(
+		releaseVersion({ ...last, version: '27.25.0', buildTrain: '1Z' }, '27.26.0').buildTrain,
+		'1AA'
+	);
 	assert.equal(formatBuildIdentifier('4B', 1000, true), '4B91000');
 	assert.throws(() => releaseVersion(last, '26.1.0'));
 	assert.throws(() => releaseVersion(last, '27.0.0+rebuild'));
@@ -122,4 +126,15 @@ test('Beta 按正式基线计数，升段使用同一批次，不多计一次', 
 	const rc = releaseVersion(last, '27.1.0-rc.2+001');
 	assert.equal(releaseVersion(rc, '27.1.0-rc.10').version, '27.1.0-rc.10');
 	assert.equal(releaseVersion(rc, '27.1.0').version, '27.1.0');
+});
+
+test('补丁修正历史 Train 并延续构建序号，跨次版本按目标 M 取字母', () => {
+	const old = { version: '27.3.2', build: 128, buildTrain: '4B' };
+	assert.throws(() => validateManifest(old), /4D/);
+	const corrected = releaseVersion(nextBeta(old), '27.3.3');
+	assert.deepEqual(corrected, { version: '27.3.3', build: 129, buildTrain: '4D' });
+	assert.doesNotThrow(() => validateManifest(corrected));
+	assert.equal(releaseVersion(old, '27.5.0').buildTrain, '4F');
+	assert.equal(releaseVersion(old, '28.0.0').buildTrain, '5A');
+	assert.throws(() => releaseVersion(old, '27.3.3', '4B'), /4D/);
 });
