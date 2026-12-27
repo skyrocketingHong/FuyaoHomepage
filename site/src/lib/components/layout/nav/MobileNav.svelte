@@ -38,7 +38,7 @@
 	}
 </script>
 
-<nav class="mobile-nav">
+<nav class="mobile-nav" aria-label={$t('layout.sidebar.navigation')}>
 	{#if adjacent}
 		<div class="dock-actions flex h-full p-1">
 			{#each adjacent as post, index (index)}

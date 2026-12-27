@@ -22,25 +22,10 @@
 	import { beforeNavigate, afterNavigate } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
-	import SegmentedControl from '$lib/components/ui/display/SegmentedControl.svelte';
-	import X from 'lucide-svelte/icons/x';
+	import SidebarList from './SidebarList.svelte';
 
 	let { showNavigation = true } = $props<{ showNavigation?: boolean }>();
 
-	// 监听路由变化，如果当前页面不需要侧边栏列表，则立即清理；独立信息视图注入期间保留
-	$effect(() => {
-		if (sidebarState.isListPinned) return;
-		const currentPath = page.url.pathname;
-		const activeItem = navItems.find((item) => isActiveRoute(currentPath, item.href));
-
-		// 如果匹配到了导航项，且该导航项没有配置 sidebar list，则清理
-		// 如果没有匹配到导航项（例如 root /），也清理
-		if (!activeItem || !activeItem.hasSidebarList) {
-			if (sidebarState.listComponent) {
-				sidebarState.clearList();
-			}
-		}
-	});
 	// 转换 navItems 以适配 SidebarGroup
 	let sidebarNavItems = $derived(
 		navItems.map((item) => ({
@@ -205,77 +190,7 @@
 					</div>
 				{/if}
 
-				<!-- 2. 动态列表区域 -->
-				<div class="flex flex-col">
-					<Crossfade
-						key={sidebarState.listTitle || 'empty'}
-						class="w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
-					>
-						{#if sidebarState.listComponent}
-							<div class="flex flex-col pt-4">
-								{#if $t(sidebarState.listTitle)}
-									<div
-										class="sidebar-section-title mb-2 flex flex-none items-center justify-between"
-									>
-										<h2 class="flex items-center gap-1.5">
-											{#if sidebarState.listTitleIcon}
-												{@const TitleIcon = sidebarState.listTitleIcon}
-												<TitleIcon class="size-4 shrink-0" aria-hidden="true" />
-											{/if}
-											<Crossfade key={$t(sidebarState.listTitle)} inline class="inline-grid"
-												><span>{$t(sidebarState.listTitle)}</span></Crossfade
-											>
-										</h2>
-
-										{#if sidebarState.availableModes.length > 1}
-											<Crossfade key={sidebarState.listTitle} class="ml-auto">
-												<SegmentedControl
-													items={sidebarState.availableModes.map((m) => ({
-														id: m.id,
-														label: $t(m.label),
-														icon: m.icon
-													}))}
-													activeId={sidebarState.viewMode}
-													onSelect={(id) => sidebarState.setViewMode(id)}
-													size="sm"
-													noShadow={true}
-													class="!p-0"
-												/>
-											</Crossfade>
-										{/if}
-									</div>
-								{/if}
-
-								<Crossfade
-									key={sidebarState.filterLabel || 'no-filter'}
-									class="grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
-								>
-									{#if sidebarState.filterLabel}
-										<div class="flex-none px-1 pb-1">
-											<button
-												class="sidebar-item-base sidebar-item-active group"
-												onclick={() => sidebarState.onFilterClear?.()}
-											>
-												<X class="sidebar-icon" />
-												<span class="truncate">{sidebarState.filterLabel}</span>
-											</button>
-										</div>
-									{/if}
-								</Crossfade>
-
-								<div class="flex flex-col px-1">
-									<sidebarState.listComponent
-										{...sidebarState.listProps}
-										activeId={sidebarState.activeId}
-									/>
-								</div>
-							</div>
-						{:else}
-							<!-- 无列表激活时的占位符 -->
-							<div></div>
-						{/if}
-					</Crossfade>
-				</div>
+				<div class="pt-4"><SidebarList /></div>
 			</div>
 		</FadeEdge>
 		<!-- 3. 版权区域：独立固定区，禁止 Flex 压缩 -->

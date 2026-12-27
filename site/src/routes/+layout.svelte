@@ -16,7 +16,7 @@
 	import type { BackgroundMode } from '$lib/config/index';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page, navigating } from '$app/state';
-	import { backgroundState, layoutState, themeState } from '$lib/stores/app.svelte';
+	import { backgroundState, layoutState, sidebarState, themeState } from '$lib/stores/app.svelte';
 	import { backgroundInfoState, getBackgroundInfoSource } from '$lib/stores/backgroundInfo.svelte';
 	import { t, locale } from '$lib/i18n/store';
 	import { onMount } from 'svelte';
@@ -176,6 +176,25 @@
 		document.documentElement.lang = $locale;
 	});
 
+	// List ownership must not depend on a hidden desktop sidebar being mounted.
+	$effect(() => {
+		if (sidebarState.isListPinned) return;
+		if ((!currentNavItem?.hasSidebarList || !headerSlots.drawer) && sidebarState.listComponent) {
+			sidebarState.clearList();
+		}
+	});
+
+	onMount(() => {
+		const phone = matchMedia('(width < 768px)');
+		function syncViewport() {
+			if (!phone.matches) sidebarState.closeMobileDrawer();
+			sidebarState.phone = phone.matches;
+		}
+		syncViewport();
+		phone.addEventListener('change', syncViewport);
+		return () => phone.removeEventListener('change', syncViewport);
+	});
+
 	onMount(() => {
 		locale.init();
 		// iOS Safari may suppress :active without a touch listener. Pointer cancellation
@@ -294,7 +313,7 @@
 	aria-hidden={backgroundInfoState.isOpen || lightboxState.isOpen ? 'true' : undefined}
 >
 	<!-- 移动端：固定底部 Dock (Tab Bar + 底部信息区)，灯箱打开时整体卸载 -->
-	{#if !lightboxState.isOpen && !backgroundInfoState.isOpen}
+	{#if sidebarState.phone !== false && !lightboxState.isOpen && !backgroundInfoState.isOpen}
 		<MobileBottomDock />
 	{/if}
 
@@ -302,7 +321,7 @@
 	<div class="site-frame flex h-screen w-full overflow-hidden">
 		<!-- PC/平板：左侧侧边栏 (仅在桌面端显示)，贴边一体化布局 -->
 		<div class="z-controls relative hidden h-full md:block">
-			<Sidebar />
+			{#if sidebarState.phone !== true && !backgroundInfoState.isOpen}<Sidebar />{/if}
 		</div>
 
 		<!-- 内容区域容器：覆盖全屏 (移动端) 或 右侧区域 (桌面端) -->
@@ -357,7 +376,7 @@
 {/if}
 
 <!-- 全局移动端抽屉 -->
-{#if !backgroundInfoState.isOpen}
+{#if sidebarState.phone && !lightboxState.isOpen}
 	<MobileDrawer />
 {/if}
 

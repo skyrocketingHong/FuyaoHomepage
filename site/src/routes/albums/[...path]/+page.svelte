@@ -60,11 +60,15 @@
 		else update();
 	}
 
-	// 从 load 函数初始化月份
-	$effect.pre(() => {
-		if (data.activeMonthId && data.activeMonthId !== activeMonthId) {
-			activeMonthId = data.activeMonthId;
-			sidebarState.setFilter(data.activeMonthId, () => clearMonthFilter());
+	let resetMonthUrl = $state(false);
+	$effect(() => {
+		if (
+			resetMonthUrl &&
+			!sidebarState.isMobileDrawerOpen &&
+			sidebarState.currentListId === sidebarListId
+		) {
+			resetMonthUrl = false;
+			replaceState(resolve(getYearUrl(data.currentYear)), {});
 		}
 	});
 
@@ -501,18 +505,22 @@
 			ALBUM_MODES
 		);
 
+		if (data.activeMonthId) {
+			activeMonthId = data.activeMonthId;
+			sidebarState.setFilter(activeMonthId, clearMonthFilter);
+		}
 		sidebarState.onViewModeChange = () => {
+			if (activeMonthId) resetMonthUrl = true;
 			activeMonthId = '';
 			activeDevice = '';
 			activeDeviceMonth = '';
 			setDeviceFilter('');
-			replaceState(resolve(getYearUrl(data.currentYear)), {});
 		};
 	});
 
 	onDestroy(() => {
 		photoTransition?.skip();
-		sidebarState.clearList(sidebarListId);
+		if (sidebarListId) sidebarState.clearList(sidebarListId);
 		if (headerNavId) headerState.clearMiddle(headerNavId);
 		lightboxState.reset();
 	});

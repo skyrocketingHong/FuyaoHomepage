@@ -81,7 +81,7 @@ test('移动端保留六个主入口，阅读栏和主导航共用可折叠玻�
 	assert.doesNotMatch(dock, /class="[^"]*\bpx-/);
 	assert.match(
 		layout,
-		/\{#if !lightboxState\.isOpen && !backgroundInfoState\.isOpen\}[\s\S]*<MobileBottomDock \/>/
+		/\{#if sidebarState\.phone !== false && !lightboxState\.isOpen && !backgroundInfoState\.isOpen\}[\s\S]*<MobileBottomDock \/>/
 	);
 	assert.doesNotMatch(layout, /<BottomInfo/);
 

@@ -21,6 +21,8 @@
 	import { t, locale } from '$lib/i18n/store';
 	import type { CopyrightData } from '$lib/components/footprint/map/types';
 	import { fade } from 'svelte/transition';
+	import Calendar from 'lucide-svelte/icons/calendar';
+	import MapPin from 'lucide-svelte/icons/map-pin';
 	import MapPinned from 'lucide-svelte/icons/map-pinned';
 	import RotateCcw from 'lucide-svelte/icons/rotate-ccw';
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
@@ -54,12 +56,13 @@
 	let amapSecurityCode = publicConfig.services.amap.securityCode ?? '';
 
 	// 清理 ID
-	let sidebarListId = '';
+	let sidebarListId = $state('');
 	let headerActionId = '';
 
 	// ==========================================
 	// 生命周期
 	// ==========================================
+	let disposed = false;
 	onMount(async () => {
 		try {
 			// 加载足迹数据
@@ -72,12 +75,12 @@
 		}
 
 		// 初始化 UI 状态
-		setupLayout();
+		if (!disposed) setupLayout();
 	});
 
 	// 自动管理侧边栏版权信息的注入与清理
 	$effect(() => {
-		if (!mapError) {
+		if (!mapError && mapCopyrightData && sidebarState.phone === false) {
 			const id = sidebarState.setExtraInfo(MapCopyright, { ...mapCopyrightData }, 'map');
 			return () => {
 				sidebarState.clearExtraInfo(id);
@@ -86,8 +89,9 @@
 	});
 
 	onDestroy(() => {
+		disposed = true;
 		// 清理 UI 状态
-		sidebarState.clearList(sidebarListId);
+		if (sidebarListId) sidebarState.clearList(sidebarListId);
 		if (headerActionId) headerState.clearRight(headerActionId);
 		layoutState.setTransparent(false);
 	});
@@ -100,6 +104,11 @@
 	 * 设置初始布局状态
 	 * 包括注入侧边栏、Header 操作按钮，设置透明背景等
 	 */
+	const MODES = [
+		{ id: 'year', label: 'footprint.year', icon: Calendar },
+		{ id: 'city', label: 'footprint.city', icon: MapPin }
+	];
+
 	function setupLayout() {
 		if (footprintData?.indices) {
 			sidebarListId = sidebarState.setList(
@@ -108,7 +117,8 @@
 					indices: footprintData.indices,
 					onSelect: (place: BasePlace) => handleSelect(place)
 				},
-				'footprint.list_title'
+				'footprint.list_title',
+				MODES
 			);
 		}
 
@@ -150,7 +160,7 @@
 		const currentId = selectedPlace?.id;
 		// void sidebarListId; // 也可以显式读取其他依赖
 
-		if (sidebarListId && currentId) {
+		if (sidebarListId && sidebarState.currentListId === sidebarListId) {
 			// 使用显式 setter 更新状态
 			sidebarState.setActiveId(currentId);
 
@@ -242,9 +252,8 @@
 			</div>
 		{/if}
 
-		<!-- 移动端高德地图 Logo 与版权信息：固定视口页面不渲染全局移动页脚，
-		     版权层改在按钮上方独立展示，避开导航胶囊与概览按钮；桌面端仍由侧栏 BottomInfo 承载 -->
-		{#if mapCopyrightData}
+		<!-- 地图署名仅在一处完整展示，避免固定 Dock 的单行裁切。 -->
+		{#if mapCopyrightData && !mapError && sidebarState.phone}
 			<div
 				class="z-controls pointer-events-auto fixed bottom-[calc(var(--mobile-dock-clearance)+52px)] left-3 max-w-[70vw] md:hidden"
 			>

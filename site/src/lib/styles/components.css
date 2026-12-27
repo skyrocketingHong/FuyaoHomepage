@@ -383,19 +383,13 @@
 	}
 }
 
-/* Drawer content is a sibling of its old decorative panel. Use the outer
- * shell for both, keeping the animation's temporary solid layer intact. */
-.drawer-panel[data-glass] > div > .liquid-glass-shell {
-	display: none;
-}
-
 [data-glass] .status-detail :is(.opacity-55, .opacity-75),
 [data-glass] .text-muted-foreground.opacity-75 {
 	opacity: 1;
 	color: var(--glass-secondary);
 }
 
-[data-glass] :is(.drawer-list-track, .poi-ready)[data-selection-ready] > span[aria-hidden='true'] {
+[data-glass] .poi-ready[data-selection-ready] > span[aria-hidden='true'] {
 	background: var(--glass-hover);
 	box-shadow: none;
 }

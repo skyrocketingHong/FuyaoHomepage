@@ -29,6 +29,9 @@
 	},
 	"layout": {
 		"sidebar": {
+			"clearFilter": "清除筛选",
+			"collapse": "收起侧栏",
+			"expand": "展开侧栏",
 			"navigation": "导航"
 		},
 		"bottom_info": {

@@ -102,10 +102,9 @@
 			<!-- 使用 Crossfade 包裹整个条件块，以便在 sidebarState.listComponent 变化时有过渡 -->
 			<div class="md:hidden" class:w-11={headerSlots.drawer} class:w-0={!headerSlots.drawer}>
 				<Crossfade key={sidebarState.listComponent ? 'drawer-button' : 'drawer-empty'}>
-					{#if sidebarState.listComponent}
+					{#if headerSlots.drawer && sidebarState.phone && sidebarState.listComponent}
 						<HeaderActionButton
-							onclick={(event) =>
-								sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
+							onclick={(event) => sidebarState.toggleMobileDrawer(event.currentTarget)}
 							title={sidebarState.listTitle ? $t(sidebarState.listTitle) : $t('nav.list')}
 							dialogOpen={sidebarState.isMobileDrawerOpen}
 							crossfadeKey={sidebarState.listTitle || 'default-list'}

@@ -7,7 +7,7 @@
 	 * @prop places - 足迹地点数组
 	 * @prop onSelect - 选择地点时的回调函数
 	 */
-	import { onMount, tick, untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
@@ -17,31 +17,12 @@
 	import type { FootprintIndices, City, Attraction, BasePlace } from '$lib/utils/domain/footprints';
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { groupByYear } from '$lib/utils/datetime/date';
-	import Calendar from 'lucide-svelte/icons/calendar';
-	import MapPin from 'lucide-svelte/icons/map-pin';
 	import { t } from '$lib/i18n/store';
 
 	let { indices, onSelect } = $props<{
 		indices: FootprintIndices;
 		onSelect: (place: BasePlace) => void;
 	}>();
-
-	// 定义显示模式
-	const MODES = [
-		{ id: 'year', label: 'footprint.year', icon: Calendar },
-		{ id: 'city', label: 'footprint.city', icon: MapPin }
-	];
-
-	onMount(() => {
-		// 注册模式
-		if (sidebarState.availableModes.length === 0) {
-			sidebarState.availableModes = MODES;
-		}
-		// 默认模式
-		if (!sidebarState.viewMode) {
-			sidebarState.viewMode = 'year';
-		}
-	});
 
 	const viewMode = $derived(sidebarState.viewMode || 'year');
 	const cityIds = $derived(

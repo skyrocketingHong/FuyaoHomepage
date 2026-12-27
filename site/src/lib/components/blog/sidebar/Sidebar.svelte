@@ -28,45 +28,7 @@
 		onSelect: (post: BlogPost, event: MouseEvent) => void;
 	}>();
 
-	import Calendar from 'lucide-svelte/icons/calendar';
-	import Tag from 'lucide-svelte/icons/tag';
 	import { sidebarState } from '$lib/stores/app.svelte';
-	import { onMount, untrack } from 'svelte';
-
-	// 定义模式常量
-	const BLOG_MODES = [
-		{ id: 'year', label: 'blog.year', icon: Calendar },
-		{ id: 'tag', label: 'blog.tag', icon: Tag }
-	];
-
-	onMount(() => {
-		// 注册模式 (如果尚未由父组件注入)
-		if (sidebarState.availableModes.length === 0) {
-			sidebarState.availableModes = BLOG_MODES;
-		}
-
-		// 初始模式设置
-		const isTagPath = page.url.pathname.includes('/tag/');
-		if (isTagPath) {
-			sidebarState.viewMode = 'tag';
-		} else if (!sidebarState.viewMode) {
-			sidebarState.viewMode = 'year';
-		}
-	});
-
-	// 监听 URL 变化，自动同步模式（仅在标签从无到有时尝试自动切模式）
-	let lastTagVal = '';
-	$effect(() => {
-		const currentTag = activeTag;
-		// 仅在从无标签到有标签的变化时自动切换
-		if (currentTag && !lastTagVal && sidebarState.viewMode !== 'tag') {
-			untrack(() => {
-				sidebarState.viewMode = 'tag';
-			});
-		}
-		lastTagVal = currentTag;
-	});
-
 	import TagCloud from './TagCloud.svelte';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -125,7 +87,11 @@
 		// 总是跳转到全局标签路径以确保内容丰富，取消选中时返回原分类
 		const targetUrl = newTag ? getBlogListUrl('All', newTag) : getBlogListUrl(activeCategory, '');
 
-		void navigateBlogFilter(targetUrl, { keepFocus: true, noScroll: true }, newTag ? -1 : 1);
+		void navigateBlogFilter(
+			targetUrl,
+			{ keepFocus: true, noScroll: true, replaceState: sidebarState.isMobileDrawerOpen },
+			newTag ? -1 : 1
+		);
 	}
 </script>
 

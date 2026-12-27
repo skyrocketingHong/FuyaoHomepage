@@ -7,7 +7,7 @@ export function prefersReducedPanelMotion(): boolean {
 	return matchMedia(REDUCED_MOTION).matches;
 }
 
-function panelEase(time: number): number {
+export function panelEase(time: number): number {
 	if (time <= 0 || time >= 1) return time;
 	// Invert the x component of cubic-bezier(.32, .72, 0, 1) to get its y component.
 	let low = 0;

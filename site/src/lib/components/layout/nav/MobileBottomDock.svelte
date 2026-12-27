@@ -11,6 +11,7 @@
 
 	let dock = $state<HTMLDivElement>();
 	let folded = $state(false);
+	let previousPath = '';
 	let lockedUntil = 0;
 	let pending: ReturnType<typeof setTimeout> | undefined;
 
@@ -34,10 +35,12 @@
 		const path = page.url.pathname;
 		const disabled =
 			navigating.to ||
-			sidebarState.isMobileDrawerOpen ||
 			!getContentScrollable(path) ||
 			!navItems.some((item) => isActiveRoute(path, item.href));
-		folded = false;
+		// Suspend the reader's dock without changing its fold state or scroll position.
+		if (sidebarState.isMobileDrawerOpen) return;
+		if (path !== previousPath || disabled) folded = false;
+		previousPath = path;
 		lockedUntil = 0;
 		if (!node || disabled) return;
 		const phone = matchMedia('(width < 768px)');
@@ -115,6 +118,7 @@
 <div
 	bind:this={dock}
 	class="mobile-dock z-controls pointer-events-none fixed md:hidden"
+	inert={sidebarState.isMobileDrawerOpen}
 	class:folded
 >
 	<LiquidGlass

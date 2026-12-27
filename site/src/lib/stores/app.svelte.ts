@@ -4,7 +4,9 @@
  * 提供侧边栏、背景、布局、主题、顶部导航栏等核心状态的集中管理。
  * 所有状态类均以 Svelte 5 runes ($state) 实现响应性。
  */
-import type { ComponentType } from 'svelte';
+import { tick, type ComponentType } from 'svelte';
+import { page } from '$app/state';
+import { pushState } from '$app/navigation';
 import type { DynamicComponent } from '$lib/types/component';
 import type { SidebarViewMode } from '$lib/types/sidebar';
 import { runAppearanceTransition } from '$lib/utils/effect/appearanceTransition.svelte';
@@ -33,11 +35,14 @@ export class SidebarState {
 	/** 可用的视图模式列表 */
 	availableModes = $state<SidebarViewMode[]>([]);
 
-	/** 移动端抽屉是否展开 */
-	isMobileDrawerOpen = $state(false);
+	/** SSR leaves both navigation shells available until the viewport is known. */
+	phone = $state<boolean | undefined>(undefined);
 	mobileDrawerTrigger: HTMLElement | null = null;
-	mobileDrawerAnchor: DOMRect | null = null;
-	mobileDrawerDuration = 400;
+	private dismissing = false;
+
+	get isMobileDrawerOpen() {
+		return !!this.phone && !!this.listComponent && page.state?.sidebarDrawer === this.currentListId;
+	}
 
 	/** 当前列表的唯一标识符，用于防止页面切换时的竞态条件 */
 	currentListId = $state<string>('');
@@ -133,25 +138,32 @@ export class SidebarState {
 		this.activeId = id;
 	}
 
-	/**
-	 * 切换移动端抽屉显示状态
-	 */
-	toggleMobileDrawer(trigger?: HTMLElement, keyboard = false) {
-		if (this.isMobileDrawerOpen) {
-			this.closeMobileDrawer();
-			return;
-		}
-		this.mobileDrawerTrigger = trigger ?? null;
-		this.mobileDrawerAnchor = trigger?.getBoundingClientRect() ?? null;
-		this.mobileDrawerDuration = keyboard ? 350 : 400;
-		this.isMobileDrawerOpen = true;
+	toggleMobileDrawer(trigger: HTMLElement) {
+		if (!this.phone || !this.listComponent || this.dismissing) return;
+		if (this.isMobileDrawerOpen) return this.closeMobileDrawer();
+		this.mobileDrawerTrigger = trigger;
+		pushState('', { ...page.state, sidebarDrawer: this.currentListId });
 	}
 
-	/**
-	 * 关闭移动端抽屉
-	 */
-	closeMobileDrawer() {
-		this.isMobileDrawerOpen = false;
+	/** Consume the drawer's shallow history entry before applying a section jump or filter. */
+	closeMobileDrawer(select?: () => void) {
+		if (this.dismissing) return;
+		if (!this.isMobileDrawerOpen) {
+			select?.();
+			return;
+		}
+		this.dismissing = true;
+		const owner = this.currentListId;
+		window.addEventListener(
+			'popstate',
+			async () => {
+				await tick();
+				this.dismissing = false;
+				if (owner === this.currentListId) select?.();
+			},
+			{ once: true }
+		);
+		history.back();
 	}
 
 	/**
@@ -186,7 +198,6 @@ export class SidebarState {
 		this.listTitle = '';
 		this.listTitleIcon = null;
 		this.currentListId = '';
-		this.isMobileDrawerOpen = false;
 		this.viewMode = '';
 		this.availableModes = [];
 		this.filterLabel = '';

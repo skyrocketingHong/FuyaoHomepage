@@ -29,6 +29,9 @@
 	},
 	"layout": {
 		"sidebar": {
+			"clearFilter": "Clear filter",
+			"collapse": "Collapse sidebar",
+			"expand": "Expand sidebar",
 			"navigation": "Navigation"
 		},
 		"bottom_info": {

@@ -424,10 +424,6 @@ html:has(.page-scrim) {
 .generator-layer [role='dialog'] {
 	max-height: min(90dvh, 100%);
 }
-.drawer-panel > div {
-	padding-top: env(safe-area-inset-top);
-	padding-inline: var(--safe-inline);
-}
 .lightbox-close {
 	top: calc(16px + env(safe-area-inset-top));
 	right: calc(16px + env(safe-area-inset-right));

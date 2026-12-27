@@ -12,6 +12,7 @@ declare global {
 			blogPageKind?: BlogPageKind;
 		}
 		interface PageState {
+			sidebarDrawer?: string;
 			albumLightbox?: boolean;
 			albumReturnUrl?: string;
 			photoId?: string;

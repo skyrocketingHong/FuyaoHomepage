@@ -46,7 +46,6 @@
 	import ActionButton from '$lib/components/layout/header/ActionButton.svelte';
 	import MobileBottomDock from '$lib/components/layout/nav/MobileBottomDock.svelte';
 	import Menu from 'lucide-svelte/icons/menu';
-	import MobileDrawer from '$lib/components/layout/header/drawer/Drawer.svelte';
 	import LoadingState from '$lib/components/ui/feedback/LoadingState.svelte';
 	import StatusState from '$lib/components/ui/feedback/StatusState.svelte';
 
@@ -94,7 +93,7 @@
 			labelEnClass: 'mtr-en text-muted-foreground',
 			color: line.color,
 			isActive: selectedLine.id === line.id,
-			onClick: () => (selectedLineId = line.id)
+			onClick: () => sidebarState.closeMobileDrawer(() => (selectedLineId = line.id))
 		}))
 	});
 	let imageUrl = $derived(backgroundInfoState.wallpaperUrl || metadata?.imageUrl || wallpaperApi);
@@ -107,7 +106,6 @@
 	}
 
 	function closeView() {
-		sidebarState.isMobileDrawerOpen = false;
 		const returnUrl = backgroundInfoState.returnUrl || '/';
 		if (isBackgroundInfoPath(page.url.pathname)) {
 			void goto(resolve(isBackgroundInfoPath(returnUrl) ? '/' : (returnUrl as '/')));
@@ -267,7 +265,6 @@
 		return () => {
 			cancelAnimationFrame(frame);
 			motionQuery.removeEventListener('change', handleMotionChange);
-			sidebarState.isMobileDrawerOpen = false;
 			if (injectedListId) {
 				sidebarState.clearList(injectedListId);
 				injectedListId = '';
@@ -284,7 +281,6 @@
 				sidebarState.filterLabel = previousList.filterLabel;
 				sidebarState.onFilterClear = previousList.onFilterClear;
 				sidebarState.onViewModeChange = previousList.onViewModeChange;
-				sidebarState.isMobileDrawerOpen = false;
 			}
 			sidebarState.isListPinned = previousList.isListPinned;
 			setTimeout(() => {
@@ -296,17 +292,16 @@
 
 <svelte:window
 	onkeydown={(event) => {
-		if (event.key === 'Escape') closeView();
+		if (event.key === 'Escape' && !sidebarState.isMobileDrawerOpen) closeView();
 	}}
 />
 
 {#snippet closeButton()}
 	<div class="mb-3 flex justify-end gap-2">
-		{#if sidebarState.listComponent}
+		{#if sidebarState.phone && injectedListId && sidebarState.currentListId === injectedListId}
 			<div class="md:hidden">
 				<ActionButton
-					onclick={(event) =>
-						sidebarState.toggleMobileDrawer(event.currentTarget, event.detail === 0)}
+					onclick={(event) => sidebarState.toggleMobileDrawer(event.currentTarget)}
 					title={$t('nav.list')}
 					dialogOpen={sidebarState.isMobileDrawerOpen}
 					crossfadeKey="background-list"
@@ -343,7 +338,7 @@
 				class="grid min-h-full w-full md:grid-cols-[248px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)]"
 			>
 				<div class="hidden min-w-0 md:sticky md:top-0 md:block md:h-[100dvh]">
-					<Sidebar showNavigation={false} />
+					{#if !sidebarState.phone}<Sidebar showNavigation={false} />{/if}
 				</div>
 
 				<div
@@ -622,8 +617,7 @@
 			</div>
 		{/if}
 	</div>
-	<MobileBottomDock />
-	<MobileDrawer />
+	{#if sidebarState.phone}<MobileBottomDock />{/if}
 </div>
 
 <style>

@@ -96,10 +96,11 @@
 				const monthId = getMonthId(month.year, month.month);
 				items.push({
 					label: getMonthLabel(month.year, month.month, $locale),
-					onClick: () => {
-						onSelectMonth?.(monthId);
-						scrollToMonth(monthId);
-					},
+					onClick: () =>
+						sidebarState.closeMobileDrawer(() => {
+							onSelectMonth?.(monthId);
+							scrollToMonth(monthId);
+						}),
 					isActive: activeMonthId === monthId
 				});
 			}
@@ -127,10 +128,11 @@
 					const deviceMonthId = `${device}:${monthId}`;
 					return {
 						label: `${getMonthLabel(year, month, $locale)} (${monthPhotos.length})`,
-						onClick: () => {
-							onSelectDevice?.(device, deviceMonthId);
-							scrollToMonth(monthId);
-						},
+						onClick: () =>
+							sidebarState.closeMobileDrawer(() => {
+								onSelectDevice?.(device, deviceMonthId);
+								scrollToMonth(monthId);
+							}),
 						isActive: activeDeviceMonth === deviceMonthId
 					};
 				}

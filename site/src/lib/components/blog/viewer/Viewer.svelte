@@ -82,11 +82,8 @@
 				TableOfContents,
 				{
 					toc: toc,
-					onItemClick: (id: string) => {
-						handleTocClick(id);
-						sidebarState.closeMobileDrawer();
-					},
-					activeId: activeHeaderId
+					onItemClick: selectHeading,
+					activeId: untrack(() => activeHeaderId)
 				},
 				'blog.toc'
 			);
@@ -137,6 +134,10 @@
 		}
 	}
 
+	function selectHeading(id: string) {
+		sidebarState.closeMobileDrawer(() => void handleTocClick(id));
+	}
+
 	async function handleTocClick(id: string, retryCount = 0) {
 		await tick();
 		const el = document.getElementById(id);
@@ -170,10 +171,7 @@
 		if (tocListId) {
 			sidebarState.updateList(tocListId, {
 				toc: toc,
-				onItemClick: (id: string) => {
-					handleTocClick(id);
-					sidebarState.closeMobileDrawer();
-				},
+				onItemClick: selectHeading,
 				activeId: activeHeaderId
 			});
 		}

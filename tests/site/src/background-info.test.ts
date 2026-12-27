@@ -171,7 +171,10 @@ test('全局 SidebarState 注入一级线路并以横向站台卡片切换当前
 	assert.match(overlay, /sidebarState\.setList\(\s*SidebarTree/);
 	assert.match(overlay, /hideRoot: true/);
 	assert.match(overlay, /sidebarState\.listTitleIcon = previousList\.titleIcon/);
-	assert.match(sidebar, /TitleIcon = sidebarState\.listTitleIcon/);
+	assert.match(
+		read('src/lib/components/layout/sidebar/SidebarList.svelte'),
+		/TitleIcon = sidebarState\.listTitleIcon/
+	);
 	assert.match(sidebarTree, /hideRoot = false/);
 	assert.match(sidebarItem, /labelEn\?: string/);
 	assert.match(sidebarItem, /color\?: string/);
@@ -181,7 +184,7 @@ test('全局 SidebarState 注入一级线路并以横向站台卡片切换当前
 	assert.match(overlay, /activeId: selectedLineId,\s+hideRoot: true/);
 	assert.match(overlay, /sidebarState\.currentListId = previousList\.id/);
 	assert.match(overlay, /sidebarState\.isListPinned = previousList\.isListPinned/);
-	assert.match(sidebar, /if \(sidebarState\.isListPinned\) return/);
+	assert.match(read('src/routes/+layout.svelte'), /if \(sidebarState\.isListPinned\) return/);
 	assert.match(overlay, /<Sidebar showNavigation=\{false\} \/>/);
 	assert.match(sidebar, /showNavigation = true/);
 	assert.match(sidebar, /\{#if showNavigation\}/);
@@ -233,13 +236,11 @@ test('横向站点支持滚轮且窄屏通过详情页顶部按钮 打开同一�
 	assert.match(overlay, /event\.preventDefault\(\)/);
 	assert.match(overlay, /onwheel=\{handleStationsWheel\}/);
 	assert.match(overlay, /<MobileBottomDock \/>/);
-	assert.match(overlay, /<MobileDrawer \/>/);
+	assert.doesNotMatch(overlay, /<MobileDrawer \/>/);
+	assert.match(read('src/routes/+layout.svelte'), /<MobileDrawer \/>/);
 	for (const source of [header, overlay]) {
 		assert.match(source, /md:hidden/);
-		assert.match(
-			source,
-			/sidebarState\.toggleMobileDrawer\(event\.currentTarget, event\.detail === 0\)/
-		);
+		assert.match(source, /sidebarState\.toggleMobileDrawer\(event\.currentTarget\)/);
 	}
 });
 

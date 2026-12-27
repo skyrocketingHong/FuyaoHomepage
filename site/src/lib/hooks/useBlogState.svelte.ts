@@ -84,6 +84,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 	let isSearchOpen = $state(false);
 
 	let sidebarListId = '';
+	let lastTag = '';
 	let navId = '';
 	let backBtnId = '';
 	let actionsId = '';
@@ -196,7 +197,7 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 		void openBlogArticle(url, `sidebar:${post.file ?? post.slug}`, undefined, event, {
 			keepFocus: true,
 			noScroll: true,
-			commit: () => sidebarState.closeMobileDrawer()
+			replaceState: sidebarState.isMobileDrawerOpen
 		});
 	}
 
@@ -272,6 +273,8 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 					BLOG_MODES as SidebarViewMode[]
 				);
 			}
+			if (activeTagFromPath && !lastTag) sidebarState.setViewMode('tag');
+			lastTag = activeTagFromPath;
 		}
 	}
 

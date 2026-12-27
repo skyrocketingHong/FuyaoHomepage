@@ -64,8 +64,3 @@ export function scrollToSection(element: HTMLElement, options: ScrollIntoViewOpt
 		behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : options.behavior
 	});
 }
-
-/** Anchor the scrim in the page so Safari keeps drawing content below the toolbar. */
-export function placeScrim(node: HTMLElement) {
-	node.style.top = -node.getBoundingClientRect().top + 'px';
-}

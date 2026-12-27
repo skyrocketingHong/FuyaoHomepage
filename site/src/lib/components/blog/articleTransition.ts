@@ -18,9 +18,7 @@ export interface BlogArticleOrigin {
 	scrollTop: number;
 }
 
-let pendingOpen:
-	| { origin: BlogArticleOrigin; card: HTMLElement; keyboard: boolean; commit?: () => void }
-	| undefined;
+let pendingOpen: { origin: BlogArticleOrigin; card: HTMLElement; keyboard: boolean } | undefined;
 let pendingClose: { to: string; keyboard: boolean } | undefined;
 let restoring: BlogArticleOrigin | undefined;
 let lastReturn: BlogArticleOrigin | undefined;
@@ -38,7 +36,7 @@ export function openBlogArticle(
 	key: string,
 	count: number | undefined,
 	event: MouseEvent,
-	options?: { keepFocus?: boolean; noScroll?: boolean; commit?: () => void }
+	options?: { replaceState?: boolean; keepFocus?: boolean; noScroll?: boolean }
 ) {
 	const card = event.currentTarget;
 	if (!(card instanceof HTMLButtonElement)) return goto(resolve(to));
@@ -50,9 +48,10 @@ export function openBlogArticle(
 		count,
 		scrollTop: pageScroller()?.scrollTop ?? 0
 	};
-	const request = { origin, card, keyboard: event.detail === 0, commit: options?.commit };
+	const request = { origin, card, keyboard: event.detail === 0 };
 	pendingOpen = request;
 	return goto(resolve(to), {
+		replaceState: options?.replaceState,
 		keepFocus: options?.keepFocus,
 		noScroll: options?.noScroll,
 		state: { blogArticleOrigin: origin }
@@ -179,7 +178,6 @@ export function registerBlogArticleTransition() {
 		if (!origin) return;
 		if (linked) linkOrigin = linked.origin;
 		else if (returning) linkOrigin = undefined;
-		const commit = opening && 'commit' in opening ? opening.commit : undefined;
 
 		const oldArticle = document.querySelector<HTMLElement>('[data-blog-article]');
 		const oldCard = opening?.card ?? (replaying ? findCard(origin) : undefined);
@@ -232,7 +230,6 @@ export function registerBlogArticleTransition() {
 			});
 		};
 		if (!start || !oldHeading) {
-			commit?.();
 			return finishWithoutTransition;
 		}
 
@@ -243,7 +240,6 @@ export function registerBlogArticleTransition() {
 		return new Promise<void | (() => void)>((resume) => {
 			try {
 				const transition = start(async () => {
-					commit?.();
 					resume();
 					await navigation.complete;
 					const destination = await focusDestination();
@@ -278,7 +274,6 @@ export function registerBlogArticleTransition() {
 				void transition.ready.catch(() => {});
 				void transition.finished.then(finish, finish);
 			} catch {
-				commit?.();
 				for (const remove of removeNames) remove();
 				root.dataset.blogArticleTransition = 'instant';
 				resume(finishWithoutTransition);
