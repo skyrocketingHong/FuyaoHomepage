@@ -31,6 +31,8 @@ export interface Photo {
 	path: string;
 	/** 拍摄日期（ISO 8601 格式） */
 	date: string;
+	/** 发布时明确选择的地点文字，无需公开 GPS。 */
+	location?: string;
 	/** GPS 坐标 */
 	gps?: GpsCoordinate;
 	/** 坐标系类型（默认 wgs84） */

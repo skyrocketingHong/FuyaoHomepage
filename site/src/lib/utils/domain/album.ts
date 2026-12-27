@@ -1,5 +1,6 @@
 import type { LocaleKey } from '../../i18n';
-import type { Photo } from '../../types/album.ts';
+import type { Trip } from './travel.ts';
+import type { Photo, YearGroup } from '../../types/album.ts';
 import { Temporal } from '../datetime/temporal.ts';
 
 /** 相册分组与深链接使用 UTC，照片详情沿用浏览器本地时区。 */
@@ -51,4 +52,78 @@ export function formatAlbumPhotoDateTime(date: string, locale: LocaleKey): strin
 	});
 	const clock = instant.toLocaleString(locale, { hour: 'numeric', minute: '2-digit', timeZone });
 	return `${calendarDate} ${clock}`;
+}
+
+/** Reuse the album's UTC month groups. No extra date parsing or per-device photo arrays. */
+export function albumDevices(groups: YearGroup[]) {
+	type Bucket = { year: number; month: number; count: number };
+	const result = new Map<string, { device: string; count: number; months: Bucket[] }>();
+	for (const group of groups) {
+		for (const { year, month, photos } of group.months) {
+			for (const photo of photos) {
+				const device = photo.model || 'Unknown';
+				let entry = result.get(device);
+				if (!entry) {
+					entry = { device, count: 0, months: [] };
+					result.set(device, entry);
+				}
+				entry.count++;
+				const previous = entry.months.at(-1);
+				if (previous && previous.year === year && previous.month === month) previous.count++;
+				else entry.months.push({ year, month, count: 1 });
+			}
+		}
+	}
+	return [...result.values()].sort((a, b) => b.count - a.count);
+}
+
+/** Only show trips containing a visible photo from the selected album year. */
+export function albumTrips(groups: YearGroup[], trips: Trip[]) {
+	if (!trips.length) return [];
+	const available = new Set<string>();
+	for (const group of groups)
+		for (const month of group.months)
+			for (const photo of month.photos) available.add(photo.filename);
+	return trips
+		.map(({ id, title, photos }) => ({
+			id,
+			title,
+			filenames: photos.map((photo) => photo.filename).filter((name) => available.has(name))
+		}))
+		.filter((trip) => trip.filenames.length > 0);
+}
+
+export type AlbumTrip = ReturnType<typeof albumTrips>[number];
+
+export function filterAlbum(groups: YearGroup[], device: string, trip?: AlbumTrip) {
+	if (!device && !trip) return groups;
+	const names = trip && new Set(trip.filenames);
+	return groups.flatMap((group) => {
+		const months = group.months.flatMap((month) => {
+			const photos = month.photos.filter(
+				(photo) =>
+					(!device || (photo.model || 'Unknown') === device) &&
+					(!names || names.has(photo.filename))
+			);
+			return photos.length ? [{ ...month, photos }] : [];
+		});
+		return months.length
+			? [
+					{
+						...group,
+						months,
+						totalPhotos: months.reduce((count, month) => count + month.photos.length, 0)
+					}
+				]
+			: [];
+	});
+}
+
+/** Adjacent slides warm a preview; only the selected frame needs the original. */
+export function albumSlideSource(photo: Photo, selected: boolean, mediaRoot: string) {
+	if (!selected && photo.variants?.length) {
+		const preview = photo.variants.find((item) => item.width >= 640) ?? photo.variants.at(-1)!;
+		return mediaRoot + '/thumbnails/' + preview.path;
+	}
+	return mediaRoot + '/photos/' + photo.path;
 }

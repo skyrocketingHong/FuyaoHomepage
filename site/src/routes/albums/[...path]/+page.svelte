@@ -13,7 +13,7 @@
 	 * - /albums/2025/03/ → 指定年份+月份网格
 	 * - /albums/2025/03/15/d4f8e2a1/ → 灯箱
 	 */
-	import { onMount, onDestroy, tick } from 'svelte';
+	import { onMount, onDestroy, tick, untrack } from 'svelte';
 	import { goto, pushState, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -26,6 +26,9 @@
 	import { lightboxState } from '$lib/stores/lightbox.svelte';
 	import {
 		formatCompactAlbumDateTime,
+		albumTrips,
+		filterAlbum,
+		type AlbumTrip,
 		getAlbumPhotoDate,
 		getAlbumPhotoPath
 	} from '$lib/utils/domain/album';
@@ -35,6 +38,9 @@
 	import Calendar from 'lucide-svelte/icons/calendar';
 	import Camera from 'lucide-svelte/icons/camera';
 	import Images from 'lucide-svelte/icons/images';
+	import MapPin from 'lucide-svelte/icons/map-pin';
+	import { loadTripIndex } from '$lib/utils/domain/footprints';
+	import type { Trip } from '$lib/utils/domain/travel';
 
 	let { data }: { data: PageData } = $props();
 
@@ -50,6 +56,49 @@
 	let activeDevice = $state('');
 	let activeDeviceMonth = $state('');
 	let filterDevice = $state('');
+	let allTrips = $state.raw<Trip[]>([]);
+	let trips = $derived(albumTrips(data.yearGroups, allTrips));
+	let activeTrip = $state('');
+	let currentTrip = $derived(trips.find((trip) => trip.id === activeTrip));
+	const tripMode: SidebarViewMode = { id: 'trip', label: 'album.trips', icon: MapPin };
+
+	function setTripFilter(trip?: AlbumTrip) {
+		const next = trip?.id ?? '';
+		if (next === activeTrip) return;
+		const update = () => {
+			activeTrip = next;
+		};
+		if (albumGrid)
+			albumGrid.changeFilter(update, document.activeElement?.matches(':focus-visible') ?? false);
+		else update();
+		if (!trip) sidebarState.clearFilter();
+	}
+
+	$effect(() => {
+		if (!sidebarListId || sidebarState.currentListId !== sidebarListId) return;
+		sidebarState.availableModes = trips.length ? [...ALBUM_MODES, tripMode] : ALBUM_MODES;
+		if (!trips.length && sidebarState.viewMode === 'trip')
+			untrack(() => sidebarState.setViewMode('date'));
+		if (currentTrip)
+			sidebarState.setFilter(currentTrip.title[$locale === 'zh-CN' ? 'zh' : 'en'], () =>
+				setTripFilter()
+			);
+	});
+
+	onMount(() => {
+		let active = true;
+		if (data.albumIndex.totalPhotos > 0)
+			void loadTripIndex()
+				.then((records) => {
+					if (active) allTrips = records;
+				})
+				.catch(() => {
+					/* Albums remain available without the optional trip index. */
+				});
+		return () => {
+			active = false;
+		};
+	});
 	let albumGrid = $state<ReturnType<typeof AlbumGrid>>();
 
 	function setDeviceFilter(device: string) {
@@ -72,34 +121,10 @@
 		}
 	});
 
-	let allPhotos = $derived.by(() => {
-		const photos: Photo[] = [];
-		for (const yearGroup of data.yearGroups) {
-			for (const month of yearGroup.months) {
-				photos.push(...month.photos);
-			}
-		}
-		return photos;
-	});
-
+	let filteredYearGroups = $derived(filterAlbum(data.yearGroups, filterDevice, currentTrip));
 	let filteredPhotos = $derived(
-		filterDevice ? allPhotos.filter((p) => (p.model || 'Unknown') === filterDevice) : allPhotos
+		filteredYearGroups.flatMap((group) => group.months.flatMap((month) => month.photos))
 	);
-
-	let filteredYearGroups = $derived.by(() => {
-		if (!filterDevice) return data.yearGroups;
-		return data.yearGroups
-			.map((yg) => ({
-				...yg,
-				months: yg.months
-					.map((m) => ({
-						...m,
-						photos: m.photos.filter((p) => (p.model || 'Unknown') === filterDevice)
-					}))
-					.filter((m) => m.photos.length > 0)
-			}))
-			.filter((yg) => yg.months.length > 0);
-	});
 
 	// --- URL 构建 ---
 	function getPhotoUrl(photo: Photo): `/albums/${string}/` {
@@ -394,6 +419,12 @@
 		await tick();
 		if (revision !== historyRevision || location.pathname !== path) return;
 		const state = page.state;
+		if (!state?.photoId && !lightboxState.isOpen && sidebarState.viewMode === 'date') {
+			const month = path.match(/\/(\d{4})\/(0[1-9]|1[0-2])\/?$/);
+			activeMonthId = month ? month[1] + '-' + month[2] : '';
+			if (activeMonthId) sidebarState.setFilter(activeMonthId, clearMonthFilter);
+			else sidebarState.clearFilter();
+		}
 		if (state?.photoId) {
 			const index = filteredPhotos.findIndex((p) => p.filename === state.photoId);
 			if (index >= 0) {
@@ -495,6 +526,9 @@
 			AlbumSidebar,
 			{
 				yearGroups: data.yearGroups,
+				trips,
+				activeTrip,
+				onSelectTrip: setTripFilter,
 				activeMonthId,
 				activeDevice,
 				activeDeviceMonth,
@@ -510,6 +544,7 @@
 			sidebarState.setFilter(activeMonthId, clearMonthFilter);
 		}
 		sidebarState.onViewModeChange = () => {
+			setTripFilter();
 			if (activeMonthId) resetMonthUrl = true;
 			activeMonthId = '';
 			activeDevice = '';
@@ -529,6 +564,9 @@
 		if (sidebarListId) {
 			sidebarState.updateList(sidebarListId, {
 				yearGroups: data.yearGroups,
+				trips,
+				activeTrip,
+				onSelectTrip: setTripFilter,
 				activeMonthId,
 				activeDevice,
 				activeDeviceMonth,
@@ -542,6 +580,14 @@
 	// 年份切换时重置筛选状态
 	$effect(() => {
 		void data.currentYear;
+		activeTrip = '';
+		untrack(() => {
+			if (sidebarListId && sidebarState.currentListId === sidebarListId) {
+				activeMonthId = data.activeMonthId;
+				if (activeMonthId) sidebarState.setFilter(activeMonthId, clearMonthFilter);
+				else sidebarState.clearFilter();
+			}
+		});
 		filterDevice = '';
 		activeDevice = '';
 		activeDeviceMonth = '';

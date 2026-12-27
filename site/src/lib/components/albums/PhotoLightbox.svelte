@@ -22,6 +22,7 @@
 	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
 	import MapPin from 'lucide-svelte/icons/map-pin';
+	import RelatedTrips from '$lib/components/footprint/RelatedTrips.svelte';
 	import Aperture from 'lucide-svelte/icons/aperture';
 	import Gauge from 'lucide-svelte/icons/gauge';
 	import ExternalLink from 'lucide-svelte/icons/external-link';
@@ -43,7 +44,12 @@
 	import LightboxNavButton from './LightboxNavButton.svelte';
 	import BrandIcon from './BrandIcon.svelte';
 	import { locale, t } from '$lib/i18n/store';
-	import { formatAlbumPhotoDateTime, getAlbumPhotoPath } from '$lib/utils/domain/album';
+	import { resolve } from '$app/paths';
+	import {
+		formatAlbumPhotoDateTime,
+		getAlbumPhotoPath,
+		albumSlideSource
+	} from '$lib/utils/domain/album';
 	import { publicContentPaths } from '$lib/config/public';
 	import { getMapUrl, getMapName } from '$lib/utils/domain/map';
 	import {
@@ -483,23 +489,41 @@
 	let photoDate = $derived(formatAlbumPhotoDateTime(currentPhoto.date, $locale));
 
 	// --- 复制链接 ---
-	let copied = $state(false);
+	let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
+	let copyEpoch = 0;
+	let copyLabel = $derived(
+		$t(
+			copyState === 'copied'
+				? 'album.copied'
+				: copyState === 'failed'
+					? 'common.copy_error'
+					: 'common.copy_link'
+		)
+	);
 	let copyTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	onDestroy(() => {
 		trackAnimation?.cancel();
 		detailAnimation?.cancel();
 		dismissAnimation?.cancel();
+		copyEpoch++;
 		clearTimeout(copyTimeout);
 	});
 
-	function handleCopyLink() {
-		const path = getAlbumPhotoPath(currentPhoto);
-		const url = `${window.location.origin}${path}`;
-		navigator.clipboard.writeText(url);
-		copied = true;
+	async function handleCopyLink() {
+		const epoch = ++copyEpoch;
+		const url = new URL(resolve(`${getAlbumPhotoPath(currentPhoto)}/`), window.location.origin);
 		clearTimeout(copyTimeout);
-		copyTimeout = setTimeout(() => (copied = false), 2000);
+		try {
+			await navigator.clipboard.writeText(url.href);
+			if (epoch === copyEpoch) copyState = 'copied';
+		} catch {
+			if (epoch === copyEpoch) copyState = 'failed';
+		}
+		if (epoch === copyEpoch)
+			copyTimeout = setTimeout(() => {
+				copyState = 'idle';
+			}, 2000);
 	}
 
 	// --- 参数/信息行是否有数据 ---
@@ -532,6 +556,9 @@
 
 	$effect(() => {
 		const requestedIndex = currentIndex;
+		copyEpoch++;
+		clearTimeout(copyTimeout);
+		copyState = 'idle';
 		refreshGlassBackground();
 		// 切换照片时重置信息面板滚动位置，不允许残留上一张照片的滚动状态
 		if (infoScrollEl) infoScrollEl.scrollTop = 0;
@@ -673,8 +700,12 @@
 										/>
 									{/if}
 									<LazyImage
-										src={`${publicContentPaths.albumMedia}/photos/${photo.path}`}
-										alt={photo.alt || photo.description || photo.filename}
+										src={albumSlideSource(
+											photo,
+											index === currentIndex || index === motionOrigin,
+											publicContentPaths.albumMedia
+										)}
+										alt={photo.alt || photo.title || photo.description || photo.filename}
 										fit="contain"
 										class={previewUrl ? '!bg-transparent' : ''}
 										onload={() => {
@@ -735,10 +766,11 @@
 								onclick={handleCopyLink}
 								class="inline-flex !w-auto rounded-full !p-0 text-white/50 transition-all hover:bg-white/20 hover:text-white"
 								tilt={false}
-								title={$t(copied ? 'album.copied' : 'album.copy_link')}
+								title={copyLabel}
+								aria-label={copyLabel}
 							>
 								<span class="flex items-center gap-1 px-2 py-1">
-									{#if copied}
+									{#if copyState === 'copied'}
 										<Check size={12} class="text-green-400" />
 									{:else}
 										<Copy size={12} />
@@ -747,6 +779,13 @@
 							</LiquidGlass>
 						</div>
 
+						{#if copyState === 'failed'}<p role="status" class="mb-2 text-sm">{copyLabel}</p>{/if}
+						{#if currentPhoto.location}
+							<p class="mb-3 flex items-start gap-2 text-sm break-words text-white/80">
+								<MapPin size={16} class="mt-0.5 shrink-0" />{currentPhoto.location}
+							</p>
+						{/if}
+						<RelatedTrips photo={currentPhoto.filename} />
 						{#if currentPhoto.gps}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a

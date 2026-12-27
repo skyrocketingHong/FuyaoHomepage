@@ -91,6 +91,7 @@
 			.join(', ');
 	}
 
+	const localZone = Temporal.Now.timeZoneId();
 	let containerWidth = $state(0);
 	const GAP = 8;
 	const TARGET_HEIGHT = 260;
@@ -172,13 +173,19 @@
 		const viewport = grid?.closest('.main-content')?.getBoundingClientRect();
 		const photos = new SvelteMap<string, PhotoFrame & { node: HTMLElement }>();
 		if (!viewport) return photos;
-		for (const node of grid.querySelectorAll<HTMLElement>('[data-album-cell]')) {
-			const box = node.getBoundingClientRect();
-			if (box.width === 0 || box.bottom <= viewport.top || box.top >= viewport.bottom) continue;
-			const key = node.dataset.albumCell!;
-			const leaving = node.inert || node.closest('section[inert]');
-			if (leaving && photos.has(key)) continue;
-			photos.set(key, { node, box, row: node.dataset.albumRow! });
+		const top = Math.max(0, viewport.top);
+		const bottom = Math.min(window.innerHeight, viewport.bottom);
+		for (const month of grid.querySelectorAll('section')) {
+			const bounds = month.getBoundingClientRect();
+			if (bounds.bottom <= top || bounds.top >= bottom) continue;
+			for (const node of month.querySelectorAll<HTMLElement>('[data-album-cell]')) {
+				const box = node.getBoundingClientRect();
+				if (box.width === 0 || box.bottom <= top || box.top >= bottom) continue;
+				const key = node.dataset.albumCell!;
+				const leaving = node.inert || node.closest('section[inert]');
+				if (leaving && photos.has(key)) continue;
+				photos.set(key, { node, box, row: node.dataset.albumRow! });
+			}
 		}
 		return photos;
 	}
@@ -388,8 +395,15 @@
 									<LazyImage
 										src={getThumbnailSrc(photo)}
 										srcset={getThumbnailSrcset(photo)}
-										sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-										alt={photo.alt || photo.description || photo.filename}
+										sizes={Math.max(1, Math.ceil(cell.width)) + 'px'}
+										intrinsic={photo.width && photo.height
+											? { width: photo.width, height: photo.height }
+											: undefined}
+										loading={yearIdx === 0 && monthIdx === 0 && cell.row === 0 ? 'eager' : 'lazy'}
+										fetchpriority={yearIdx === 0 && monthIdx === 0 && origIdx === 0
+											? 'high'
+											: 'auto'}
+										alt={photo.alt || photo.title || photo.description || photo.filename}
 										fit="cover"
 										fill
 										class="h-full w-full"
@@ -442,7 +456,7 @@
 
 											<!-- 日期时间 -->
 											<span class="mt-1 font-mono text-[11px] text-white/90">
-												{formatCompactAlbumDateTime(photo.date, Temporal.Now.timeZoneId())}
+												{formatCompactAlbumDateTime(photo.date, localZone)}
 											</span>
 										</span>
 									</span>
@@ -457,6 +471,10 @@
 </div>
 
 <style>
+	[data-album-cell]:not([data-album-moving]) {
+		content-visibility: auto;
+	}
+
 	:global([data-album-moving]) {
 		z-index: 1;
 	}

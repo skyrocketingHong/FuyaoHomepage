@@ -3,7 +3,7 @@
 	/**
 	 * 相册侧边栏组件
 	 *
-	 * 支持按日期/设备两种视图模式切换，使用 SidebarTree 渲染树形结构。
+	 * 支持按日期、设备和旅行切换视图，使用 SidebarTree 渲染树形结构。
 	 * 日期模式：显示当前年份的月份列表（年份切换在 Header 中）。
 	 * 设备模式：显示当前年份的设备列表及月份子项。
 	 *
@@ -14,24 +14,27 @@
 	 * @prop onSelectMonth - 选择月份的回调
 	 * @prop onSelectDevice - 选择设备的回调
 	 */
-	import type { YearGroup, Photo } from '$lib/types/album';
+	import type { YearGroup } from '$lib/types/album';
 	import type { SidebarItemType } from '$lib/types/sidebar';
 	import SidebarTree from '$lib/components/layout/sidebar/SidebarTree.svelte';
 	import { sidebarState } from '$lib/stores/app.svelte';
 	import { locale } from '$lib/i18n/store';
 	import { getMonthLabel } from '$lib/utils/datetime/date';
-	import { getAlbumPhotoDate } from '$lib/utils/domain/album';
+	import { albumDevices, type AlbumTrip } from '$lib/utils/domain/album';
 	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
 	import { isApple, isXiaomi, hasLeica } from '$lib/utils/domain/exif';
 	import SiApple from '@icons-pack/svelte-simple-icons/icons/SiApple';
 	import SiXiaomi from '@icons-pack/svelte-simple-icons/icons/SiXiaomi';
 	import SiLeica from '@icons-pack/svelte-simple-icons/icons/SiLeica';
-	import { SvelteMap } from 'svelte/reactivity';
+
 	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 
 	interface Props {
 		yearGroups: YearGroup[];
+		trips: AlbumTrip[];
+		activeTrip: string;
+		onSelectTrip: (trip: AlbumTrip) => void;
 		activeMonthId?: string;
 		activeDevice?: string;
 		activeDeviceMonth?: string;
@@ -41,6 +44,9 @@
 
 	let {
 		yearGroups,
+		trips,
+		activeTrip,
+		onSelectTrip,
 		activeMonthId = '',
 		activeDevice = '',
 		activeDeviceMonth = '',
@@ -72,19 +78,7 @@
 	}
 
 	/** 当前年份的设备列表（按模型名分组，按照片数降序） */
-	let devices = $derived.by(() => {
-		const deviceMap = new SvelteMap<string, Photo[]>();
-		for (const yearGroup of yearGroups) {
-			for (const month of yearGroup.months) {
-				for (const photo of month.photos) {
-					const device = photo.model || 'Unknown';
-					if (!deviceMap.has(device)) deviceMap.set(device, []);
-					deviceMap.get(device)!.push(photo);
-				}
-			}
-		}
-		return Array.from(deviceMap.entries()).sort((a, b) => b[1].length - a[1].length);
-	});
+	let devices = $derived(albumDevices(yearGroups));
 
 	/** 日期模式：扁平月份列表 */
 	let dateTreeItems = $derived.by(() => {
@@ -112,34 +106,23 @@
 	let deviceTreeItems = $derived.by(() => {
 		if (sidebarState.viewMode !== 'device') return [];
 
-		return devices.map(([device, photos]) => {
-			const monthMap = new SvelteMap<string, { year: number; month: number; photos: Photo[] }>();
-			for (const photo of photos) {
-				const { year, month } = getAlbumPhotoDate(photo.date);
+		return devices.map(({ device, count, months }) => {
+			const monthItems: SidebarItemType[] = months.map(({ year, month, count }) => {
 				const monthId = getMonthId(year, month);
-				if (!monthMap.has(monthId)) monthMap.set(monthId, { year, month, photos: [] });
-				monthMap.get(monthId)!.photos.push(photo);
-			}
-
-			const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-
-			const monthItems: SidebarItemType[] = sortedMonths.map(
-				([monthId, { year, month, photos: monthPhotos }]) => {
-					const deviceMonthId = `${device}:${monthId}`;
-					return {
-						label: `${getMonthLabel(year, month, $locale)} (${monthPhotos.length})`,
-						onClick: () =>
-							sidebarState.dismissList(() => {
-								onSelectDevice?.(device, deviceMonthId);
-								scrollToMonth(monthId);
-							}),
-						isActive: activeDeviceMonth === deviceMonthId
-					};
-				}
-			);
+				const deviceMonthId = `${device}:${monthId}`;
+				return {
+					label: `${getMonthLabel(year, month, $locale)} (${count})`,
+					onClick: () =>
+						sidebarState.dismissList(() => {
+							onSelectDevice?.(device, deviceMonthId);
+							scrollToMonth(monthId);
+						}),
+					isActive: activeDeviceMonth === deviceMonthId
+				};
+			});
 
 			return {
-				label: `${device} (${photos.length})`,
+				label: `${device} (${count})`,
 				icon: getBrandIcon(device),
 				iconClass: 'size-3.5 flex-none',
 				items: monthItems,
@@ -156,6 +139,17 @@
 			{#if sidebarState.viewMode === 'date'}
 				{#each dateTreeItems as item (item.id ?? item.label)}
 					<SidebarTree {item} />
+				{/each}
+			{:else if sidebarState.viewMode === 'trip'}
+				{#each trips as trip (trip.id)}
+					<SidebarTree
+						item={{
+							label:
+								trip.title[$locale === 'zh-CN' ? 'zh' : 'en'] + ' (' + trip.filenames.length + ')',
+							isActive: trip.id === activeTrip,
+							onClick: () => sidebarState.dismissList(() => onSelectTrip(trip))
+						}}
+					/>
 				{/each}
 			{:else if sidebarState.viewMode === 'device'}
 				{#each deviceTreeItems as item (item.id ?? item.label)}
