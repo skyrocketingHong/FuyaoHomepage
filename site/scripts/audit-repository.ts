@@ -20,7 +20,7 @@ const publicExampleEnvFiles = new Set(['.env.example']);
 const historicalExampleEnvFiles = new Set(['.env']);
 const allowedStaticPrefixes = ['static/favicon/', 'static/fonts/'];
 const historicalExampleStaticPrefixes = ['static/data/', 'static/posts/', 'static/wp-content/'];
-const allowedStaticFiles = new Set(['static/robots.txt']);
+const allowedStaticFiles = new Set(['static/robots.txt', 'static/licenses/glasswork.txt']);
 const historicalExampleStaticFiles = new Set(['static/sitemap.xml']);
 const publicExampleEntropyFingerprints = new Set([
 	'32495f32ed2f391ba6d0d0307a213be1309069066583e116948d898f5eed3fe7',

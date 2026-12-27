@@ -297,6 +297,10 @@ async function prepareFreshSnapshot(
 	// 仅复制代码仓库中明确公开的静态资产；演示内容统一从 fixtures/content 进入快照。
 	copyTree(faviconRoot, path.join(publicRoot, 'favicon'));
 	if (production) await prepareInstallAssets(path.join(publicRoot, 'favicon'));
+	copyTree(
+		path.join(projectRoot, 'static', 'licenses', 'glasswork.txt'),
+		path.join(publicRoot, 'licenses', 'glasswork.txt')
+	);
 	copyIfPresent(path.join(projectRoot, 'static', 'fonts'), path.join(publicRoot, 'fonts'));
 	copyIfPresent(
 		path.join(projectRoot, 'static', 'robots.txt'),

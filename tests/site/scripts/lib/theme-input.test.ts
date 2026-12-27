@@ -76,6 +76,10 @@ test('真实 ci 快照通过冻结校验且三个摘要可复算', () => {
 	assert.equal(input.theme.id, 'fuyao-homepage');
 	assert.equal(input.theme.version, manifest.version);
 	assert.deepEqual(input.themeConfig, {});
+	assert.equal(
+		fs.readFileSync(path.join(snapshotRoot, 'public', 'licenses', 'glasswork.txt'), 'utf8'),
+		readSiteFile('static/licenses/glasswork.txt')
+	);
 	assert.deepEqual(digests, {
 		contentDigest: computeContentDigest(path.join(snapshotRoot, 'public'), [
 			path.join(snapshotRoot, 'private', 'content-config.json')
