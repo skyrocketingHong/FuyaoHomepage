@@ -518,6 +518,9 @@ async function main() {
 			doc.photos.map((p) => p.filename).filter((v) => typeof v === 'string')
 		);
 	}
+	// The manager scrubs original bytes in a task-private copy. Only that
+	// copy can carry approved capture fields across a metadata-only rebuild.
+	const published = new Map<string, Photo>();
 	const managedByFilename = new Map<string, Pick<Photo, (typeof managedFields)[number]>>();
 	const managedYearFields = new Map<number, Pick<AlbumYearData, 'title' | 'cover'>>(); // year(number) -> {title?, cover?}
 	for (const [file, doc] of existingDocs) {
@@ -530,6 +533,8 @@ async function main() {
 		}
 		for (const p of doc.photos) {
 			if (typeof p.filename !== 'string') continue;
+			if (METADATA_ONLY && 'publicCopy' in p && p.publicCopy === true) published.set(p.path, p);
+			if (METADATA_ONLY && 'publication' in p) throw new Error('请先由管理端生成相册发布副本');
 			const carried: Pick<Photo, (typeof managedFields)[number]> = {};
 			for (const field of managedFields) {
 				if (typeof p[field] === 'string' && p[field] !== '') carried[field] = p[field];
@@ -550,6 +555,57 @@ async function main() {
 		const filename = path.basename(filePath);
 		process.stdout.write(`\r处理中: ${processed}/${imageFiles.length} - ${filename}`);
 
+		const approved = published.get(relativePath);
+		if (approved) {
+			if (path.basename(relativePath, path.extname(relativePath)) !== approved.filename)
+				throw new Error('相册文件名与路径不一致');
+			const variants = approved.variants ?? [];
+			validateExistingVariants(variants, relativePath);
+			if (REQUIRE_EXISTING_THUMBNAILS && !variants.length) throw new Error('公开照片缺少缩略图');
+			const date = getAlbumPhotoDate(approved.date).toInstant();
+			const photo: IndexedPhoto = {
+				filename: approved.filename,
+				path: relativePath,
+				date: approved.date,
+				variants
+			};
+			// Explicit allowlist, including when the metadata file has extra fields.
+			for (const key of [
+				'title',
+				'alt',
+				'description',
+				'location',
+				'width',
+				'height',
+				'make',
+				'model',
+				'lensModel',
+				'focalLength',
+				'focalLengthIn35mm',
+				'aperture',
+				'iso',
+				'exposureTime',
+				'exposureCompensation',
+				'exposureProgram',
+				'meteringMode',
+				'whiteBalance',
+				'flash',
+				'colorSpace',
+				'colorProfile',
+				'gps',
+				'altitude',
+				'gpsDirection',
+				'coordType'
+			] as const) {
+				if (
+					Object.hasOwn(approved, key) &&
+					!(STRIP_GPS && ['gps', 'altitude', 'gpsDirection', 'coordType'].includes(key))
+				)
+					Reflect.set(photo, key, Reflect.get(approved, key));
+			}
+			scannedPhotos.push({ photo, date });
+			continue;
+		}
 		const exifData = await readExifData(filePath);
 		const ext = path.extname(filePath).toLowerCase();
 		const nameWithoutExt = path.basename(filePath, ext);
