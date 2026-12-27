@@ -144,8 +144,7 @@
 				{#each trips as trip (trip.id)}
 					<SidebarTree
 						item={{
-							label:
-								trip.title[$locale === 'zh-CN' ? 'zh' : 'en'] + ' (' + trip.filenames.length + ')',
+							label: trip.title[$locale === 'zh-CN' ? 'zh' : 'en'] + ' (' + trip.paths.length + ')',
 							isActive: trip.id === activeTrip,
 							onClick: () => sidebarState.dismissList(() => onSelectTrip(trip))
 						}}

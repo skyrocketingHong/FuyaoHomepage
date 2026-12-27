@@ -19,7 +19,8 @@ test('跨年、所属城市、地点和文章反向关联共用同一记录', ()
 	assert.deepEqual(filterTrips(source, '2027', 'city', parents), [trip]);
 	assert.deepEqual(filterTrips(source, '2025', 'city', parents), []);
 	assert.deepEqual(filterTrips(source, '', '', parents, 'bay'), [next]);
-	assert.deepEqual(relatedTrips(source, 'top'), [trip]);
+	assert.deepEqual(relatedTrips(source, '/albums/2026/12/31/top'), [trip]);
 	assert.deepEqual(relatedTrips(source, undefined, 'tech/winter'), [trip]);
+	assert.deepEqual(relatedTrips(source, '/albums/2025/12/31/top'), []);
 	assert.deepEqual(source, [trip, next]);
 });

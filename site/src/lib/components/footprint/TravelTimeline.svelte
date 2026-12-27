@@ -113,7 +113,10 @@
 					</details>
 				{/if}
 				{#each visible as trip (trip.id)}
-					{@const cover = trip.photos.find((p) => p.filename === trip.cover) ?? trip.photos[0]}
+					{@const cover =
+						trip.photos.find((p) => p.isCover) ??
+						trip.photos.find((p) => p.filename === trip.cover) ??
+						trip.photos[0]}
 					<article class="space-y-3 border-s border-current/20 ps-5">
 						<p class="text-sm text-muted-foreground tabular-nums">
 							{trip.start}{#if trip.end !== trip.start}
@@ -132,7 +135,7 @@
 									>{/if}{/each}
 						</div>
 						{#if cover}<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-								{#each focus ? trip.photos : [cover] as photo (photo.filename)}
+								{#each focus ? trip.photos : [cover] as photo (getAlbumPhotoPath(photo))}
 									<a
 										class:col-span-full={!focus}
 										href={resolve((getAlbumPhotoPath(photo) + '/') as `/albums/${string}/`)}

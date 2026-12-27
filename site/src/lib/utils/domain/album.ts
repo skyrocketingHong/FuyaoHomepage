@@ -83,27 +83,27 @@ export function albumTrips(groups: YearGroup[], trips: Trip[]) {
 	const available = new Set<string>();
 	for (const group of groups)
 		for (const month of group.months)
-			for (const photo of month.photos) available.add(photo.filename);
+			for (const photo of month.photos) available.add(getAlbumPhotoPath(photo));
 	return trips
 		.map(({ id, title, photos }) => ({
 			id,
 			title,
-			filenames: photos.map((photo) => photo.filename).filter((name) => available.has(name))
+			paths: photos.map(getAlbumPhotoPath).filter((name) => available.has(name))
 		}))
-		.filter((trip) => trip.filenames.length > 0);
+		.filter((trip) => trip.paths.length > 0);
 }
 
 export type AlbumTrip = ReturnType<typeof albumTrips>[number];
 
 export function filterAlbum(groups: YearGroup[], device: string, trip?: AlbumTrip) {
 	if (!device && !trip) return groups;
-	const names = trip && new Set(trip.filenames);
+	const names = trip && new Set(trip.paths);
 	return groups.flatMap((group) => {
 		const months = group.months.flatMap((month) => {
 			const photos = month.photos.filter(
 				(photo) =>
 					(!device || (photo.model || 'Unknown') === device) &&
-					(!names || names.has(photo.filename))
+					(!names || names.has(getAlbumPhotoPath(photo)))
 			);
 			return photos.length ? [{ ...month, photos }] : [];
 		});

@@ -785,7 +785,7 @@
 								<MapPin size={16} class="mt-0.5 shrink-0" />{currentPhoto.location}
 							</p>
 						{/if}
-						<RelatedTrips photo={currentPhoto.filename} />
+						<RelatedTrips photo={getAlbumPhotoPath(currentPhoto)} />
 						{#if currentPhoto.gps}
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
 							<a

@@ -69,9 +69,12 @@ test('设备统计和旅行筛选沿用年度分组顺序，只包含本年可�
 		photos: [photo('d'), photo('missing'), photo('a')],
 		posts: []
 	};
-	const trips = albumTrips(groups, [trip, { ...trip, id: 'trip2', photos: [photo('missing')] }]);
+	const trips = albumTrips(groups, [
+		trip,
+		{ ...trip, id: 'trip2', photos: [photo('missing'), { ...photo('a'), date: '2024-01-01' }] }
+	]);
 	assert.equal(trips.length, 1);
-	assert.deepEqual(trips[0].filenames, ['d', 'a']);
+	assert.deepEqual(trips[0].paths, ['/albums/2025/01/01/d', '/albums/2025/01/01/a']);
 	const result = filterAlbum(groups, '', trips[0]);
 	assert.deepEqual(
 		result.flatMap((g) => g.months.flatMap((m) => m.photos.map((p) => p.filename))),

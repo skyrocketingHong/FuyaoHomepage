@@ -1,3 +1,5 @@
+import { getAlbumPhotoPath } from './album.ts';
+
 /** A public trip contains only links resolved by the build that published it. */
 export type Trip = {
 	id: string;
@@ -7,7 +9,13 @@ export type Trip = {
 	description?: string;
 	places: string[];
 	cover?: string;
-	photos: { filename: string; date: string; thumbnail?: string; title?: string }[];
+	photos: {
+		filename: string;
+		date: string;
+		thumbnail?: string;
+		isCover?: boolean;
+		title?: string;
+	}[];
 	posts: { title: string; path: string }[];
 };
 
@@ -30,7 +38,7 @@ export function filterTrips(
 export function relatedTrips(records: Trip[], photo?: string, article?: string) {
 	return records.filter(
 		(record) =>
-			record.photos.some((item) => item.filename === photo) ||
+			record.photos.some((item) => photo && getAlbumPhotoPath(item) === photo) ||
 			record.posts.some((item) => item.path === article)
 	);
 }
