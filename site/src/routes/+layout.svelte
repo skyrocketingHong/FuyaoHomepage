@@ -106,6 +106,15 @@
 	let pageLabelKey = $derived(currentNavItem?.i18nKey ?? 'nav.home');
 	let pageLabel = $derived($t(pageLabelKey));
 
+	$effect(() => {
+		document.documentElement.toggleAttribute('data-sidebar-pane', sidebarState.paneOpen);
+	});
+
+	afterNavigate(() => {
+		sidebarState.peek = false;
+		sidebarState.paneOpen = false;
+	});
+
 	// 从当前导航项派生 SEO 数据
 	let seoTitle = $derived(currentNavItem?.seo?.title ?? pageLabel);
 	let seoDescription = $derived(currentNavItem?.seo?.description);
@@ -186,13 +195,22 @@
 
 	onMount(() => {
 		const phone = matchMedia('(width < 768px)');
+		const narrow = matchMedia('(width < 840px)');
+		sidebarState.folded = document.documentElement.hasAttribute('data-sidebar-folded');
 		function syncViewport() {
-			if (!phone.matches) sidebarState.closeMobileDrawer();
+			if (!phone.matches && sidebarState.isMobileDrawerOpen) sidebarState.dismissList();
 			sidebarState.phone = phone.matches;
+			sidebarState.narrow = narrow.matches;
+			sidebarState.peek = false;
+			sidebarState.paneOpen = false;
 		}
 		syncViewport();
 		phone.addEventListener('change', syncViewport);
-		return () => phone.removeEventListener('change', syncViewport);
+		narrow.addEventListener('change', syncViewport);
+		return () => {
+			phone.removeEventListener('change', syncViewport);
+			narrow.removeEventListener('change', syncViewport);
+		};
 	});
 
 	onMount(() => {
@@ -320,7 +338,10 @@
 	<!-- 主布局容器：统一管理移动端和桌面端结构 -->
 	<div class="site-frame flex h-screen w-full overflow-hidden">
 		<!-- PC/平板：左侧侧边栏 (仅在桌面端显示)，贴边一体化布局 -->
-		<div class="z-controls relative hidden h-full md:block">
+		<div
+			data-sidebar-slot
+			class="z-controls relative hidden h-full w-[var(--layout-sidebar-width)] shrink-0 md:block"
+		>
 			{#if sidebarState.phone !== true && !backgroundInfoState.isOpen}<Sidebar />{/if}
 		</div>
 
@@ -328,8 +349,8 @@
 		<div
 			data-content-column
 			class={layoutState.isContentTransparent
-				? 'pointer-events-none relative flex h-full flex-1 flex-col overflow-hidden'
-				: 'pointer-events-auto relative flex h-full flex-1 flex-col overflow-hidden'}
+				? 'pointer-events-none relative flex h-full min-w-0 flex-1 flex-col overflow-hidden'
+				: 'pointer-events-auto relative flex h-full min-w-0 flex-1 flex-col overflow-hidden'}
 		>
 			<!-- 顶栏连续 chrome 背景层：位于滚动容器之外，仅在内容进入 Header 后方时显示 -->
 			<HeaderChrome {isHeaderExtended} visible={headerObscured} />

@@ -35,8 +35,8 @@ export function openBlogArticle(
 	to: `/blog/${string}/`,
 	key: string,
 	count: number | undefined,
-	event: MouseEvent,
-	options?: { replaceState?: boolean; keepFocus?: boolean; noScroll?: boolean }
+	event: Pick<MouseEvent, 'currentTarget' | 'detail'>,
+	options?: { keepFocus?: boolean; noScroll?: boolean }
 ) {
 	const card = event.currentTarget;
 	if (!(card instanceof HTMLButtonElement)) return goto(resolve(to));
@@ -51,7 +51,6 @@ export function openBlogArticle(
 	const request = { origin, card, keyboard: event.detail === 0 };
 	pendingOpen = request;
 	return goto(resolve(to), {
-		replaceState: options?.replaceState,
 		keepFocus: options?.keepFocus,
 		noScroll: options?.noScroll,
 		state: { blogArticleOrigin: origin }

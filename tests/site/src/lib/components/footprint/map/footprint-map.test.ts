@@ -71,3 +71,17 @@ test('开启减少动态效果先停止当前相机过渡，之后直接定位�
 	]);
 	assert.deepEqual(map.statuses, [{ animateEnable: false, jogEnable: false }]);
 });
+
+test('侧栏切换只补偿可见宽度差，保留用户当前地图缩放和纬度', () => {
+	const controller = new MapViewController();
+	const map = createMap();
+	controller.setSidebarWidth(256);
+	controller.mapInstance = map;
+	controller.setSidebarWidth(68);
+	controller.setSidebarWidth(68);
+	controller.setSidebarWidth(0);
+	assert.deepEqual(map.calls, [
+		[10, [120 + (94 * 360) / (256 * 2 ** 10), 30], false, 300],
+		[10, [120 + (34 * 360) / (256 * 2 ** 10), 30], false, 300]
+	]);
+});

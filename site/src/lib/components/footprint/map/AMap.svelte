@@ -57,7 +57,16 @@
 	onMount(() => {
 		motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 		motionQuery.addEventListener('change', updateMotion);
+		const slot = document.querySelector<HTMLElement>('[data-sidebar-slot]');
+		const syncWidth = () => {
+			const sign = document.documentElement.dir === 'rtl' ? -1 : 1;
+			viewController.setSidebarWidth(sign * (slot?.offsetWidth ?? 0));
+		};
+		syncWidth();
+		const observer = new ResizeObserver(syncWidth);
+		if (slot) observer.observe(slot);
 		void initialize();
+		return () => observer.disconnect();
 	});
 
 	onDestroy(() => {
@@ -105,7 +114,7 @@
 			mapInstance = new AMap.Map(mapContainer, {
 				viewMode: '2D',
 				zoom,
-				center: getOffsetCenter(center, zoom),
+				center: getOffsetCenter(center, zoom, viewController.sidebarWidth),
 				mapStyle,
 				zooms: props.zooms ?? [2, 20],
 				showLabel: true,

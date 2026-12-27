@@ -15,8 +15,10 @@
 	import { page } from '$app/state';
 	import { groupPostsByYear, getBlogListUrl } from '$lib/utils/domain/blog';
 	import { navigateBlogFilter } from '../listTransition';
-
-	// ... imports
+	import { sidebarState } from '$lib/stores/app.svelte';
+	import TagCloud from './TagCloud.svelte';
+	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	let {
 		posts = [],
@@ -27,11 +29,6 @@
 		activeCategory?: string;
 		onSelect: (post: BlogPost, event: MouseEvent) => void;
 	}>();
-
-	import { sidebarState } from '$lib/stores/app.svelte';
-	import TagCloud from './TagCloud.svelte';
-	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
-	import { SvelteSet } from 'svelte/reactivity';
 
 	// 提取所有唯一标签
 	let allTags = $derived.by(() => {
@@ -87,11 +84,15 @@
 		// 总是跳转到全局标签路径以确保内容丰富，取消选中时返回原分类
 		const targetUrl = newTag ? getBlogListUrl('All', newTag) : getBlogListUrl(activeCategory, '');
 
-		void navigateBlogFilter(
-			targetUrl,
-			{ keepFocus: true, noScroll: true, replaceState: sidebarState.isMobileDrawerOpen },
-			newTag ? -1 : 1
-		);
+		const keyboard = document.activeElement?.matches(':focus-visible') ?? false;
+		sidebarState.dismissList(() => {
+			void navigateBlogFilter(
+				targetUrl,
+				{ keepFocus: true, noScroll: true },
+				newTag ? -1 : 1,
+				keyboard
+			);
+		});
 	}
 </script>
 

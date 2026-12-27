@@ -366,7 +366,10 @@
 	:root {
 		--content-inline-inset: 16px;
 		--edge-fade-size: 2.5rem;
-		--layout-sidebar-width: 248px;
+		--sidebar-expanded-width: 248px;
+		--sidebar-rail-width: 68px;
+		--sidebar-pane-width: 304px;
+		--layout-sidebar-width: var(--sidebar-expanded-width);
 		--viewport-state-bottom-clearance: 0px;
 		--payment-dock-height: 0px;
 		--payment-card-underlap-height: 0px;
@@ -379,7 +382,24 @@
 	:root {
 		--header-height: 64px;
 		--header-content-gap: 16px;
-		--layout-sidebar-width: 256px;
+		--sidebar-expanded-width: 256px;
+	}
+}
+
+/* Leave 560px for content plus its two 16px gutters. The pane overlays below 964px. */
+@media (768px <= width < 840px) {
+	:root {
+		--layout-sidebar-width: var(--sidebar-rail-width);
+	}
+}
+@media (width >= 768px) {
+	:root[data-sidebar-folded] {
+		--layout-sidebar-width: var(--sidebar-rail-width);
+	}
+}
+@media (width >= 964px) {
+	:root[data-sidebar-pane] {
+		--layout-sidebar-width: calc(var(--sidebar-rail-width) + var(--sidebar-pane-width));
 	}
 }
 

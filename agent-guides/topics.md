@@ -40,56 +40,12 @@
 
 ## 移动端与 Bottom Bar
 
-本节适用于公开前台 `site/` 包（管理台位于独立的 FuyaoManager 仓库，不适用本节）。
+公开前台由根布局管理视口和列表归属。页面通过 `sidebarState.setList` 注册列表、模式与回调，按返回的 ID 更新和清理。模式初始化不能依赖隐藏组件挂载。`SidebarList` 只在当前可见区域渲染。
 
-#### 问题
-
-移动端底部为独立悬浮导航胶囊 (`MobileNav`)，使用 `position: fixed` 定位 (左右各 12px、底部 `max(10px, env(safe-area-inset-bottom))`、高度 64px)。如果页面内容不处理底部间距，末尾内容会被遮挡。
-
-#### 正确做法
-
-公开前台 site 包的 `MainContent` 组件 (`site/src/lib/components/layout/content/MainContent.svelte`) 内部集成了 `ScrollContainer`，并在布局层 (`+layout.svelte`) 的 children 之后依次渲染移动端页脚 (`BottomInfo`，普通文档流，仅可滚动页面) 与底部占位元素：
-
-```svelte
-<!-- +layout.svelte 中 MainContent 内部 -->
-{@render children()}
-{#if contentScrollable}
-	<footer class="w-full shrink-0 px-2 pt-6 pb-2 md:hidden">...BottomInfo...</footer>
-{/if}
-<div class="h-[var(--mobile-nav-clearance)] w-full shrink-0 md:h-4"></div>
-```
-
-底部占位高度统一取自 `theme.css` 的 `--mobile-nav-clearance` (导航高度 + 底部安全距离 + 16px 内容间距)，页面禁止再使用 `h-30`、`bottom-24`、`pb-30` 等硬编码值避让导航。
-
-滚动能力由路由配置派生：`site/src/lib/config/index.ts` 中 `NavItem.contentScrollable` 默认为 `true`，仅固定视口页面（如足迹地图）配置为 `false`。根布局通过 `getContentScrollable(page.url.pathname)` 派生并作为 prop 传给 `MainContent`，占位元素自动生效。
-
-**页面代码示例**：
-
-```svelte
-<!-- 直接渲染内容，无需额外的滚动容器、底部 padding 或任何滚动状态 API -->
-<div>页面内容</div>
-```
-
-页面禁止再通过 `onMount/onDestroy` 修改全局滚动状态（该全局布尔值已移除，避免页面切换顺序导致的状态残留）。
-
-#### 错误做法
-
-```svelte
-<!-- 错误：自己创建滚动容器，会导致布局层的底部占位被裁切 -->
-<div class="h-full overflow-y-auto">
-  <内容 />
-</div>
-```
-
-#### 原因
-
-- `MainContent` 在 `isScrollable=true` 时使用 `overflow-y-auto`，底部占位 `--mobile-nav-clearance` 作为滚动内容的一部分自然显示
-- `MainContent` 在 `isScrollable=false` 时使用 `overflow-hidden` + `h-full`，子元素的 `h-full` 会撑满容器，底部占位被裁切不可见
-
-#### 注意事项
-
-- `svelte:window onscroll` 不会捕获内部滚动容器的事件（scroll 事件不冒泡到 window），需要将 scroll handler 绑定到具体滚动元素上
-- 需要禁用滚动的页面（固定视口）在路由配置中设置 `contentScrollable: false`，不要在页面组件内自行管理
+- 桌面同层分栏，宽度取 `theme.css` 的 `--layout-sidebar-width`。图标栏与展开状态共用导航和按钮。自动收起不覆盖手动偏好，首帧读取逻辑与 `app.html` 保持一致。地图相机依据实际占宽差修正。
+- 手机使用 `MobileBottomDock`，内含 `MobileNav` 与 `BottomInfo`。普通页面、背景详情各自在前台时才显示，灯箱打开时卸载。地图署名单独完整展示，禁止在底栏重复注入。
+- 页面列表由全局 `Drawer` 展示。打开时暂停并隐藏底栏，关闭时恢复位置和折叠状态。使用 SvelteKit 浅路由处理返回，选中条目先关闭抽屉，再执行跳转或筛选。展开分组和切换模式保留抽屉。
+- `getContentScrollable` 依据路由配置控制滚动。手机可滚动页面使用文档滚动，宽屏由 `MainContent` 内部滚动。根布局只在可滚动正文末尾预留 `--mobile-dock-clearance`。足迹、打钱等固定视口页面自行通过共享变量避让控件。页面不得另建主滚动容器、硬编码底部占位或改写全局滚动开关。
 
 ---
 

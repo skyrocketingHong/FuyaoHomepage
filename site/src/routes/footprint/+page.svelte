@@ -80,7 +80,7 @@
 
 	// 自动管理侧边栏版权信息的注入与清理
 	$effect(() => {
-		if (!mapError && mapCopyrightData && sidebarState.phone === false) {
+		if (!mapError && mapCopyrightData && sidebarState.phone === false && !sidebarState.rail) {
 			const id = sidebarState.setExtraInfo(MapCopyright, { ...mapCopyrightData }, 'map');
 			return () => {
 				sidebarState.clearExtraInfo(id);
@@ -142,7 +142,7 @@
 			mapZoom = isCity ? 10 : 14;
 
 			// 移动端选择后自动关闭侧边栏抽屉，提升体验
-			sidebarState.closeMobileDrawer();
+			sidebarState.dismissList();
 		}
 	}
 
@@ -222,7 +222,7 @@
 			<!-- 概览/重置按钮：移动端统一依据固定 Dock 净空定位，
 			     水平居中于整个视口；桌面端保持原位置与侧栏宽度补偿 -->
 			<div
-				class="z-controls pointer-events-auto fixed bottom-[var(--mobile-dock-clearance)] left-1/2 max-w-[calc(100vw-24px)] -translate-x-1/2 md:bottom-6 md:left-[calc(50%+124px)] lg:left-[calc(50%+128px)]"
+				class="z-controls pointer-events-auto fixed bottom-[var(--mobile-dock-clearance)] left-1/2 max-w-[calc(100vw-24px)] -translate-x-1/2 md:bottom-6 md:left-[calc(50%+var(--layout-sidebar-width)/2)] rtl:md:left-[calc(50%-var(--layout-sidebar-width)/2)]"
 			>
 				<LiquidGlass
 					tag="button"
@@ -253,9 +253,9 @@
 		{/if}
 
 		<!-- 地图署名仅在一处完整展示，避免固定 Dock 的单行裁切。 -->
-		{#if mapCopyrightData && !mapError && sidebarState.phone}
+		{#if mapCopyrightData && !mapError && (sidebarState.phone || sidebarState.rail)}
 			<div
-				class="z-controls pointer-events-auto fixed bottom-[calc(var(--mobile-dock-clearance)+52px)] left-3 max-w-[70vw] md:hidden"
+				class="z-controls pointer-events-auto fixed start-3 bottom-[calc(var(--mobile-dock-clearance)+52px)] max-w-[70vw] md:start-[calc(var(--layout-sidebar-width)+12px)] md:bottom-1"
 			>
 				<MapCopyright {...mapCopyrightData} />
 			</div>

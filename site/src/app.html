@@ -33,6 +33,8 @@
 		<script>
 			(function () {
 				try {
+					if (localStorage.getItem('sidebar-folded') === 'true')
+						document.documentElement.setAttribute('data-sidebar-folded', '');
 					const saved = localStorage.getItem('theme');
 					if (saved === 'light' || saved === 'dark') {
 						document.querySelector('meta[name="color-scheme"]').content = saved;

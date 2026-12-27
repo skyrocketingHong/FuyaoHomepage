@@ -57,7 +57,7 @@
 				type="button"
 				class="sidebar-item-base sidebar-item-active mb-1"
 				aria-label={$t('layout.sidebar.clearFilter') + ' ' + sidebarState.filterLabel}
-				onclick={() => sidebarState.closeMobileDrawer(sidebarState.onFilterClear ?? undefined)}
+				onclick={() => sidebarState.dismissList(sidebarState.onFilterClear ?? undefined)}
 			>
 				<X class="sidebar-icon" />
 				<span class="truncate">{sidebarState.filterLabel}</span>

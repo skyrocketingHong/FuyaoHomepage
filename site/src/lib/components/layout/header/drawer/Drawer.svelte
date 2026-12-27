@@ -10,7 +10,7 @@
 	import { handlePanelKeys, panelEase } from '$lib/utils/effect/anchoredPanel';
 
 	function close() {
-		sidebarState.closeMobileDrawer();
+		sidebarState.dismissList();
 	}
 
 	function present(dialog: HTMLDialogElement) {
@@ -46,14 +46,12 @@
 		}}
 		onkeydown={(event) => handlePanelKeys(event, close)}
 	>
-		<button
+		<div
+			role="presentation"
 			class="absolute inset-0 touch-none bg-background/60 backdrop-blur-sm"
-			type="button"
-			tabindex="-1"
-			aria-label={$t('common.close')}
 			onclick={close}
 			transition:fade={{ duration: prefersReducedMotion.current ? 150 : 250 }}
-		></button>
+		></div>
 		<div class="drawer-panel relative h-full w-[84%] max-w-[360px]" transition:slide>
 			<LiquidGlass
 				variant="panel"

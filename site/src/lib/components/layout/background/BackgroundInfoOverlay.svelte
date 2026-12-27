@@ -93,7 +93,7 @@
 			labelEnClass: 'mtr-en text-muted-foreground',
 			color: line.color,
 			isActive: selectedLine.id === line.id,
-			onClick: () => sidebarState.closeMobileDrawer(() => (selectedLineId = line.id))
+			onClick: () => sidebarState.dismissList(() => (selectedLineId = line.id))
 		}))
 	});
 	let imageUrl = $derived(backgroundInfoState.wallpaperUrl || metadata?.imageUrl || wallpaperApi);
@@ -292,7 +292,14 @@
 
 <svelte:window
 	onkeydown={(event) => {
-		if (event.key === 'Escape' && !sidebarState.isMobileDrawerOpen) closeView();
+		if (
+			event.key === 'Escape' &&
+			!event.defaultPrevented &&
+			!sidebarState.isMobileDrawerOpen &&
+			!sidebarState.paneOpen &&
+			!sidebarState.peek
+		)
+			closeView();
 	}}
 />
 
@@ -334,9 +341,7 @@
 >
 	<div class="relative min-h-full w-full">
 		{#if backgroundInfoState.source === 'mosaic'}
-			<div
-				class="grid min-h-full w-full md:grid-cols-[248px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)]"
-			>
+			<div class="grid min-h-full w-full md:grid-cols-[var(--layout-sidebar-width)_minmax(0,1fr)]">
 				<div class="hidden min-w-0 md:sticky md:top-0 md:block md:h-[100dvh]">
 					{#if !sidebarState.phone}<Sidebar showNavigation={false} />{/if}
 				</div>

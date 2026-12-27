@@ -97,7 +97,7 @@
 				items.push({
 					label: getMonthLabel(month.year, month.month, $locale),
 					onClick: () =>
-						sidebarState.closeMobileDrawer(() => {
+						sidebarState.dismissList(() => {
 							onSelectMonth?.(monthId);
 							scrollToMonth(monthId);
 						}),
@@ -129,7 +129,7 @@
 					return {
 						label: `${getMonthLabel(year, month, $locale)} (${monthPhotos.length})`,
 						onClick: () =>
-							sidebarState.closeMobileDrawer(() => {
+							sidebarState.dismissList(() => {
 								onSelectDevice?.(device, deviceMonthId);
 								scrollToMonth(monthId);
 							}),

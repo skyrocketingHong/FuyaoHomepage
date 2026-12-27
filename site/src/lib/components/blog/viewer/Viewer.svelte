@@ -135,7 +135,7 @@
 	}
 
 	function selectHeading(id: string) {
-		sidebarState.closeMobileDrawer(() => void handleTocClick(id));
+		sidebarState.dismissList(() => void handleTocClick(id));
 	}
 
 	async function handleTocClick(id: string, retryCount = 0) {

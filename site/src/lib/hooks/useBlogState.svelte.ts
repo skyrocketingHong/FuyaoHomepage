@@ -194,10 +194,13 @@ export function useBlogState(initialPosts: BlogPost[] = [], initialCategories: C
 	// 选择文章
 	function selectPost(post: BlogPost, event: MouseEvent) {
 		const url = getPostUrl({ ...post, category: post.category ?? '' }, activeCategory);
-		void openBlogArticle(url, `sidebar:${post.file ?? post.slug}`, undefined, event, {
-			keepFocus: true,
-			noScroll: true,
-			replaceState: sidebarState.isMobileDrawerOpen
+		// Capture the button before leaving the event dispatch and popping the drawer.
+		const source = { currentTarget: event.currentTarget, detail: event.detail };
+		sidebarState.dismissList(() => {
+			void openBlogArticle(url, 'sidebar:' + (post.file ?? post.slug), undefined, source, {
+				keepFocus: true,
+				noScroll: true
+			});
 		});
 	}
 

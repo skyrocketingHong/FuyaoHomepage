@@ -37,6 +37,30 @@ export class SidebarState {
 
 	/** SSR leaves both navigation shells available until the viewport is known. */
 	phone = $state<boolean | undefined>(undefined);
+	folded = $state(false);
+	narrow = $state(false);
+	peek = $state(false);
+	paneOpen = $state(false);
+	get rail() {
+		return (this.narrow || this.folded) && !this.peek;
+	}
+
+	toggleFold() {
+		this.paneOpen = false;
+		if (this.narrow) {
+			// A temporary full sidebar may cover the page but must not squeeze it.
+			this.peek = !this.peek;
+			return;
+		}
+		this.folded = !this.folded;
+		document.documentElement.toggleAttribute('data-sidebar-folded', this.folded);
+		try {
+			localStorage.setItem('sidebar-folded', String(this.folded));
+		} catch {
+			// Retain the in-memory choice when storage is unavailable.
+		}
+	}
+
 	mobileDrawerTrigger: HTMLElement | null = null;
 	private dismissing = false;
 
@@ -77,6 +101,7 @@ export class SidebarState {
 		titleIcon: ComponentType | null = null
 	) {
 		const id = generateId();
+		this.paneOpen = false;
 		this.listComponent = component;
 		this.listProps = props;
 		// 提取 activeId 到独立状态
@@ -140,15 +165,17 @@ export class SidebarState {
 
 	toggleMobileDrawer(trigger: HTMLElement) {
 		if (!this.phone || !this.listComponent || this.dismissing) return;
-		if (this.isMobileDrawerOpen) return this.closeMobileDrawer();
+		if (this.isMobileDrawerOpen) return this.dismissList();
 		this.mobileDrawerTrigger = trigger;
 		pushState('', { ...page.state, sidebarDrawer: this.currentListId });
 	}
 
 	/** Consume the drawer's shallow history entry before applying a section jump or filter. */
-	closeMobileDrawer(select?: () => void) {
+	dismissList(select?: () => void) {
 		if (this.dismissing) return;
 		if (!this.isMobileDrawerOpen) {
+			this.paneOpen = false;
+			this.peek = false;
 			select?.();
 			return;
 		}
@@ -192,6 +219,7 @@ export class SidebarState {
 			return;
 		}
 
+		this.paneOpen = false;
 		this.listComponent = null;
 		this.listProps = {};
 		this.activeId = undefined;

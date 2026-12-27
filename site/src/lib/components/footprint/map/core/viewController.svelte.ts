@@ -5,12 +5,24 @@ import type { AMapInstance } from '../types';
 export class MapViewController {
 	mapInstance: AMapInstance | null = null;
 	reducedMotion = false;
+	sidebarWidth = 0;
+
+	setSidebarWidth(width: number) {
+		const delta = width - this.sidebarWidth;
+		this.sidebarWidth = width;
+		const map = this.mapInstance;
+		const current = map?.getCenter();
+		if (!delta || !map || !current) return;
+		const zoom = map.getZoom();
+		const target = getOffsetCenter([current.getLng(), current.getLat()], zoom, delta);
+		map.setZoomAndCenter(zoom, target, this.reducedMotion, this.reducedMotion ? 0 : 300);
+	}
 
 	updateMapView(center: [number, number], zoom: number) {
 		const map = this.mapInstance;
 		const current = map?.getCenter();
 		if (!map || !current) return;
-		const target = getOffsetCenter(center, zoom);
+		const target = getOffsetCenter(center, zoom, this.sidebarWidth);
 		const distance = Math.hypot(current.getLng() - target[0], current.getLat() - target[1]);
 		if (distance < 0.000001 && Math.abs(map.getZoom() - zoom) < 0.001) return;
 

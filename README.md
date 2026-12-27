@@ -26,6 +26,7 @@ This repository only holds the source code, sample configs, and demo content, so
 ## Features
 
 - **Six pages**: Home profile, Markdown blog, travel footprint map, photo albums, friend links, and support page, with navigation tailored for desktop and mobile.
+- **Responsive navigation** works with the keyboard. Press Alt+Shift+B or use the sidebar button to switch to an icon rail. The browser remembers your choice and folds the sidebar temporarily on narrow screens. On phones, open the current page’s contents or filters from the header. The bottom bar hides while the drawer is open. Back closes the drawer first.
 - **Install Fuyao** from a supported browser to open it in a standalone window. Phone navigation folds while scrolling. Articles link to the previous and next posts in publication order, wrapping at both ends. Cached public pages can reopen offline. Maps, external media and live data still need a connection.
 - **Themes, languages, and backgrounds**: Light and dark themes, English and Simplified Chinese with smooth transitions, plus four background modes (flowing gradient, Hong Kong MTR mosaic, Bing daily wallpaper, and solid color).
 - **Liquid Glass UI**: Translucent glass surfaces driven by a shared WebGL2 blur compositor, falling back to CSS `backdrop-filter` or static surfaces when unsupported.
