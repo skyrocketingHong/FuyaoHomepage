@@ -25,6 +25,7 @@
 import fs from 'fs';
 import path from 'path';
 import exifr from 'exifr';
+import { assertPublicAlbums } from './lib/public-library.ts';
 import sharp from 'sharp';
 import type { AlbumYearData, Photo, PhotoVariant } from '../src/lib/types/album.ts';
 import { Temporal } from '../src/lib/utils/datetime/temporal.ts';
@@ -435,6 +436,7 @@ function cleanupEmptyDirs(dir: string) {
 // ─── 主流程 ──────────────────────────────────────────────────────────────────────
 
 async function main() {
+	if (!METADATA_ONLY) assertPublicAlbums(ALBUMS_DIR);
 	console.log('=== 相册索引生成工具 ===\n');
 	fs.mkdirSync(ALBUMS_DIR, { recursive: true });
 	fs.mkdirSync(THUMBNAILS_DIR, { recursive: true });

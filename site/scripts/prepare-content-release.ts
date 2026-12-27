@@ -7,6 +7,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { assertPublicLocations, assertPublicAlbums } from './lib/public-library.ts';
 import { filterPaymentFile } from './lib/public-payments.ts';
 import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
@@ -91,6 +92,8 @@ export async function prepareContentRelease() {
 	const siteConfig = loadSiteConfig(siteFile, true);
 	const contentConfig = loadContentConfig(contentFile);
 	const contentPaths = resolveContentPaths(contentConfig, contentRoot);
+	assertPublicLocations(contentPaths.data);
+	assertPublicAlbums(contentPaths.albumMetadata);
 
 	if (reasons.has('manual') || reasons.has('albums')) {
 		run(

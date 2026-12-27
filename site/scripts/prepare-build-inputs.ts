@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { assertPublicLocations, assertPublicAlbums } from './lib/public-library.ts';
 import { filterPaymentFile } from './lib/public-payments.ts';
 import { prepareInstallAssets } from './lib/install-assets.ts';
 import path from 'node:path';
@@ -278,6 +279,8 @@ async function prepareFreshSnapshot(
 	}
 	const contentConfig = loadContentConfig(contentFile);
 	const contentPaths = resolveContentPaths(contentConfig, contentRoot);
+	assertPublicLocations(contentPaths.data);
+	assertPublicAlbums(contentPaths.albumMetadata);
 
 	fs.mkdirSync(buildInputsRoot, { recursive: true });
 	// adapter-static 可能保留快照的只读权限；新构建前只清理仓库内的生成目录。
