@@ -243,6 +243,13 @@
 	margin-bottom: 0;
 }
 
+/* Reduce only deep nesting on narrow screens so list markers and text stay together. */
+@media (width < 768px) {
+	.markdown-body :is(ul, ol) :is(ul, ol) :is(ul, ol) {
+		padding-inline-start: min(1.5em, 5vw);
+	}
+}
+
 .markdown-body ul {
 	list-style: none;
 }
