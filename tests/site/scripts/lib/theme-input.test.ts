@@ -1,3 +1,9 @@
+import {
+	glassSchema,
+	resolveGlass,
+	presets,
+	switchPreset
+} from '#site/src/lib/utils/effect/glassConfig';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -252,8 +258,6 @@ test('权威契约 schema 与主题配置约束真实生效', () => {
 	brokenInput.mode = 'staging';
 	assert.throws(() => validator.assertInput(brokenInput), /schema 校验/);
 
-	// 主题配置 schema 编译与约束：首主题声明空对象 schema；携带任意
-	// themeConfig 即使重算对应摘要也会被主题配置约束拒绝。
 	assert.equal(declaredConfigSchemaFile(manifest.raw), 'theme.config.schema.json');
 	const configValidator = compileThemeConfigSchema(
 		JSON.parse(readSiteFile('theme.config.schema.json'))
@@ -298,5 +302,35 @@ test('冻结快照私有配置含秘密字段时拒绝', () => {
 		assert.throws(() => verifyFrozenSnapshot(root, manifest), /秘密字段/);
 	} finally {
 		fs.rmSync(root, { recursive: true, force: true });
+	}
+});
+
+test('玻璃配置在预览与构建端共用约束，允许空配置和预设覆盖', () => {
+	const schema = JSON.parse(readSiteFile('theme.config.schema.json'));
+	assert.deepEqual(schema.properties.glass, glassSchema());
+	const validate = compileThemeConfigSchema(schema);
+	for (const preset of presets) {
+		const glass = resolveGlass({ preset, light: { opacity: 0, tint: '#caccff' } });
+		assert.doesNotThrow(() => validate({ glass }));
+		const frosted = switchPreset(glass, 'frosted');
+		assert.equal(frosted.light.opacity, 0);
+		assert.equal(frosted.light.tint, '#caccff');
+		assert.equal(frosted.light.blur, 30);
+		assert.equal(frosted.refraction.enabled, false);
+	}
+	for (const glass of [
+		null,
+		[],
+		{ preset: 'invalid' },
+		{ light: { tint: 'url(foo)' } },
+		{ light: { opacity: 1.51 } },
+		{ dark: { blur: -1 } },
+		{ refraction: { dispersion: 0.2 } },
+		{ adaptation: { legible: false } },
+		{ shape: { radius: '42' } },
+		{ hidden: {} }
+	]) {
+		assert.throws(() => validate({ glass }));
+		assert.throws(() => resolveGlass(glass));
 	}
 });

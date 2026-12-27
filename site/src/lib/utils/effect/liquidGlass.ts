@@ -1,56 +1,100 @@
+/** Contour displacement from Glasswork lens.js (MIT, Kubai087), with shared tile caching. */
+import type { GlassConfig } from './glassConfig';
+type Lens = GlassConfig['refraction'];
 /** Only Chromium currently paints SVG references in backdrop-filter. */
 export function supportsSvgBackdropFilter() {
 	return (
 		typeof CSS !== 'undefined' &&
-		CSS.supports('backdrop-filter', 'url(#a)') &&
+		CSS.supports?.('backdrop-filter', 'url(#a)') &&
 		/Chrom(?:e|ium)\//.test(navigator.userAgent) &&
 		!/Firefox\//.test(navigator.userAgent)
 	);
 }
 
-export function rimWidth(shortSide: number) {
-	return Math.max(4, Math.min(44, shortSide / 3.5));
+export function rimWidth(shortSide: number, maximum = 44) {
+	return Math.max(4, Math.min(maximum, shortSide / 3.5));
 }
 
-/**
- * Build the top-left quadrant once. CSS superellipse(k) has exponent 2^k.
- * Project onto the nearest segment of the curve, not the radius of a circle.
- */
-export function rimField(radius: number, rim: number, exponent: number) {
-	const curve = Array.from({ length: 65 }, (_, i) => {
-		const angle = (i * Math.PI) / 128;
-		return [
-			radius * (1 - Math.cos(angle) ** (2 / exponent)),
-			radius * (1 - Math.sin(angle) ** (2 / exponent))
-		];
-	});
-	return (x: number, y: number) => {
-		let dx = x < y ? x : 0;
-		let dy = x < y ? 0 : y;
-		if (x < radius && y < radius) {
-			if ((1 - x / radius) ** exponent + (1 - y / radius) ** exponent > 1) return [0, 0];
-			let best = Infinity;
-			for (let i = 1; i < curve.length; i++) {
-				const [a, b] = curve[i - 1];
-				const vx = curve[i][0] - a,
-					vy = curve[i][1] - b;
-				const t = Math.max(0, Math.min(1, ((x - a) * vx + (y - b) * vy) / (vx * vx + vy * vy)));
-				const u = x - a - t * vx,
-					v = y - b - t * vy;
-				if (u * u + v * v < best) {
-					best = u * u + v * v;
-					dx = u;
-					dy = v;
-				}
-			}
+// How much of the rim's bend a point keeps, `depth` of the way across it.
+function rimStrength(depth: number, power: number) {
+	return depth >= 1 ? 0 : (1 - Math.max(0, depth)) ** power;
+}
+
+// The rim's contours run from the outline (depth 0) to the rim's inner edge
+// (depth 1), each the outline inset by that share of the rim. A corner
+// tighter than the rim widens its inner contours toward one as wide as the
+// rim, so the bend turns the corner smoothly instead of snapping along the
+// diagonal (a seam the color split would light).
+function contourRadius(depth: number, radius: number, bezel: number) {
+	if (radius >= bezel) return radius - depth * bezel;
+	return (1 - depth) * (radius + (bezel - radius) * depth * (2 - depth));
+}
+
+function isWithinContour(
+	x: number,
+	y: number,
+	depth: number,
+	radius: number,
+	bezel: number,
+	corner: number
+) {
+	const inset = depth * bezel;
+	if (x < inset || y < inset) return false;
+	const curve = contourRadius(depth, radius, bezel);
+	const center = inset + curve;
+	if (x >= center || y >= center) return true;
+	return ((center - x) / curve) ** corner + ((center - y) / curve) ** corner <= 1;
+}
+
+// The inward bend at a point `x` and `y` from a corner's two edges.
+function bendNearCorner(
+	x: number,
+	y: number,
+	radius: number,
+	bezel: number,
+	corner: number,
+	power: number
+) {
+	if (isWithinContour(x, y, 1, radius, bezel, corner)) return [0, 0];
+	let depth = 0;
+	if (isWithinContour(x, y, 0, radius, bezel, corner)) {
+		// The contours are nested, so the depth a point lies at is found by halving.
+		let low = 0;
+		let high = 1;
+		// 14 halvings place a point within 1/16000 of the rim: finer than a pixel.
+		for (let step = 0; step < 14; step += 1) {
+			const middle = (low + high) / 2;
+			if (isWithinContour(x, y, middle, radius, bezel, corner)) low = middle;
+			else high = middle;
 		}
-		const d = Math.hypot(dx, dy);
-		if (d >= rim || !d) return [0, 0];
-		const bend = 1.1 * rim * (1 - d / rim) ** 2.6;
-		return [(bend * dx) / d, (bend * dy) / d];
+		depth = low;
+	}
+	const strength = rimStrength(depth, power);
+	const curve = contourRadius(depth, radius, bezel);
+	const center = depth * bezel + curve;
+	if (x < center && y < center && curve > 0) {
+		// Across the corner's curve: along its normal.
+		const nx = Math.max(0, (center - x) / curve) ** (corner - 1);
+		const ny = Math.max(0, (center - y) / curve) ** (corner - 1);
+		const length = Math.hypot(nx, ny) || 1;
+		return [(nx / length) * strength, (ny / length) * strength];
+	}
+	return x < y ? [strength, 0] : [0, strength];
+}
+
+export function rimField(radius: number, rim: number, exponent: number, power = 2.6) {
+	return (x: number, y: number) => {
+		if (!isWithinContour(x, y, 0, radius, rim, exponent)) return [0, 0];
+		// Flat strips have an analytic depth and stretch without seams.
+		const [dx, dy] =
+			Math.max(x, y) >= Math.max(radius, rim)
+				? x < y
+					? [rimStrength(x / rim, power), 0]
+					: [0, rimStrength(y / rim, power)]
+				: bendNearCorner(x, y, radius, rim, exponent, power);
+		return [1.1 * rim * dx, 1.1 * rim * dy];
 	};
 }
-
 const maps = new Map<string, Promise<string[]>>();
 const slices = [
 	[0, 0],
@@ -64,8 +108,14 @@ const slices = [
 ];
 
 /** The four 1px strips stretch along the edge only. Corners never stretch. */
-async function decodeTiles(radius: number, rim: number, exponent: number, size: number) {
-	const field = rimField(radius, rim, exponent);
+async function decodeTiles(
+	radius: number,
+	rim: number,
+	exponent: number,
+	size: number,
+	power: number
+) {
+	const field = rimField(radius, rim, exponent, power);
 	const canvas = document.createElement('canvas');
 	const context = canvas.getContext('2d')!;
 	return Promise.all(
@@ -93,20 +143,11 @@ async function decodeTiles(radius: number, rim: number, exponent: number, size: 
 
 let serial = 0;
 
-function makeFilter(urls: string[], rim: number) {
+function makeFilter(urls: string[]) {
 	const id = 'fuyao-rim-' + ++serial;
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	svg.setAttribute('aria-hidden', 'true');
 	svg.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
-	// Cap the red/blue separation on broad rims to keep fine texture sharp.
-	const offset = 1.1 * rim;
-	const split = Math.min(0.15, 1.5 / offset);
-	const passes = [1 + split, 1, 1 - split].map((factor, channel) => {
-		const matrix = Array(20).fill(0);
-		matrix[channel * 6] = matrix[18] = 1;
-		return `<feDisplacementMap in="SourceGraphic" in2="rim" scale="${2 * offset * factor}" xChannelSelector="R" yChannelSelector="G"/>
-			<feColorMatrix values="${matrix.join(' ')}" result="c${channel}"/>`;
-	});
 	// URLs are exclusively locally generated PNGs. Recenter byte 128 to exactly 0.5.
 	svg.innerHTML = `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" color-interpolation-filters="sRGB">
 		<feFlood flood-color="#808000" result="flat"/>
@@ -116,13 +157,16 @@ function makeFilter(urls: string[], rim: number) {
 			<feFuncR type="linear" slope="${255 / 254}" intercept="${-1 / 254}"/>
 			<feFuncG type="linear" slope="${255 / 254}" intercept="${-1 / 254}"/>
 		</feComponentTransfer>
-		${passes.join('')}
-		<feBlend in="c0" in2="c1" mode="screen" result="rg"/>
-		<feBlend in="rg" in2="c2" mode="screen"/>
-	</filter>`;
+		<feDisplacementMap in="SourceGraphic" in2="rim" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+ </filter>`;
 	const filter = svg.querySelector('filter')!;
 	const tiles = svg.querySelectorAll('feImage');
+	const displacement = filter.querySelector('feDisplacementMap')!;
 	return {
+		scale(value: number) {
+			if (displacement.getAttribute('scale') !== String(value))
+				displacement.setAttribute('scale', String(value));
+		},
 		svg,
 		url: `url(#${id})`,
 		resize(width: number, height: number, size: number) {
@@ -140,11 +184,12 @@ function makeFilter(urls: string[], rim: number) {
 }
 
 /** Each surface owns its filter. Resizing only repositions decoded map tiles. */
-export function createRimLens(node: HTMLElement) {
+export function createRimLens(node: HTMLElement, readyToPaint: () => void) {
 	let filter: ReturnType<typeof makeFilter> | undefined;
 	let current = '';
 	let revision = 0;
 	let active = false;
+	let latest: Lens;
 	let width = 0,
 		height = 0;
 	function clear() {
@@ -154,7 +199,9 @@ export function createRimLens(node: HTMLElement) {
 		filter = undefined;
 		current = '';
 	}
-	function update(enabled: boolean) {
+	function update(options: Lens) {
+		latest = options;
+		const enabled = options.enabled;
 		active = enabled;
 		if (!enabled) {
 			node.style.removeProperty('--glass-lens');
@@ -168,7 +215,7 @@ export function createRimLens(node: HTMLElement) {
 			short < 32 ||
 			style.willChange !== 'auto' ||
 			style.transform !== 'none' ||
-			style.translate !== 'none' ||
+			(style.translate && style.translate !== 'none') ||
 			style.scale !== 'none' ||
 			style.rotate !== 'none' ||
 			style.filter !== 'none' ||
@@ -183,22 +230,25 @@ export function createRimLens(node: HTMLElement) {
 			return;
 		}
 		const cssRadius = style.borderTopLeftRadius;
-		const radius = Math.min(
-			short / 2,
-			cssRadius.endsWith('%') ? (short * parseFloat(cssRadius)) / 100 : parseFloat(cssRadius) || 0
+		const radius = Math.floor(
+			Math.min(
+				short / 2,
+				cssRadius.endsWith('%') ? (short * parseFloat(cssRadius)) / 100 : parseFloat(cssRadius) || 0
+			)
 		);
 		const shape =
 			style.getPropertyValue('corner-top-left-shape') || style.getPropertyValue('corner-shape');
 		const exponent = shape.includes('squircle')
 			? 4
 			: 2 ** Number(shape.match(/superellipse\(([\d.]+)\)/)?.[1] ?? 1);
-		const rim = rimWidth(short);
+		const rim = Math.round(rimWidth(short, options.rim));
 		const size = Math.min(Math.floor(short / 2), Math.ceil(Math.max(radius, rim)));
-		const key = [radius, rim, exponent].join('/');
+		const key = [radius, rim, exponent, options.power].join('/');
 		const changed = w !== width || h !== height;
 		width = w;
 		height = h;
 		if (current === key) {
+			filter?.scale(2 * rim * options.edge);
 			if (filter && changed) filter.resize(w, h, size);
 			if (filter && node.style.getPropertyValue('--glass-lens') !== filter.url)
 				node.style.setProperty('--glass-lens', filter.url);
@@ -210,16 +260,19 @@ export function createRimLens(node: HTMLElement) {
 		let ready = maps.get(key);
 		if (!ready) {
 			if (maps.size >= 48) maps.delete(maps.keys().next().value!);
-			ready = decodeTiles(radius, rim, exponent, size);
+			ready = decodeTiles(radius, rim, exponent, size, options.power);
 			maps.set(key, ready);
 		}
 		void ready
 			.then((urls) => {
 				if (revision !== request || !node.isConnected) return;
-				filter = makeFilter(urls, rim);
+				filter = makeFilter(urls);
 				filter.resize(width, height, size);
 				document.body.append(filter.svg);
-				update(active);
+				if (active) {
+					update(latest);
+					readyToPaint();
+				}
 			})
 			.catch(() => {
 				maps.delete(key);

@@ -9,6 +9,7 @@
 	 * - prefers-reduced-motion 下 Crossfade 时长归零，直接切换最终状态。
 	 */
 	import { page } from '$app/state';
+	import { publicGlass } from '$lib/config/public';
 	import { watchGlassScene } from '$lib/utils/effect/glassScene';
 	import { onMount, untrack } from 'svelte';
 	import { backgroundState, sidebarState, themeState } from '$lib/stores/app.svelte';
@@ -61,7 +62,9 @@
 		watchGlassScene(
 			backgroundState.component ? 'dynamic' : mode === 'image' && imageUnavailable ? 'solid' : mode,
 			themeState.isDark,
-			page.route.id ?? 'error'
+			page.route.id ?? 'error',
+			publicGlass,
+			themeState.glassTint
 		)
 	);
 
@@ -239,4 +242,10 @@
 			{/if}
 		</Crossfade>
 	{/if}
+	<canvas
+		data-glass-compositor
+		hidden
+		class="pointer-events-none absolute inset-0 h-full w-full"
+		aria-hidden="true"
+	></canvas>
 </div>

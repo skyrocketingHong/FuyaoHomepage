@@ -4,6 +4,8 @@
  * 提供侧边栏、背景、布局、主题、顶部导航栏等核心状态的集中管理。
  * 所有状态类均以 Svelte 5 runes ($state) 实现响应性。
  */
+import { publicGlass } from '$lib/config/public';
+import { requestGlassUpdate } from '$lib/utils/effect/glassScene';
 import { tick, type ComponentType } from 'svelte';
 import { page } from '$app/state';
 import { pushState } from '$app/navigation';
@@ -424,16 +426,19 @@ export class ThemeState {
 
 	/** 当前实际是否为暗色模式 (用于 UI 渲染判断) */
 	isDark = $state(false);
-	readonly glassTint = $state({ light: 1, dark: 1 });
+	readonly glassTint = $state({ light: publicGlass.light.opacity, dark: publicGlass.dark.opacity });
 
-	setGlassTint(mode: 'light' | 'dark', value: number) {
+	setGlassTint(mode: 'light' | 'dark', value?: number) {
+		const reset = value === undefined;
+		value ??= publicGlass[mode].opacity;
 		if (!Number.isFinite(value)) return;
 		const scale = Math.max(0, Math.min(1.5, value));
 		this.glassTint[mode] = scale;
 		const key = 'glass-' + mode + '-tint';
-		document.documentElement.style.setProperty('--' + key, String(scale));
+		requestGlassUpdate();
 		try {
-			localStorage.setItem(key, String(scale));
+			if (reset) localStorage.removeItem(key);
+			else localStorage.setItem(key, String(scale));
 		} catch {
 			// 隐私模式下仍然应用到当前页面。
 		}
@@ -451,7 +456,6 @@ export class ThemeState {
 				const stored = localStorage.getItem(key);
 				if (stored && Number(stored) >= 0 && Number(stored) <= 1.5) {
 					this.glassTint[mode] = Number(stored);
-					document.documentElement.style.setProperty('--' + key, String(Number(stored)));
 				}
 			}
 			const saved = localStorage.getItem('theme');

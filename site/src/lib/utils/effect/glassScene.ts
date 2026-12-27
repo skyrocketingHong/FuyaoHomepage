@@ -1,12 +1,15 @@
-import { createRimLens, supportsSvgBackdropFilter } from './liquidGlass.ts';
-import { contrastFloor, glassMaterial, sampleGlass, useLightInk } from './glassMaterial.ts';
-
+import {
+	chooseInk,
+	createRenderer,
+	resetGlass,
+	snapshot,
+	type GlassSurface
+} from './glassRenderer';
+import { sampleGlass } from './glassMaterial';
+import type { GlassConfig } from './glassConfig';
 type Policy = 'lens' | 'live' | 'overlay' | 'off';
-interface Surface {
-	node: HTMLElement;
+interface Surface extends GlassSurface {
 	policy: Policy;
-	lens?: ReturnType<typeof createRimLens>;
-	lightInk?: boolean;
 	key?: string;
 }
 
@@ -23,21 +26,14 @@ export function refreshGlassBackground() {
 	invalidate?.();
 }
 
-function reset(surface: Surface) {
-	surface.lens?.clear();
-	surface.lens = undefined;
-	const { node } = surface;
-	delete node.dataset.glass;
-	for (const name of ['density', 'kept', 'floor']) node.style.removeProperty('--glass-' + name);
-}
-
 /** Register existing shells without wrapping or replacing their children. */
 export function glassSurface(node: HTMLElement, policy: Policy = 'lens') {
 	const surface: Surface = { node, policy };
 	function destroy() {
 		observer?.unobserve(node);
 		surfaces.delete(node);
-		reset(surface);
+		schedule?.();
+		resetGlass(surface);
 	}
 	function update(value: Policy) {
 		if (value === 'off' || node.closest('.lightbox-details')) return destroy();
@@ -50,41 +46,6 @@ export function glassSurface(node: HTMLElement, policy: Policy = 'lens') {
 	return { update, destroy };
 }
 
-/** One readback per background frame. Match the wallpaper's centered object-fit
- * crop and its existing readability overlay. A tainted canvas is discarded. */
-function snapshot(source: HTMLCanvasElement | HTMLImageElement, photo = false) {
-	const bounds = source.getBoundingClientRect();
-	if (!bounds.width || !bounds.height) return;
-	const canvas = document.createElement('canvas');
-	const scale = Math.min(1, 512 / Math.max(bounds.width, bounds.height));
-	const w = (canvas.width = Math.max(1, Math.round(scale * bounds.width)));
-	const h = (canvas.height = Math.max(1, Math.round(scale * bounds.height)));
-	const context = canvas.getContext('2d', { willReadFrequently: true });
-	if (!context) return;
-	try {
-		if (source instanceof HTMLImageElement) {
-			if (!source.complete || !source.naturalWidth) return;
-			const ratio = (photo ? Math.min : Math.max)(
-				w / source.naturalWidth,
-				h / source.naturalHeight
-			);
-			const width = source.naturalWidth * ratio,
-				height = source.naturalHeight * ratio;
-			if (photo) context.fillRect(0, 0, w, h);
-			context.drawImage(source, (w - width) / 2, (h - height) / 2, width, height);
-			if (!photo) {
-				context.fillStyle = getComputedStyle(source)
-					.getPropertyValue('--wallpaper-readability-overlay')
-					.trim();
-				context.fillRect(0, 0, w, h);
-			}
-		} else context.drawImage(source, 0, 0, w, h);
-		return { pixels: context.getImageData(0, 0, w, h), bounds };
-	} catch {
-		return;
-	}
-}
-
 function storedInk(key: string) {
 	try {
 		const value = localStorage.getItem(key);
@@ -95,12 +56,18 @@ function storedInk(key: string) {
 }
 
 /** BackgroundLayer owns a single observer set, including internal scroll containers. */
-export function watchGlassScene(mode: string, dark: boolean, route: string) {
+export function watchGlassScene(
+	mode: string,
+	dark: boolean,
+	route: string,
+	config: GlassConfig,
+	tints: { light: number; dark: number }
+) {
 	const plain = mode === 'solid' || mode === 'newsroom';
 	const solid = matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)');
 	const contrast = matchMedia('(prefers-contrast: more)');
-	const lensSupported = supportsSvgBackdropFilter();
-	const styles = new Map<string, { saturation: number; brightness: number }>();
+	const canvas = document.querySelector<HTMLCanvasElement>('[data-glass-compositor]') ?? undefined;
+	const renderer = createRenderer(canvas, request);
 	let frame = 0;
 	let dirty = true;
 	let scene: ReturnType<typeof snapshot>;
@@ -111,6 +78,8 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 
 	function render() {
 		frame = 0;
+		if (document.hidden) return;
+		const fresh = dirty;
 		const image = document.querySelector<HTMLImageElement>('[data-current-photo] picture img');
 		if (image !== previousPhoto || dirty) {
 			previousPhoto = image;
@@ -122,7 +91,7 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 				mode === 'image'
 					? '.z-background picture img'
 					: mode === 'mosaic'
-						? '.z-background canvas:first-child'
+						? '.z-background canvas:not([data-glass-compositor])'
 						: '';
 			const source =
 				selector && document.querySelectorAll<HTMLCanvasElement | HTMLImageElement>(selector);
@@ -131,7 +100,12 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 			dirty = false;
 		}
 
-		type Reading = { surface: Surface; sample?: ReturnType<typeof sampleGlass>; lens: boolean };
+		type Reading = {
+			surface: Surface;
+			sample?: ReturnType<typeof sampleGlass>;
+			lens: boolean;
+			rect: DOMRect;
+		};
 		const rows = new Map<string, Reading[]>();
 		const indices = new Map<string, number>();
 		const chrome = document.querySelector('.header-chrome.opacity-100');
@@ -140,11 +114,12 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 			const { node, policy } = surface;
 			const stage = node.closest('.photo-lightbox-stage');
 			if (plain && !stage && !node.hasAttribute('popover')) {
-				if (node.dataset.glass) reset(surface);
+				if (node.dataset.glass) resetGlass(surface);
 				continue;
 			}
 			if (image && !stage) {
-				surface.lens?.update(false);
+				surface.lens?.clear();
+				surface.lens = undefined;
 				continue;
 			}
 			const rect = node.getBoundingClientRect();
@@ -166,7 +141,8 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 				rect.right <= 0 ||
 				rect.left >= innerWidth
 			) {
-				surface.lens?.update(false);
+				surface.lens?.clear();
+				surface.lens = undefined;
 				continue;
 			}
 			const live =
@@ -189,29 +165,22 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 			}
 			const row = `${group}:${Math.round((header ? rect.top + rect.height / 2 : rect.top) / 4)}:${live}`;
 			const entries = rows.get(row) ?? [];
-			entries.push({ surface, sample, lens: lensSupported && !live && !stage && !solid.matches });
+			entries.push({ surface, sample, rect, lens: !live && !stage });
 			rows.set(row, entries);
 		}
-		// Read all lens geometry before writing tint properties to avoid layout
-		// recalculation between cards during scrolling.
 		for (const entries of rows.values()) {
-			for (const { surface, lens } of entries) {
-				if (lens) {
-					surface.lens ??= createRimLens(surface.node);
-					surface.lens.update(true);
-				} else if (surface.lens) {
-					surface.lens.clear();
-					surface.lens = undefined;
-				}
-			}
-		}
-		for (const entries of rows.values()) {
-			const luma =
-				entries.reduce((sum, item) => sum + (item.sample?.luminance ?? 0.5), 0) / entries.length;
-			const light = dark || (!!entries[0].sample && useLightInk(luma, entries[0].surface.lightInk));
-			for (const { surface, sample } of entries) {
-				const { node } = surface;
-				if (!dark && sample && surface.lightInk !== light && !solid.matches) {
+			const sampled = entries.filter((item) => item.sample);
+			const luma = sampled.length
+				? sampled.reduce((sum, item) => sum + item.sample!.luminance, 0) / sampled.length
+				: undefined;
+			const light = chooseInk(config, dark, luma, entries[0].surface.lightInk);
+			for (const { surface, sample, lens, rect } of entries) {
+				if (
+					sample &&
+					config.adaptation.ink === 'auto' &&
+					surface.lightInk !== light &&
+					!solid.matches
+				) {
 					surface.lightInk = light;
 					try {
 						localStorage.setItem(surface.key!, light ? '1' : '0');
@@ -219,43 +188,20 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 						/* Session only. */
 					}
 				}
-				const { density, saturation } = glassMaterial(sample, light);
-				const state = dark ? 'dark' : light ? 'shade' : 'light';
-				if (node.dataset.glass !== state) node.dataset.glass = state;
-				let filter = styles.get(state);
-				if (!filter) {
-					const css = getComputedStyle(node);
-					filter = {
-						saturation: Number(css.getPropertyValue('--glass-vivid')),
-						brightness: 1 + Number(css.getPropertyValue('--glass-lift'))
-					};
-					styles.set(state, filter);
-				}
-				// The theme decides unreadable backgrounds. Use the worst possible
-				// pixel for live overlays, never sample DOM or request another image.
-				const secondary = Boolean(
-					node.querySelector(
-						'[class*="text-muted-foreground"],.bottom-info-container,.sidebar-section-title,.text-zinc-500,.status-detail'
-					)
+				renderer.paint(
+					surface,
+					rect,
+					config,
+					light,
+					sample,
+					lens,
+					solid.matches || contrast.matches,
+					tints[light ? 'dark' : 'light']
 				);
-				const extreme = light ? 1 : 0;
-				const floor =
-					sample || surface.policy !== 'lens' || mode === 'none'
-						? contrastFloor(
-								sample?.colors ?? [[extreme, extreme, extreme]],
-								light,
-								filter.saturation * saturation,
-								filter.brightness,
-								secondary
-							)
-						: 0;
-				node.style.setProperty('--glass-density', density.toFixed(4));
-				node.style.setProperty('--glass-kept', saturation.toFixed(4));
-				node.style.setProperty('--glass-floor', floor.toFixed(4));
 			}
 		}
+		renderer.finish(scene, config, fresh);
 	}
-
 	function request() {
 		if (!frame) frame = requestAnimationFrame(render);
 	}
@@ -280,6 +226,7 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 	const abort = new AbortController();
 	const options = { signal: abort.signal, capture: true, passive: true };
 	document.addEventListener('scroll', request, options);
+	document.addEventListener('visibilitychange', refresh, options);
 	document.addEventListener(
 		'load',
 		(event) => {
@@ -324,6 +271,7 @@ export function watchGlassScene(mode: string, dark: boolean, route: string) {
 	shifts?.observe({ type: 'layout-shift' });
 	request();
 	return () => {
+		renderer.destroy();
 		clearTimeout(backgroundTimer);
 		cancelAnimationFrame(frame);
 		observer?.disconnect();

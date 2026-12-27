@@ -8,8 +8,8 @@
 	 */
 	import { cn } from '$lib/utils/index';
 	import { glassSurface, requestGlassUpdate } from '$lib/utils/effect/glassScene';
-	import { glassCompositor } from '$lib/utils/effect/glassCompositor.svelte';
-	import { onMount, untrack } from 'svelte';
+
+	import { onMount } from 'svelte';
 
 	let {
 		children,
@@ -52,15 +52,6 @@
 	let effectiveShowLighting = $derived(showLighting ?? effectiveVariant === 'control');
 	// icon 变体不渲染通用光泽层，高光由 .liquid-glass-icon-tint 的顶部高光单独承担
 	let effectiveShowGloss = $derived(showGloss && effectiveVariant !== 'icon');
-	const supportsContentCorners =
-		typeof CSS !== 'undefined' && CSS.supports('corner-shape', 'superellipse(2)');
-	// GPU 合成器绘制普通圆角。连续轮廓由原生 CSS 统一裁切材质、模糊和高光。
-	let gpuBlurAllowed = $derived(
-		liveBackdrop || effectiveVariant === 'icon' || (contentCorners && supportsContentCorners)
-			? false
-			: (gpuBlur ?? (effectiveVariant === 'panel' || effectiveVariant === 'card'))
-	);
-
 	let el: HTMLElement | undefined = $state();
 	let bounds: DOMRect | undefined = undefined;
 	let rafId: number;
@@ -75,19 +66,13 @@
 	// 仅在 可见且交互中 时启用 will-change，平时回退到普通文档流，节省显存
 	let shouldPromoteLayer = $derived(isVisible && isInteracting);
 
-	// 是否由共享 GPU 合成器绘制模糊背景 (reduced-transparency 下关闭高成本模糊)
-	let useGpuBlur = $derived(
-		gpuBlurAllowed && !supportsBackdrop && !opaque && !reducedTransparency && glassCompositor.active
-	);
-
 	// 是否应该激活 CSS 毛玻璃效果
-	// GPU 合成器接管时不激活；opaque/icon/reduced-transparency 永远不激活；liveBackdrop 由独立分支处理
+	// opaque/icon/reduced-transparency 永远不激活；liveBackdrop 由独立分支处理
 	// 离屏元素不激活，避免不可见区域持续合成
 	// lazyBlur 为 true 时仅在交互时激活 (panel 变体忽略 lazyBlur)
 	let shouldApplyBlur = $derived(
 		!opaque &&
 			!liveBackdrop &&
-			!useGpuBlur &&
 			!reducedTransparency &&
 			effectiveVariant !== 'icon' &&
 			isVisible &&
@@ -129,20 +114,6 @@
 			observer.disconnect();
 			transparencyQuery.removeEventListener('change', handleTransparencyChange);
 			cancelAnimationFrame(rafId);
-		};
-	});
-
-	// 共享 GPU 合成器注册：panel/card 变体在合成器可用时注册矩形区域，
-	// 由合成器统一绘制模糊背景，组件失活或卸载时注销。
-	// register/unregister 内部访问的状态必须用 untrack 隔离，
-	// 只跟踪 el 与 useGpuBlur，避免形成响应式死循环。
-	$effect(() => {
-		const target = el;
-		const enabled = useGpuBlur;
-		if (!target || !enabled) return;
-		const regionId = untrack(() => glassCompositor.register(target));
-		return () => {
-			untrack(() => glassCompositor.unregister(regionId));
 		};
 	});
 
@@ -247,7 +218,7 @@
 				? 'bg-card'
 				: effectiveVariant === 'icon'
 					? ''
-					: shouldApplyBlur || useGpuBlur
+					: shouldApplyBlur
 						? (VARIANT_SURFACE[effectiveVariant] ?? 'bg-glass-card')
 						: 'bg-frosted-static'
 	);
@@ -306,6 +277,9 @@
 	style:will-change={shouldPromoteLayer ? 'transform' : undefined}
 	style:--glass-base-filter={baseFilter}
 	{...rest}
+	data-glass-content={contentCorners && effectiveVariant === 'card' ? '' : undefined}
+	data-glass-no-gpu={gpuBlur === false || effectiveVariant === 'control' ? '' : undefined}
+	data-glass-variant={effectiveVariant}
 	data-interacting={isInteracting}
 >
 	<!-- 装饰层使用 span：tag 允许 button 等行内根元素，div 会造成无效嵌套 -->

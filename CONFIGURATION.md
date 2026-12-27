@@ -326,6 +326,18 @@ node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/t
 npm run contracts:check   # verify the copy against PROVENANCE digests (CI)
 ```
 
+### Liquid glass
+
+In the FuyaoManager site workspace, open Deployments → Theme and select a version with glass support. An empty object `{}` keeps the Fuyao defaults. Start from a preset and override individual values. This example applies frosted glass with a custom light blur radius and dark tint strength.
+
+```json
+{ "glass": { "preset": "frosted", "light": { "blur": 18 }, "dark": { "opacity": 0.85 } } }
+```
+
+`opacity` is a multiplier, with 1 representing 100%. Hold or right-click the theme button, or focus it and press Alt + Down Arrow, to adjust either mode in this browser. Restore site default clears only that mode's override. For legibility the renderer may increase the strength or fall back to a safe tint. Pure white is mapped to a cool off-white and dispersion stays at zero.
+
+Previews and releases both use the frozen `themeConfig.glass`. See [glassConfig.ts](site/src/lib/utils/effect/glassConfig.ts) for fields, ranges and presets. After changing parameters, run `node scripts/generate-glass-schema.ts` from the repository root to regenerate the [theme configuration schema](site/theme.config.schema.json) and `npm test` to verify consistency.
+
 ## 12. Albums, trips and contributions
 
 For managed builds, select and save content sources in FuyaoManager and review the private preview. Trips share the footprint document. Photo and article references resolve to public paths when inputs are frozen. Unpublished trips, hidden photos, draft articles and missing references are excluded. Older sites with no trips retain the map and albums.

@@ -1,0 +1,150 @@
+/* Glasswork glass.css (MIT, Kubai087). Registered surfaces only. */
+[data-glass] {
+	--glass-lens: initial;
+	--glass-tint: color-mix(in srgb, var(--glass-base) calc(var(--glass-alpha) * 100%), transparent);
+	--glass-hover-tint: color-mix(
+		in srgb,
+		var(--glass-base) calc(min(1, var(--glass-alpha) * 1.14) * 100%),
+		transparent
+	);
+	--glass-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) contrast(var(--glass-contrast))
+		brightness(var(--glass-brightness)) var(--glass-lens,);
+	--glass-inner: radial-gradient(
+		ellipse at top left,
+		rgb(255 255 255 / calc(0.18 * var(--glass-light))),
+		transparent 55%
+	);
+	--glass-glow:
+		inset 0 6px 8px -6px rgb(255 255 255 / calc(0.5 * var(--glass-bevel))),
+		inset 4px 0 8px -6px rgb(255 255 255 / calc(0.22 * var(--glass-bevel))),
+		inset -4px 0 8px -6px rgb(255 255 255 / calc(0.12 * var(--glass-bevel))),
+		inset 0 -6px 8px -6px rgb(0 0 0 / calc(0.06 * var(--glass-bevel)));
+	--glass-shadow-alpha: 0.1;
+	--glass-edge:
+		inset 1.5px 1.5px 1px -1px rgb(255 255 255 / calc(0.95 * var(--glass-light))),
+		inset -1.5px -1.5px 1px -1px rgb(255 255 255 / calc(0.55 * var(--glass-light))),
+		0 4px 16px rgb(0 0 0 / calc(var(--glass-shadow-alpha) * var(--glass-shadow-strength)));
+	--glass-ink: rgb(0 0 0 / 86%);
+	/* 70% 的浅灰在纯白上仍低于 4.5:1，保留透明度并降低灰阶。 */
+	--glass-secondary: rgb(16 16 23 / 70%);
+	--glass-icon: black;
+	--glass-icon-alpha: 0.86;
+	--glass-blend: multiply;
+
+	--glass-hover: rgb(255 255 255 / 42%);
+	--glass-selected: rgb(255 255 255 / 76%);
+	--glass-stroke: rgb(255 255 255 / 85%);
+	--glass-pointer-light: rgb(255 255 255 / calc(0.15 * var(--glass-light)));
+	--foreground: var(--glass-ink);
+	--card-foreground: var(--glass-ink);
+	--muted-foreground: var(--glass-secondary);
+	--bottom-info-foreground: var(--glass-secondary);
+	--header-control-selected: var(--glass-selected);
+	--mobile-nav-active-surface: var(--glass-selected);
+}
+
+[data-glass='dark'] {
+	--glass-shadow-alpha: 0.22;
+	--glass-ink: rgb(255 255 255 / 94%);
+	--glass-secondary: rgb(235 235 245 / 64%);
+	--glass-icon: white;
+	--glass-icon-alpha: 0.94;
+	--glass-blend: plus-lighter;
+
+	--glass-hover: rgb(255 255 255 / 9%);
+	--glass-selected: rgb(255 255 255 / 14%);
+	--glass-stroke: rgb(255 255 255 / 24%);
+}
+[data-glass][data-glass-variant='panel'] {
+	--glass-edge: none;
+	box-shadow: none;
+}
+[data-glass][data-glass-gpu] {
+	--glass-filter: none;
+}
+[data-glass][data-glass-shape] {
+	border-radius: var(--glass-radius) !important;
+	corner-shape: superellipse(var(--glass-corner)) !important;
+}
+@supports (-webkit-touch-callout: none) or (font: -apple-system-body) {
+	[data-glass],
+	[data-glass][data-glass-shape],
+	[data-glass]::before {
+		corner-shape: round !important;
+	}
+}
+[data-glass] {
+	background: var(--glass-tint);
+	-webkit-backdrop-filter: var(--glass-filter);
+	backdrop-filter: var(--glass-filter);
+	box-shadow: var(--glass-edge);
+	color: var(--glass-ink);
+	transition-property: transform, opacity, box-shadow, background-color, color;
+	transition-duration: 200ms;
+	transition-timing-function: ease-in-out;
+}
+
+[data-glass]:is([data-interacting='true'], :active) {
+	--glass-lens: initial !important;
+}
+
+[data-glass].liquid-glass-shell {
+	box-shadow: var(--glass-edge) !important;
+}
+
+[data-glass] > .liquid-glass-tint {
+	background: var(--glass-inner);
+	box-shadow: var(--glass-glow);
+}
+
+[data-glass] > :is(.liquid-glass-edge, .liquid-glass-gloss) {
+	display: none;
+}
+
+[data-glass]:not(.liquid-glass-shell) {
+	border-color: transparent;
+	background: var(--glass-inner), var(--glass-tint);
+	box-shadow: var(--glass-glow), var(--glass-edge);
+}
+
+@media (hover: hover) {
+	[data-glass]:not(:disabled, [aria-disabled='true']):hover {
+		background-color: var(--glass-hover-tint);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-glass] {
+		transition: none;
+	}
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+	[data-glass] {
+		--glass-filter: none !important;
+		background: var(--glass-base) !important;
+		backdrop-filter: none !important;
+		-webkit-backdrop-filter: none !important;
+		transition: none;
+	}
+	[data-glass] > .liquid-glass-tint {
+		display: none;
+	}
+	[data-glass] * {
+		mix-blend-mode: normal !important;
+	}
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	[data-glass]:not([data-glass-gpu]) {
+		--glass-alpha: 1 !important;
+		--glass-base: #f5f7fa !important;
+	}
+	[data-glass='dark']:not([data-glass-gpu]) {
+		--glass-base: #141418 !important;
+	}
+}
+
+[data-glass][data-glass-variant='panel']:not(.liquid-glass-shell) {
+	box-shadow: var(--glass-glow);
+}

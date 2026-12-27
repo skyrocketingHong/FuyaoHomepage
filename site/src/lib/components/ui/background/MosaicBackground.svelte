@@ -8,8 +8,8 @@
 	import { onMount, onDestroy, tick } from 'svelte';
 	import { themeState, backgroundState } from '$lib/stores/app.svelte';
 	import { mosaicState } from '$lib/stores/mosaic.svelte';
-	import { glassCompositor } from '$lib/utils/effect/glassCompositor.svelte';
-	import GlassCompositor from '$lib/components/ui/effect/GlassCompositor.svelte';
+	import { refreshGlassBackground } from '$lib/utils/effect/glassScene';
+
 	import {
 		MOSAIC_DEFAULT_CONFIG,
 		MTR_PRESETS_DAY,
@@ -428,7 +428,7 @@
 		}
 
 		// 通知共享玻璃合成器：背景产生了新帧，需要重新上传纹理与模糊
-		glassCompositor.notifySourceFrame();
+		refreshGlassBackground();
 		return true;
 	}
 
@@ -616,7 +616,7 @@
 		rows = snapshot.rows;
 		cellWidth = snapshot.cellWidth;
 		cellHeight = snapshot.cellHeight;
-		glassCompositor.notifySourceFrame();
+		refreshGlassBackground();
 	}
 
 	function isCurrentResize(sequence: number, loadingId: number): boolean {
@@ -735,9 +735,6 @@
 		const initialLoadingId =
 			backgroundState.loadingKind === 'initial' ? backgroundState.activeLoadingId : null;
 
-		// 注册为共享玻璃合成器的背景纹理来源
-		glassCompositor.setSource(canvas);
-
 		try {
 			// 初始加载：先绘制基础色
 			if (!initGrid(true, false)) throw new Error('Canvas initialization did not draw a frame');
@@ -786,7 +783,7 @@
 			clearTimeout(resizeFallbackTimer);
 			if (resizeObserver) resizeObserver.disconnect();
 			document.removeEventListener('visibilitychange', handleVisibilityChange);
-			glassCompositor.setSource(null);
+			refreshGlassBackground();
 			if (activeResizeLoadingId !== null) {
 				backgroundState.completeLoading(activeResizeLoadingId);
 			}
@@ -850,19 +847,12 @@
 			sidebarState.clearExtraInfo(id);
 		};
 	});
-
-	// 共享合成器完成首帧有效合成后，才隐藏原始画布
-	let compositorLive = $derived(glassCompositor.active && glassCompositor.ready);
 </script>
 
 <div class="relative h-full w-full">
-	<!-- 合成器接管显示时隐藏原始画布 (仍离屏绘制，作为纹理来源) -->
 	<canvas
 		bind:this={canvas}
 		class="absolute inset-0 block h-full w-full"
-		style="background-color: {config.gapColor}; visibility: {compositorLive
-			? 'hidden'
-			: 'visible'};"
+		style="background-color: {config.gapColor};"
 	></canvas>
-	<GlassCompositor />
 </div>

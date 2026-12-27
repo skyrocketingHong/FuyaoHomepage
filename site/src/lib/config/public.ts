@@ -12,3 +12,5 @@ export const publicContentPaths = {
 	albumMetadata: '/albums',
 	albumMedia: __FUYAO_ALBUM_PUBLIC_BASE__
 } as const;
+
+export const publicGlass = __FUYAO_GLASS__;

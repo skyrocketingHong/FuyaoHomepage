@@ -29,7 +29,7 @@ This repository only holds the source code, sample configs, and demo content, so
 - **Responsive navigation** works with the keyboard. Press Alt+Shift+B or use the sidebar button to switch to an icon rail. The browser remembers your choice and folds the sidebar temporarily on narrow screens. On phones, open the current page’s contents or filters from the header. The bottom bar hides while the drawer is open. Back closes the drawer first.
 - **Install Fuyao** from a supported browser to open it in a standalone window. Phone navigation folds while scrolling. Articles link to the previous and next posts in publication order, wrapping at both ends. Cached public pages can reopen offline. Maps, external media and live data still need a connection.
 - **Themes, languages, and backgrounds**: Light and dark themes, English and Simplified Chinese with smooth transitions, plus four background modes (flowing gradient, Hong Kong MTR mosaic, Bing daily wallpaper, and solid color).
-- **Liquid Glass UI**: Translucent glass surfaces driven by a shared WebGL2 blur compositor, falling back to CSS `backdrop-filter` or static surfaces when unsupported.
+- **Liquid glass** supports separate light and dark materials, adaptive tint and rim refraction. SVG or a shared WebGL2 renderer handles readable backgrounds, live overlays use native blur, and reduced transparency selects solid surfaces.
 - **Markdown blog**: Generates post lists, categories, tags, full-text search, table of contents, syntax highlighting, KaTeX math, RSS, and Sitemap from Markdown files.
 - **Photo albums**: Reads photo EXIF metadata, generates WebP thumbnails and yearly indexes, and serves originals and thumbnails from a separate media path.
 - **Travel footprint**: Displays visited cities and places on AMap with list views, place search, and YAML data helpers.
@@ -153,6 +153,7 @@ Source code and personal content stay separate. Each build assembles a read-only
 
 ## Acknowledgements
 
+- Material, sampling and refraction adapted from [Glasswork](https://github.com/kubai087/glasswork/tree/4f0b6744b898b3a9b98fbd913ab24fdb83c53162) by Kubai087 under the [MIT license](site/static/licenses/glasswork.txt).
 - [imyan.ren](https://github.com/Yanren1225/imyan.ren) for early visual and interaction inspiration.
 - [hongkong-mtr-mosaic](https://github.com/sayidhe/hongkong-mtr-mosaic) for inspiring the Hong Kong MTR mosaic background.
 - [MTR-Sung](https://github.com/wobebebe/MTR-Sung) for the MTR-inspired typeface reference.

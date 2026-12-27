@@ -1,3 +1,4 @@
+// Sampling and adaptive density based on Glasswork adapt.js (MIT, Kubai087).
 type RGB = [number, number, number];
 
 export function sampleGlass(
@@ -35,9 +36,10 @@ export function summarizeGlass(colors: RGB[]) {
 	return { luminance, texture, chroma, colors };
 }
 
-export function useLightInk(luminance: number, previous?: boolean) {
-	if (previous !== undefined && luminance >= 0.45 && luminance <= 0.55) return previous;
-	return luminance < 0.5;
+export function useLightInk(luminance: number, previous?: boolean, threshold = 0.5) {
+	if (previous !== undefined && luminance >= threshold - 0.05 && luminance <= threshold + 0.05)
+		return previous;
+	return luminance < threshold;
 }
 
 export function glassMaterial(
@@ -46,11 +48,13 @@ export function glassMaterial(
 ) {
 	if (!sample) return { density: 1, saturation: 1 };
 	const { luminance, texture, chroma } = sample;
+	const x = Math.min(
+		1,
+		Math.max(0, lightInk ? (luminance - 0.12) / 0.4 : (0.8 - luminance) / 0.35)
+	);
+	const near = x * x * (3 - 2 * x);
 	return {
-		density: Math.min(
-			1,
-			0.55 * (lightInk ? luminance : 1 - luminance) + 0.7 * texture + 0.3 * chroma
-		),
+		density: Math.min(1, 0.55 * near + 0.7 * texture + 0.3 * chroma),
 		saturation: Math.max(0.45, 1 - 0.75 * chroma)
 	};
 }
@@ -70,10 +74,13 @@ export function contrastFloor(
 	lightInk: boolean,
 	saturation: number,
 	brightness: number,
-	secondary = true
+	secondary = true,
+	tint: number[] = lightInk ? [20 / 255, 20 / 255, 24 / 255] : [1, 1, 1],
+	contrast = 1,
+	minimum = 0
 ) {
-	let floor = 0;
-	const tint = lightInk ? [20 / 255, 20 / 255, 24 / 255] : [1, 1, 1];
+	let floor = minimum;
+
 	const ink = secondary
 		? lightInk
 			? [235 / 255, 235 / 255, 245 / 255]
@@ -85,7 +92,10 @@ export function contrastFloor(
 	for (const rgb of colors) {
 		const grey = rgb[0] * 0.213 + rgb[1] * 0.715 + rgb[2] * 0.072;
 		const filtered = rgb.map((value) =>
-			Math.min(1, Math.max(0, grey + (value - grey) * saturation) * brightness)
+			Math.min(
+				1,
+				Math.max(0, ((grey + (value - grey) * saturation - 0.5) * contrast + 0.5) * brightness)
+			)
 		);
 		function passes(alpha: number) {
 			const [r, g, b] = filtered.map((value, i) => {
@@ -102,6 +112,7 @@ export function contrastFloor(
 			return (lightInk ? fg / bg : bg / fg) >= 4.55;
 		}
 		if (passes(floor)) continue;
+		if (!passes(1)) return Infinity;
 		let high = 1;
 		for (let i = 0; i < 8; i++) {
 			const mid = (floor + high) / 2;

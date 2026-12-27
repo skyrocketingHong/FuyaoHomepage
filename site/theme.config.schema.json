@@ -1,7 +1,84 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"title": "Fuyao Homepage theme configuration (v1)",
-	"description": "The first theme has no configurable options yet; only an empty object is accepted.",
+	"title": "Fuyao Homepage theme configuration",
 	"type": "object",
-	"additionalProperties": false
+	"additionalProperties": false,
+	"properties": {
+		"glass": {
+			"$id": "urn:fuyao:homepage:glass:v1",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"preset": {
+					"type": "string",
+					"enum": ["fuyao", "lumno", "clear-glass", "frosted", "thick-slab", "vivid"]
+				},
+				"light": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"tint": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+						"opacity": { "type": "number", "minimum": 0, "maximum": 1.5 },
+						"thin": { "type": "number", "minimum": 0, "maximum": 0.8 },
+						"dense": { "type": "number", "minimum": 0, "maximum": 0.95 },
+						"blur": { "type": "number", "minimum": 0, "maximum": 40 },
+						"saturation": { "type": "number", "minimum": 0, "maximum": 3 },
+						"brightness": { "type": "number", "minimum": 0.4, "maximum": 1.6 },
+						"contrast": { "type": "number", "minimum": 0.4, "maximum": 1.6 },
+						"rimLight": { "type": "number", "minimum": 0, "maximum": 2 },
+						"bevel": { "type": "number", "minimum": 0, "maximum": 2.5 },
+						"shadow": { "type": "number", "minimum": 0, "maximum": 3 }
+					}
+				},
+				"dark": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"tint": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+						"opacity": { "type": "number", "minimum": 0, "maximum": 1.5 },
+						"thin": { "type": "number", "minimum": 0, "maximum": 0.8 },
+						"dense": { "type": "number", "minimum": 0, "maximum": 0.95 },
+						"blur": { "type": "number", "minimum": 0, "maximum": 40 },
+						"saturation": { "type": "number", "minimum": 0, "maximum": 3 },
+						"brightness": { "type": "number", "minimum": 0.4, "maximum": 1.6 },
+						"contrast": { "type": "number", "minimum": 0.4, "maximum": 1.6 },
+						"rimLight": { "type": "number", "minimum": 0, "maximum": 2 },
+						"bevel": { "type": "number", "minimum": 0, "maximum": 2.5 },
+						"shadow": { "type": "number", "minimum": 0, "maximum": 3 }
+					}
+				},
+				"refraction": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"enabled": { "type": "boolean" },
+						"rim": { "type": "number", "minimum": 4, "maximum": 96 },
+						"edge": { "type": "number", "minimum": 0, "maximum": 2.5 },
+						"power": { "type": "number", "minimum": 1, "maximum": 6 },
+						"dispersion": { "const": 0 }
+					}
+				},
+				"adaptation": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"ink": { "type": "string", "enum": ["auto", "theme", "light", "dark"] },
+						"autoDensity": { "type": "boolean" },
+						"density": { "type": "number", "minimum": 0, "maximum": 1 },
+						"threshold": { "type": "number", "minimum": 0.2, "maximum": 0.8 },
+						"legible": { "const": true }
+					}
+				},
+				"shape": {
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"followComponent": { "type": "boolean" },
+						"radius": { "type": "number", "minimum": 0, "maximum": 60 },
+						"smoothing": { "type": "number", "minimum": 0.5, "maximum": 3 }
+					}
+				}
+			}
+		}
+	}
 }

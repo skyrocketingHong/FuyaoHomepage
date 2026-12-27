@@ -358,7 +358,7 @@
 	);
 	border: 1px solid var(--mobile-dock-capsule-edge);
 	border-radius: inherit;
-	box-shadow: 0 2px 8px -2px var(--mobile-dock-capsule-shadow);
+	box-shadow: var(--glass-edge, 0 2px 8px -2px var(--mobile-dock-capsule-shadow));
 	transition: inset 280ms ease-out;
 }
 .mobile-dock .dock-info {

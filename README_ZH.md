@@ -29,7 +29,7 @@ Fuyao Homepage 是一个静态个人站点，包含首页、博客、足迹、�
 - **响应式导航**：桌面按 Alt+Shift+B 或点击侧栏按钮可切换到图标栏。浏览器记住手动选择，窗口变窄时自动收起。手机从顶栏打开当前页面的目录或筛选，底栏随之隐藏，返回时优先关闭抽屉。
 - 在支持的浏览器中**添加到主屏**，即可在独立窗口打开网站。手机导航随滚动收起，文章按发布时间排序，支持上一篇、下一篇和首尾循环。断网时可重新打开已缓存的公开页面，地图、外部媒体和实时数据仍需联网。
 - **主题、语言与背景**：支持浅色和深色主题、中英文平滑切换，提供流动渐变、港铁马赛克、Bing 每日壁纸和纯色四种背景。
-- **液态玻璃界面**：玻璃材质由共享的 WebGL2 模糊合成器驱动，浏览器不支持时自动回退到 CSS `backdrop-filter` 或静态材质。
+- **液态玻璃界面**支持浅深色独立调节、背景自适应与边缘折射。可采样背景支持 SVG 或共享 WebGL2 渲染，实时内容使用浏览器原生模糊，减少透明度时切换为实色。
 - **Markdown 博客**：直接从 Markdown 文件生成文章列表、分类、标签、全文搜索、目录、代码高亮、KaTeX 数学公式、RSS 和 Sitemap。
 - **相册整理**：自动读取照片 EXIF 信息、生成 WebP 缩略图和年度索引，原图和缩略图走独立媒体路径提供访问。
 - **足迹地图**：基于高德地图展示去过的城市和地点，支持列表切换、地点搜索和 YAML 数据辅助生成。
@@ -153,6 +153,7 @@ flowchart LR
 
 ## 鸣谢
 
+- 玻璃材质、采样和折射算法改编自 Kubai087 的 [Glasswork](https://github.com/kubai087/glasswork/tree/4f0b6744b898b3a9b98fbd913ab24fdb83c53162)，保留 [MIT 许可证](site/static/licenses/glasswork.txt)。
 - [imyan.ren](https://github.com/Yanren1225/imyan.ren)：早期视觉与交互设计参考。
 - [hongkong-mtr-mosaic](https://github.com/sayidhe/hongkong-mtr-mosaic)：港铁马赛克背景灵感来源。
 - [MTR-Sung](https://github.com/wobebebe/MTR-Sung)：港铁风格字体参考。

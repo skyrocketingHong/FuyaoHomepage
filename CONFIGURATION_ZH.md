@@ -323,6 +323,18 @@ node --experimental-strip-types scripts/sync-theme-contracts.ts --source /path/t
 npm run contracts:check   # 依 PROVENANCE 摘要校验副本（CI 使用）
 ```
 
+### 液态玻璃
+
+在 FuyaoManager 的站点工作区打开「部署 → 主题」，选择支持液态玻璃的版本。空配置 `{}` 沿用扶摇默认值，也可从预设开始，只覆盖需要调整的参数。下面的配置选用磨砂玻璃，并单独调整浅色模糊半径和深色浓度。
+
+```json
+{ "glass": { "preset": "frosted", "light": { "blur": 18 }, "dark": { "opacity": 0.85 } } }
+```
+
+`opacity` 是染色倍率，1 表示 100%。长按或右键点击站点的主题按钮，也可以聚焦后按 Alt + ↓，分别调节当前浏览器的浅深色浓度。「恢复站点默认」只清除对应模式的本机设置。站点优先保证文字可读，可能提高实际浓度或改用安全底色。纯白染色会转换为冷灰白，色散固定为 0。
+
+预览和发布均从冻结的 `themeConfig.glass` 读取参数。字段、范围和预设见 [glassConfig.ts](site/src/lib/utils/effect/glassConfig.ts)。维护参数后在仓库根运行 `node scripts/generate-glass-schema.ts` 生成 [主题配置 Schema](site/theme.config.schema.json)，用 `npm test` 检查一致性。
+
 ## 12. 相册、旅行与赞赏
 
 使用 FuyaoManager 构建时，先在管理台选择内容来源并保存，构建后检查私有预览。旅行使用同一份足迹数据。照片和文章在冻结时解析到公开路径。未公开的旅行、隐藏照片、草稿文章和失效关联不会显示。没有旅行记录的旧站点仍可使用地图与相册。

@@ -97,6 +97,13 @@
 					oninput={(event) => themeState.setGlassTint(mode, event.currentTarget.valueAsNumber)}
 				/>
 			</label>
+			<button
+				type="button"
+				class="min-h-9 text-sm underline underline-offset-4"
+				aria-label={$t('layout.header.theme.' + mode) + ' ' + $t('layout.header.glass_reset')}
+				onclick={() => themeState.setGlassTint(mode)}
+				><Crossfade inline key={$locale}>{$t('layout.header.glass_reset')}</Crossfade></button
+			>
 		{/each}
 	</div>
 

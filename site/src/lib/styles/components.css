@@ -339,50 +339,6 @@
 	mask-image: none !important;
 }
 
-[data-glass] {
-	background: var(--glass-tint);
-	-webkit-backdrop-filter: var(--glass-filter);
-	backdrop-filter: var(--glass-filter);
-	box-shadow: var(--glass-edge);
-	color: var(--glass-ink);
-	transition-property:
-		transform, opacity, box-shadow, background-color, color, --glass-scale, --glass-base,
-		--glass-ink, --glass-secondary, --glass-thin, --glass-dense, --glass-light, --glass-icon,
-		--glass-icon-alpha, --glass-saturation-factor, --glass-brightness-factor, --glass-floor,
-		--glass-density;
-	transition-duration: 200ms;
-	transition-timing-function: ease-in-out;
-}
-
-[data-glass]:is([data-interacting='true'], :active) {
-	--glass-lens: initial !important;
-}
-
-[data-glass].liquid-glass-shell {
-	box-shadow: var(--glass-edge) !important;
-}
-
-[data-glass] > .liquid-glass-tint {
-	background: var(--glass-inner);
-	box-shadow: var(--glass-glow);
-}
-
-[data-glass] > :is(.liquid-glass-edge, .liquid-glass-gloss) {
-	display: none;
-}
-
-[data-glass]:not(.liquid-glass-shell) {
-	border-color: transparent;
-	background: var(--glass-inner), var(--glass-tint);
-	box-shadow: var(--glass-glow), var(--glass-edge);
-}
-
-@media (hover: hover) {
-	[data-glass]:not(:disabled, [aria-disabled='true']):hover {
-		background-color: var(--glass-hover-tint);
-	}
-}
-
 [data-glass] .status-detail :is(.opacity-55, .opacity-75),
 [data-glass] .text-muted-foreground.opacity-75 {
 	opacity: 1;
@@ -480,25 +436,4 @@
 	) {
 	background: var(--glass-selected);
 	box-shadow: inset 0 0 0 1px var(--glass-stroke);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	[data-glass] {
-		transition: none;
-	}
-}
-
-@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-	[data-glass] {
-		background: var(--glass-base) !important;
-		backdrop-filter: none !important;
-		-webkit-backdrop-filter: none !important;
-		transition: none;
-	}
-	[data-glass] > .liquid-glass-tint {
-		display: none;
-	}
-	[data-glass] * {
-		mix-blend-mode: normal !important;
-	}
 }

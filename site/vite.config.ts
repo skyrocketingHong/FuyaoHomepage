@@ -7,6 +7,8 @@ import blogWatcher from './src/lib/plugins/vite-plugin-blog-watcher';
 import { formatVersionDisplay, readVersionManifest } from './scripts/update-version.ts';
 import { Temporal } from './src/lib/utils/datetime/temporal.ts';
 
+import { resolveGlass } from './src/lib/utils/effect/glassConfig.ts';
+
 const versionManifest = readVersionManifest();
 const buildContextPath = path.resolve('.fuyao/build-context.json');
 
@@ -16,9 +18,15 @@ if (!fs.existsSync(buildContextPath)) {
 
 const buildContext = JSON.parse(fs.readFileSync(buildContextPath, 'utf8')) as {
 	siteConfigFile: string;
+	inputMetadataFile: string;
 	albumPublicBase: string;
 };
 const publicConfig = JSON.parse(fs.readFileSync(buildContext.siteConfigFile, 'utf8'));
+
+// Both prepare modes point at the validated snapshot. Never expose its other metadata.
+const glass = resolveGlass(
+	JSON.parse(fs.readFileSync(buildContext.inputMetadataFile, 'utf8')).themeConfig?.glass
+);
 
 export default defineConfig({
 	plugins: [blogWatcher(), tailwindcss(), sveltekit()],
@@ -26,6 +34,7 @@ export default defineConfig({
 		noExternal: ['@icons-pack/svelte-simple-icons']
 	},
 	define: {
+		__FUYAO_GLASS__: JSON.stringify(glass),
 		__FUYAO_PUBLIC_CONFIG__: JSON.stringify(publicConfig),
 		__FUYAO_ALBUM_PUBLIC_BASE__: JSON.stringify(buildContext.albumPublicBase),
 		__APP_VERSION__: JSON.stringify(versionManifest.version),

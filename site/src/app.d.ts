@@ -24,6 +24,7 @@ declare global {
 	declare const __BUILD_TIME__: string;
 	declare const __BUILD_NUMBER__: number;
 	declare const __APP_VERSION_DISPLAY__: string;
+	declare const __FUYAO_GLASS__: import('$lib/utils/effect/glassConfig').GlassConfig;
 	declare const __FUYAO_PUBLIC_CONFIG__: PublicSiteConfig;
 	declare const __FUYAO_ALBUM_PUBLIC_BASE__: string;
 }
