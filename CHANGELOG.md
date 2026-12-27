@@ -4,6 +4,17 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.4 (2026-12-28)
+
+### Added
+
+- Glasswork materials include six presets, separate light and dark settings and adaptive tint. Visitors can adjust either mode or restore the site default.
+- Travel timelines link places, photos and posts. Albums can be filtered by trip. The contribution wallet supports copying links and downloading QR codes.
+
+### Fixed
+
+- Distinguish same-name photos by UTC deep links and reject unsanitized album data and trip references before staging. Show only approved photo information and contribution channels.
+
 ## 27.3.3 (2026-12-27)
 
 - Correct the build train for 27.3 to 4D while keeping previous builds identifiable. Version checks now catch mismatched train letters before publication.
