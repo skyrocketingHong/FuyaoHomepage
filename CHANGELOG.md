@@ -4,6 +4,13 @@ English | [简体中文](./CHANGELOG_ZH.md)
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## 27.3.5 (2026-12-31)
+
+### Fixed
+
+- Adjusted the mobile drawer and map dialog overlays to reduce sudden solid fills and bright seams along the status bar and toolbar in iOS Safari.
+- Removed the wallpaper sampling strip and the full-screen overlay left behind by the loading animation. These changes help prevent stale colors at the browser edges after switching backgrounds or closing the photo viewer.
+
 ## 27.3.4 (2026-12-28)
 
 ### Added
