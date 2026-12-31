@@ -56,6 +56,36 @@ export function followPage(node: HTMLElement, overlay = false) {
 	};
 }
 
+/**
+ * Keep native modal isolation while painting the scrim in document coordinates.
+ * Measure the in-flow body, not scrollHeight including the previous overlay.
+ */
+export function presentPageDialog(dialog: HTMLDialogElement, trigger?: HTMLElement | null) {
+	function placePanel() {
+		dialog.style.setProperty('--panel-top', Math.max(0, window.scrollY) + 'px');
+	}
+	function measurePage() {
+		dialog.style.setProperty('--page-height', document.body.offsetHeight + 'px');
+		placePanel();
+	}
+
+	measurePage();
+	dialog.showModal();
+	const size = new ResizeObserver(measurePage);
+	size.observe(document.body);
+	// A section jump or history restore can move the locked document during the outro.
+	window.addEventListener('scroll', placePanel, { passive: true });
+	return {
+		destroy() {
+			size.disconnect();
+			window.removeEventListener('scroll', placePanel);
+			dialog.close();
+			if (trigger?.isConnected && !trigger.closest('[inert]') && trigger.getClientRects().length)
+				trigger.focus({ preventScroll: true });
+		}
+	};
+}
+
 // Anchor jumps and restores don't signal reading direction.
 export function scrollToSection(element: HTMLElement, options: ScrollIntoViewOptions) {
 	window.dispatchEvent(new Event('fuyao-section-jump'));

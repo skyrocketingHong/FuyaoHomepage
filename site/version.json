@@ -1,5 +1,6 @@
 {
 	"version": "27.3.4",
 	"buildTrain": "4D",
-	"build": 130
+	"build": 130,
+	"betaFrom": 130
 }

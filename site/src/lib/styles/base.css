@@ -17,7 +17,8 @@
 	/* 全局自定义滚动条样式 */
 	html {
 		font-variant-numeric: tabular-nums;
-		background-color: var(--background);
+		--page-background: var(--background);
+		background-color: var(--page-background);
 		scrollbar-gutter: stable;
 		/* 
      * 尽量避免滚动条显示导致的布局抖动。
@@ -399,29 +400,80 @@
 	}
 }
 
-/* Safari can keep the sampled colour of transparent fixed shells after their contents leave. */
-.loader-finished {
-	visibility: hidden;
-	transition: visibility 0s 400ms;
-}
+/* Keep the fixed background shell out of edge sampling while its layers still paint. */
 .z-background {
 	visibility: hidden;
 }
 .z-background > * {
 	visibility: visible;
 }
-html:has(.page-scrim) {
+/* A modal stays in the native top layer. Only the panel and blur track the viewport. */
+.page-dialog {
+	position: absolute;
+	inset: 0 0 auto;
+	margin: 0;
+	padding: 0;
+	border: none;
+	width: 100%;
+	--dialog-height: max(var(--page-height, 0px), var(--panel-top, 0px) + 100dvh);
+	height: var(--dialog-height);
+	max-width: none;
+	max-height: none;
+	overflow: clip;
+	background: transparent;
+	pointer-events: auto;
+}
+.page-dialog::backdrop {
+	/* Even a transparent native backdrop can supply the browser's edge colour. */
+	display: none;
+	background: transparent;
+}
+html:has(.page-dialog[open]) {
 	overflow: hidden;
+	--scrim-tint: var(--background);
+	--scrim-amount: 60%;
+	/* Keep bare areas at their original colour beneath the single document tint. */
+	background-image: linear-gradient(var(--page-background), var(--page-background));
+	transition: background-color 150ms linear;
+}
+html:has(.page-dialog[open] > .page-scrim:not([inert])) {
+	background-color: color-mix(
+		in srgb,
+		var(--scrim-tint) var(--scrim-amount),
+		var(--page-background)
+	);
+}
+html:has(.generator-dialog[open]) {
+	--scrim-tint: black;
+	--scrim-amount: 50%;
+}
+html:has(.sidebar-dialog[open]) .mobile-dock {
+	visibility: hidden;
+}
+.page-dialog > :is(.page-scrim, .drawer-panel, .generator-layer) {
+	top: var(--panel-top);
 }
 .page-scrim {
+	position: absolute;
+	inset-inline: 0;
 	height: 100dvh;
 	touch-action: none;
+	-webkit-backdrop-filter: blur(var(--blur-sm));
+	backdrop-filter: blur(var(--blur-sm));
+}
+.page-scrim::after {
+	content: '';
+	position: absolute;
+	inset: calc(-1 * var(--panel-top)) 0 auto;
+	height: var(--dialog-height);
+	background-color: var(--scrim-tint);
+	opacity: var(--scrim-amount);
 }
 .generator-layer {
 	padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
 		max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
-.generator-layer [role='dialog'] {
+.generator-layer > .content-corners {
 	max-height: min(90dvh, 100%);
 }
 .lightbox-close {
@@ -457,6 +509,9 @@ html:has(.page-scrim) {
 @media (width < 768px) {
 	:root {
 		--content-inline-inset: calc(8px + var(--safe-inline));
+	}
+	body {
+		min-height: 100dvh;
 	}
 	.site-frame,
 	.background-ui-shell {
@@ -535,21 +590,14 @@ html:has(.page-scrim) {
 	}
 }
 
-html:has(.z-background[data-mode='solid']) {
-	background-color: var(--reader-background);
+html:has(:where(.z-background[data-mode='solid'])) {
+	--page-background: var(--reader-background);
 }
-html:has(.z-background[data-mode='newsroom']) {
-	background-color: var(--newsroom-background);
+html:has(:where(.z-background[data-mode='newsroom'])) {
+	--page-background: var(--newsroom-background);
 }
 html:has(.photo-lightbox-stage) {
-	background-color: black;
-}
-.safari-edge {
-	position: fixed;
-	inset: 0 0 auto;
-	height: 3px;
-	pointer-events: none;
-	visibility: hidden;
+	--page-background: black;
 }
 
 /* Let the map render without exposing its transparent fixed wrapper to Safari. */

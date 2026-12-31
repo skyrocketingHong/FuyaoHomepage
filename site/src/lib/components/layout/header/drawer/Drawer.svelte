@@ -7,6 +7,7 @@
 	import LiquidGlass from '$lib/components/ui/effect/LiquidGlass.svelte';
 	import ScrollContainer from '$lib/components/ui/layout/ScrollContainer.svelte';
 	import SidebarList from '$lib/components/layout/sidebar/SidebarList.svelte';
+	import { presentPageDialog } from '$lib/utils/effect/pageScroll';
 	import { handlePanelKeys, panelEase } from '$lib/utils/effect/anchoredPanel';
 
 	function close() {
@@ -15,13 +16,11 @@
 
 	function present(dialog: HTMLDialogElement) {
 		const trigger = sidebarState.mobileDrawerTrigger;
-		dialog.showModal();
+		const modal = presentPageDialog(dialog, trigger);
 		dialog.querySelector<HTMLButtonElement>('.sidebar-list button')?.focus({ preventScroll: true });
 		return {
 			destroy() {
-				dialog.close();
-				if (trigger?.isConnected && !trigger.closest('[inert]') && trigger.getClientRects().length)
-					trigger.focus({ preventScroll: true });
+				modal.destroy();
 				if (sidebarState.mobileDrawerTrigger === trigger) sidebarState.mobileDrawerTrigger = null;
 			}
 		};
@@ -39,7 +38,7 @@
 		use:present
 		aria-modal="true"
 		aria-label={$t(sidebarState.listTitle || 'nav.list')}
-		class="sidebar-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-foreground"
+		class="page-dialog sidebar-dialog text-foreground"
 		oncancel={(event) => {
 			event.preventDefault();
 			close();
@@ -48,11 +47,11 @@
 	>
 		<div
 			role="presentation"
-			class="absolute inset-0 touch-none bg-background/60 backdrop-blur-sm"
+			class="page-scrim"
 			onclick={close}
 			transition:fade={{ duration: prefersReducedMotion.current ? 150 : 250 }}
 		></div>
-		<div class="drawer-panel relative h-full w-[84%] max-w-[360px]" transition:slide>
+		<div class="drawer-panel absolute h-dvh w-[84%] max-w-[360px]" transition:slide>
 			<LiquidGlass
 				variant="panel"
 				flat
@@ -69,15 +68,6 @@
 {/if}
 
 <style>
-	.sidebar-dialog::backdrop {
-		background: transparent;
-	}
-	:global(html:has(.sidebar-dialog[open])) {
-		overflow: hidden;
-	}
-	:global(html:has(.sidebar-dialog[open]) .mobile-dock) {
-		visibility: hidden;
-	}
 	.drawer-panel :global(.drawer-scroll) {
 		padding: calc(8px + env(safe-area-inset-top)) calc(12px + var(--safe-inline))
 			calc(16px + env(safe-area-inset-bottom));

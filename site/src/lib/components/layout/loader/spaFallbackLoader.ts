@@ -30,7 +30,7 @@ export function hasSpaFallbackLoader(): boolean {
 	return Boolean(loader);
 }
 
-/** 让 GlobalLoader 自己切换 showContent，完成其 Crossfade 后再卸载实例。 */
+/** 让 GlobalLoader 自己切换 showContent，淡出后再卸载实例。 */
 export function releaseSpaFallbackLoader(): Promise<void> {
 	if (releasePromise) return releasePromise;
 	if (!loader) return Promise.resolve();

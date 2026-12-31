@@ -6,7 +6,8 @@
 	 *
 	 * @prop showContent - 是否显示页面内容 (默认 false)
 	 */
-	import Crossfade from '$lib/components/ui/effect/Crossfade.svelte';
+	import { fade } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import LoadingState from '$lib/components/ui/feedback/LoadingState.svelte';
 	import { t } from '$lib/i18n/store';
 	import { publicConfig } from '$lib/config/public';
@@ -14,11 +15,11 @@
 	let loadingText = $derived(
 		`${$t('common.travingto')}${$t('common.colon')}${publicConfig.site.name}`
 	);
-	const transitionDuration = 400;
+	let transitionDuration = $derived(prefersReducedMotion.current ? 0 : 400);
 
 	let { showContent } = $props<{ showContent: boolean }>();
 
-	/** 供 SPA fallback 的水合实例触发与正常根布局完全相同的 Crossfade 退场。 */
+	/** 供 SPA fallback 的水合实例触发与正常根布局完全相同的淡出退场。 */
 	export function finishLoading(): Promise<void> {
 		showContent = true;
 		return new Promise((resolve) => window.setTimeout(resolve, transitionDuration));
@@ -26,18 +27,9 @@
 </script>
 
 <template id="fuyao-global-loader-start"></template>
-<Crossfade
-	key={showContent}
-	duration={transitionDuration}
-	class="z-loader pointer-events-none fixed inset-0 {showContent ? 'loader-finished' : ''}"
->
-	{#if !showContent}
-		<div class="pointer-events-auto h-full w-full">
-			<LoadingState loading={true} variant="fullscreen" text={loadingText} />
-		</div>
-	{:else}
-		<!-- 占位，确保crossfade正常工作 -->
-		<div></div>
-	{/if}
-</Crossfade>
+{#if !showContent}
+	<div class="z-loader fixed inset-0" transition:fade={{ duration: transitionDuration }}>
+		<LoadingState loading={true} variant="fullscreen" text={loadingText} />
+	</div>
+{/if}
 <template id="fuyao-global-loader-end"></template>
