@@ -97,7 +97,12 @@
 			expand();
 		}
 		function focus(event: FocusEvent) {
-			if (event.target instanceof Element && event.target.matches(':focus-visible')) expand();
+			if (
+				event.target instanceof Element &&
+				event.target !== key &&
+				event.target.matches(':focus-visible')
+			)
+				expand();
 		}
 		node.addEventListener('focusin', focus);
 		phone.addEventListener('change', resize);

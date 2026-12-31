@@ -78,10 +78,6 @@ export function anchoredPanel(
 	};
 }
 
-export function panelBackdrop(node: HTMLElement, { duration }: { duration: number }) {
-	return fade(node, { duration: prefersReducedPanelMotion() ? REDUCED_DURATION : duration });
-}
-
 export function panelContents(
 	node: HTMLElement,
 	{

@@ -14,9 +14,11 @@
 		sidebarState.dismissList();
 	}
 
+	let duration = $derived(prefersReducedMotion.current ? 150 : 250);
+
 	function present(dialog: HTMLDialogElement) {
 		const trigger = sidebarState.mobileDrawerTrigger;
-		const modal = presentPageDialog(dialog, trigger);
+		const modal = presentPageDialog(dialog, { trigger, duration });
 		dialog.querySelector<HTMLButtonElement>('.sidebar-list button')?.focus({ preventScroll: true });
 		return {
 			destroy() {
@@ -49,7 +51,7 @@
 			role="presentation"
 			class="page-scrim"
 			onclick={close}
-			transition:fade={{ duration: prefersReducedMotion.current ? 150 : 250 }}
+			transition:fade={{ duration }}
 		></div>
 		<div class="drawer-panel absolute h-dvh w-[84%] max-w-[360px]" transition:slide>
 			<LiquidGlass

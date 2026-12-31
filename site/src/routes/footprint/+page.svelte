@@ -312,17 +312,19 @@
 		{/if}
 
 		{#if mapError && !showTimeline}
-			<div class="pointer-events-auto fixed inset-0 bg-background">
-				<StatusState
-					icon={MapPinned}
-					title={$t('footprint.map.load_error')}
-					description={$t(`footprint.map.${mapError}_hint`)}
-					transitionKey={`${$locale}-${mapError}`}
-				/>
+			<div class="viewport-loader pointer-events-auto fixed inset-0">
+				<div class="relative h-full bg-background">
+					<StatusState
+						icon={MapPinned}
+						title={$t('footprint.map.load_error')}
+						description={$t(`footprint.map.${mapError}_hint`)}
+						transitionKey={`${$locale}-${mapError}`}
+					/>
+				</div>
 			</div>
 		{:else if !showTimeline && (loading || !mapLoaded)}
 			<div
-				class="fixed inset-0 z-50 flex items-center justify-center bg-background"
+				class="viewport-loader fixed inset-0 z-50 flex items-center justify-center"
 				transition:fade={{ duration: 300 }}
 			>
 				<LoadingState loading variant="fullscreen" />

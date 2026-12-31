@@ -597,11 +597,6 @@
 	use:followPage={true}
 	class="photo-lightbox-stage z-loader fixed inset-0 overflow-hidden overscroll-none bg-black"
 	transition:fade={{ duration: reducedMotion ? 150 : 0 }}
-	onoutrostart={() => {
-		if (!dialog) return;
-		dialog.inert = true;
-		dialog.style.pointerEvents = 'none';
-	}}
 	onclick={(event) => onClose(0, event.detail === 0)}
 	role="dialog"
 	tabindex="-1"

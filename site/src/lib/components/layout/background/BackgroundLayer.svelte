@@ -180,7 +180,7 @@
 		<backgroundState.component {...backgroundState.props} />
 	{:else}
 		<!-- 使用 Crossfade 处理模式切换 (View Transition 激活时归零，由根节点过渡承担) -->
-		<Crossfade key={mode} duration={fadeDuration} class="h-full w-full">
+		<Crossfade key={mode} duration={fadeDuration} class="relative h-full w-full">
 			{#if mode === 'solid'}
 				<SolidBackground />
 			{:else if mode === 'newsroom'}

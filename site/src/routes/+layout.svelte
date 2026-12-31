@@ -356,13 +356,15 @@
 			<HeaderChrome {isHeaderExtended} visible={headerObscured} />
 
 			<!-- 头部栏：统一管理，适配移动端和桌面端 -->
-			<Header
-				{pageLabel}
-				{pageLabelKey}
-				{headerSlots}
-				{backgroundSwitchable}
-				class="z-controls pointer-events-auto absolute top-0 right-0 left-0 flex items-center justify-between p-2 lg:p-4"
-			/>
+			<div class="header-frame z-controls absolute inset-x-0 top-0">
+				<Header
+					{pageLabel}
+					{pageLabelKey}
+					{headerSlots}
+					{backgroundSwitchable}
+					class="pointer-events-auto relative flex items-center justify-between p-2 lg:p-4"
+				/>
+			</div>
 
 			<!-- 可滚动的内容区域：统一实例，内部处理响应式差异 -->
 			<!-- 避免了 resize 时组件的卸载和重新挂载 -->

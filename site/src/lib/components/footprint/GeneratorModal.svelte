@@ -6,7 +6,7 @@
 	 *
 	 * @prop onClose - 关闭模态框回调
 	 */
-	import { slide } from 'svelte/transition';
+	import { fade, slide } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { presentPageDialog } from '$lib/utils/effect/pageScroll';
 	import { glassSurface } from '$lib/utils/effect/glassScene';
@@ -17,12 +17,7 @@
 	import PlaceSearchDropdown from './PlaceSearchDropdown.svelte';
 	import { generatePlaceYaml, type PlaceGeneratorInput } from '$lib/utils/domain/footprintYaml';
 	import type { PlaceSearchResult } from './map/core/placeSearch';
-	import {
-		anchoredPanel,
-		handlePanelKeys,
-		panelBackdrop,
-		panelContents
-	} from '$lib/utils/effect/anchoredPanel';
+	import { anchoredPanel, handlePanelKeys, panelContents } from '$lib/utils/effect/anchoredPanel';
 
 	let { onClose, anchor, trigger, duration } = $props<{
 		onClose: () => void;
@@ -31,6 +26,7 @@
 		duration: number;
 	}>();
 	let heading = $state<HTMLHeadingElement>();
+	let scrimDuration = $derived(prefersReducedMotion.current ? 150 : duration);
 
 	// 表单状态
 	let placeType = $state<'city' | 'spot'>('city');
@@ -88,7 +84,7 @@
 </script>
 
 <dialog
-	use:presentPageDialog={trigger}
+	use:presentPageDialog={{ trigger, duration: scrimDuration }}
 	class="page-dialog generator-dialog text-foreground"
 	aria-modal="true"
 	aria-label={$t('footprint.generator.title')}
@@ -98,7 +94,11 @@
 	}}
 	onkeydown={(event) => handlePanelKeys(event, onClose)}
 >
-	<div class="page-scrim" aria-hidden="true" transition:panelBackdrop|global={{ duration }}></div>
+	<div
+		class="page-scrim"
+		aria-hidden="true"
+		transition:fade|global={{ duration: scrimDuration }}
+	></div>
 	<div
 		class="generator-layer pointer-events-none absolute inset-x-0 flex h-dvh items-center justify-center p-4"
 	>

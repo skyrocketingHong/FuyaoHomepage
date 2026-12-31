@@ -420,6 +420,7 @@
 
 /* LoadingState fullscreen 覆盖整个视口，不能继承主内容区的侧栏偏移。 */
 .viewport-state-region--fullscreen {
+	position: absolute;
 	inset: 0;
 }
 

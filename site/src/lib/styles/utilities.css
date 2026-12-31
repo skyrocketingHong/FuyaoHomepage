@@ -322,7 +322,7 @@
 	}
 }
 
-/* Safari samples a fixed bar's own paint. Keep the material on its inset plate. */
+/* Only the capsule plate contracts. Preserve the dock geometry during folding. */
 .mobile-dock {
 	inset-inline: var(--mobile-dock-inset);
 	bottom: var(--mobile-dock-bottom-inset);
@@ -384,7 +384,9 @@
 }
 .dock-actions,
 .mobile-dock .dock-info {
-	transition: opacity 100ms ease-out 180ms;
+	transition:
+		opacity 100ms ease-out 180ms,
+		visibility 0s;
 }
 .dock-expand {
 	position: absolute;
@@ -400,12 +402,15 @@
 	gap: 6px;
 	padding-inline: 14px;
 	opacity: 0;
+	visibility: hidden;
 	pointer-events: none;
 	font-size: 12.1px;
 	font-weight: 600;
 	color: var(--theme-color);
 	border-radius: 999px;
-	transition: opacity 100ms ease-out;
+	transition:
+		opacity 100ms ease-out,
+		visibility 0s 100ms;
 }
 .dock-expand:has(svg + svg) {
 	width: 80px;
@@ -415,7 +420,8 @@
 .folded .dock-actions,
 .folded .dock-info {
 	opacity: 0;
-	transition-delay: 0ms;
+	visibility: hidden;
+	transition-delay: 0ms, 100ms;
 }
 .mobile-dock.folded .mobile-dock-capsule,
 .mobile-dock.folded .dock-info *,
@@ -429,7 +435,8 @@
 .folded .dock-expand {
 	pointer-events: auto;
 	opacity: 1;
-	transition-delay: 160ms;
+	visibility: inherit;
+	transition-delay: 160ms, 0ms;
 }
 @media (display-mode: standalone) {
 	.mobile-nav .mobile-nav-label {

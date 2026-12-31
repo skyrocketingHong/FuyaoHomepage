@@ -28,7 +28,10 @@
 
 <template id="fuyao-global-loader-start"></template>
 {#if !showContent}
-	<div class="z-loader fixed inset-0" transition:fade={{ duration: transitionDuration }}>
+	<div
+		class="viewport-loader z-loader fixed inset-0"
+		transition:fade={{ duration: transitionDuration }}
+	>
 		<LoadingState loading={true} variant="fullscreen" text={loadingText} />
 	</div>
 {/if}

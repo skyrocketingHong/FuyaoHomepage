@@ -9,8 +9,10 @@ export function followPage(node: HTMLElement, overlay = false) {
 	const inner = node.querySelector<HTMLElement>('[data-photo-scroll]') ?? node;
 	let saved = 0;
 	let documentMode = false;
-	// A media query can reflow the old scroller to zero before its change event fires.
-	let position = inner.scrollTop;
+	// Preserve native history/fragment restoration on first attachment. Overlays
+	// start at their own origin even when the underlying document is scrolled.
+	let position = phone.matches && !overlay && window.scrollY > 0 ? window.scrollY : inner.scrollTop;
+	// Media queries can reflow the outgoing scrollport before the change event.
 	function remember() {
 		if (documentMode !== phone.matches || node.closest('[data-pinned]')) return;
 		position = documentMode ? window.scrollY : inner.scrollTop;
@@ -20,7 +22,7 @@ export function followPage(node: HTMLElement, overlay = false) {
 		documentMode = phone.matches;
 		const top = position;
 		if (documentMode && shell) {
-			saved = window.scrollY;
+			saved = Math.max(0, window.scrollY);
 			shell.style.top = -saved + 'px';
 			shell.setAttribute('data-pinned', '');
 		}
@@ -60,7 +62,11 @@ export function followPage(node: HTMLElement, overlay = false) {
  * Keep native modal isolation while painting the scrim in document coordinates.
  * Measure the in-flow body, not scrollHeight including the previous overlay.
  */
-export function presentPageDialog(dialog: HTMLDialogElement, trigger?: HTMLElement | null) {
+export function presentPageDialog(
+	dialog: HTMLDialogElement,
+	{ trigger, duration }: { trigger?: HTMLElement | null; duration: number }
+) {
+	const root = document.documentElement;
 	function placePanel() {
 		dialog.style.setProperty('--panel-top', Math.max(0, window.scrollY) + 'px');
 	}
@@ -70,6 +76,7 @@ export function presentPageDialog(dialog: HTMLDialogElement, trigger?: HTMLEleme
 	}
 
 	measurePage();
+	root.style.setProperty('--scrim-duration', duration + 'ms');
 	dialog.showModal();
 	const size = new ResizeObserver(measurePage);
 	size.observe(document.body);
@@ -80,6 +87,8 @@ export function presentPageDialog(dialog: HTMLDialogElement, trigger?: HTMLEleme
 			size.disconnect();
 			window.removeEventListener('scroll', placePanel);
 			dialog.close();
+			if (!document.querySelector('.page-dialog[open]'))
+				root.style.removeProperty('--scrim-duration');
 			if (trigger?.isConnected && !trigger.closest('[inert]') && trigger.getClientRects().length)
 				trigger.focus({ preventScroll: true });
 		}

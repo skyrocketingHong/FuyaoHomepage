@@ -7,10 +7,6 @@
 
 	body {
 		@apply text-foreground;
-		background-image: var(--background-image);
-		background-size: cover;
-		background-attachment: fixed;
-		background-position: center;
 		min-height: 100vh;
 	}
 
@@ -400,13 +396,15 @@
 	}
 }
 
-/* Keep the fixed background shell out of edge sampling while its layers still paint. */
-.z-background {
+/* Only the positioned children paint. A visible in-flow child would make the
+   transparent fixed parent itself a visible layer in WebKit. */
+:is(.z-background, .viewport-loader, .map-viewport) {
 	visibility: hidden;
 }
-.z-background > * {
+:is(.z-background, .viewport-loader, .map-viewport:not(.invisible)) > * {
 	visibility: visible;
 }
+
 /* A modal stays in the native top layer. Only the panel and blur track the viewport. */
 .page-dialog {
 	position: absolute;
@@ -423,6 +421,7 @@
 	background: transparent;
 	pointer-events: auto;
 }
+.header-frame [popover]::backdrop,
 .page-dialog::backdrop {
 	/* Even a transparent native backdrop can supply the browser's edge colour. */
 	display: none;
@@ -434,7 +433,7 @@ html:has(.page-dialog[open]) {
 	--scrim-amount: 60%;
 	/* Keep bare areas at their original colour beneath the single document tint. */
 	background-image: linear-gradient(var(--page-background), var(--page-background));
-	transition: background-color 150ms linear;
+	transition: background-color var(--scrim-duration, 150ms) linear;
 }
 html:has(.page-dialog[open] > .page-scrim:not([inert])) {
 	background-color: color-mix(
@@ -475,6 +474,9 @@ html:has(.sidebar-dialog[open]) .mobile-dock {
 }
 .generator-layer > .content-corners {
 	max-height: min(90dvh, 100%);
+}
+.photo-lightbox-stage[inert] {
+	pointer-events: none;
 }
 .lightbox-close {
 	top: calc(16px + env(safe-area-inset-top));
@@ -531,50 +533,31 @@ html:has(.sidebar-dialog[open]) .mobile-dock {
 		mask-image: none !important;
 		overflow-wrap: anywhere;
 	}
-	.site-frame:has([data-document-scroll]) > [data-content-column] > :is(header, .header-chrome) {
+	.site-frame:has([data-document-scroll])
+		> [data-content-column]
+		> :is(.header-frame, .header-chrome) {
 		position: fixed;
 	}
+	.header-frame,
+	.header-chrome {
+		visibility: hidden;
+	}
+	.header-frame > header,
 	.header-chrome > .liquid-glass-shell {
-		background: none !important;
+		visibility: visible;
+	}
+	.header-chrome > .liquid-glass-shell {
 		box-shadow: none !important;
-		-webkit-backdrop-filter: none !important;
-		backdrop-filter: none !important;
 	}
-	.header-chrome > .liquid-glass-shell::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--glass-tint, var(--glass-surface));
-		-webkit-backdrop-filter: var(--glass-filter, var(--glass-base-filter));
-		backdrop-filter: var(--glass-filter, var(--glass-base-filter));
-	}
-	.site-frame > [data-content-column] > header [popover] {
+	.header-frame [popover] {
 		top: calc(var(--header-height) + env(safe-area-inset-top));
 	}
-	.site-frame > [data-content-column] > header {
+	.header-frame > header {
 		padding-top: calc(8px + env(safe-area-inset-top));
 		padding-inline: var(--content-inline-inset);
 	}
 	.header-chrome {
 		top: env(safe-area-inset-top);
-	}
-	/* Safari skips hidden fixed elements while sampling the status bar. */
-	.header-chrome.opacity-0 > * {
-		visibility: hidden;
-		transition:
-			opacity 200ms,
-			visibility 0s 200ms;
-	}
-	.site-frame > [data-content-column] > header,
-	.header-chrome {
-		visibility: hidden;
-	}
-	.site-frame > [data-content-column] > header > *,
-	.header-chrome > * {
-		visibility: visible;
-	}
-	.background-ui-shell[data-pinned] header > * {
-		visibility: hidden !important;
 	}
 	.site-frame .main-content {
 		padding-top: calc(var(--main-content-top-inset) + env(safe-area-inset-top));
@@ -590,20 +573,21 @@ html:has(.sidebar-dialog[open]) .mobile-dock {
 	}
 }
 
+/* Wide layouts already scroll inside the frame. Keep the portal out of the
+   fixed layer tree, including the transparent background detail view. */
+@media (width >= 768px) {
+	[data-background-info-view],
+	.photo-lightbox-stage {
+		position: absolute;
+	}
+}
+
 html:has(:where(.z-background[data-mode='solid'])) {
 	--page-background: var(--reader-background);
 }
 html:has(:where(.z-background[data-mode='newsroom'])) {
 	--page-background: var(--newsroom-background);
 }
-html:has(.photo-lightbox-stage) {
+html:has(.photo-lightbox-stage:not([inert])) {
 	--page-background: black;
-}
-
-/* Let the map render without exposing its transparent fixed wrapper to Safari. */
-.map-viewport {
-	visibility: hidden;
-}
-.map-viewport:not(.invisible) > * {
-	visibility: visible;
 }

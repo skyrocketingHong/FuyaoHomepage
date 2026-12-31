@@ -8,6 +8,7 @@
 	import { getPostUrl, type BlogPost } from '$lib/utils/domain/blog';
 	import { t, locale } from '$lib/i18n/store';
 	import { selectionIndicator } from '$lib/utils/effect/selectionIndicator';
+	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import ChevronLeft from 'lucide-svelte/icons/chevron-left';
 	import ChevronRight from 'lucide-svelte/icons/chevron-right';
@@ -40,7 +41,7 @@
 
 <nav class="mobile-nav" aria-label={$t('layout.sidebar.navigation')}>
 	{#if adjacent}
-		<div class="dock-actions flex h-full p-1">
+		<div inert={folded} class="dock-actions flex h-full p-1">
 			{#each adjacent as post, index (index)}
 				<a
 					class="reader-key flex min-w-0 flex-1 items-center gap-1 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60"
@@ -55,6 +56,7 @@
 		</div>
 	{:else}
 		<div
+			inert={folded}
 			class="dock-actions relative grid h-full w-full items-center p-0"
 			style:grid-template-columns={'repeat(' + navItems.length + ',minmax(0,1fr))'}
 		>
@@ -110,12 +112,19 @@
 	<button
 		type="button"
 		class="dock-expand"
-		tabindex="-1"
+		tabindex={folded ? 0 : -1}
 		aria-hidden={!folded}
 		aria-label={$t('nav.expand')}
-		onclick={(event) => {
-			event.currentTarget.blur();
+		onclick={async (event) => {
+			const nav = event.currentTarget.closest('nav');
+			if (event.detail !== 0) event.currentTarget.blur();
 			expand();
+			if (event.detail === 0) {
+				await tick();
+				const link =
+					nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? nav?.querySelector('a');
+				link?.focus({ preventScroll: true });
+			}
 		}}
 	>
 		{#if adjacent}
